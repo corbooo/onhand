@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { colors } from "@/theme/colors";
+import { Header } from "expo-router/build/react-navigation/index.js";
 
 type Grocery = {
   id: number;
@@ -75,12 +77,19 @@ export default function ShoppingListScreen() {
 
   return (
     <SafeAreaView style={styles.screen}>
-      <Text style={styles.title}>Shopping List</Text>
-      <Text style={styles.subtitle}>Family Household</Text>
+      <View style={styles.header}>
+        <Text style={styles.eyebrow}>FAMILY HOUSEHOLD</Text>
+        <Text style={styles.title}>Shopping List</Text> 
+        <Text style={styles.subtitle}>
+          {groceries.filter((item) => !item.purchased).length} items remaining  
+        </Text> 
+      </View>
+
       <View style={styles.inputRow}>
         <TextInput 
           style={styles.input}
           placeholder="Add a grocery..."
+          placeholderTextColor={colors.muted}
           value={newItemName}
           onChangeText={setNewItemName}
           onSubmitEditing={addGrocery}
@@ -98,12 +107,14 @@ export default function ShoppingListScreen() {
               value={editing.name}
               onChangeText={(name) => setEditing({ ...editing, name })}
               placeholder="Grocery Name"
+              placeholderTextColor={colors.muted}
             />
             <TextInput 
               style={styles.input}
               value={editing.quantity}
               onChangeText={(quantity) => setEditing({ ...editing, quantity })}
               placeholder="Quantity"
+              placeholderTextColor={colors.muted}
             />
           </View>
 
@@ -148,14 +159,25 @@ const styles = StyleSheet.create({
   screen: {
     flex: 1,
     padding: 24,
-    backgroundColor: "#f8fafc",
+    backgroundColor: colors.background,
+  },
+  header: {
+    marginBottom: 8,
+  },
+  eyebrow: {
+    fontSize: 12,
+    fontWeight: "700",
+    letterSpacing: 1.5,
+    color: colors.secondary,
+    marginBottom: 8,
   },
   title: {
     fontSize: 30,
     fontWeight: "700",
+    color: colors.text,
   },
   subtitle: {
-    color: "#64748b",
+    color: colors.muted,
     marginTop: 4,
   },
   list: {
@@ -166,27 +188,28 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     padding: 16,
-    borderRadius: 12,
-    backgroundColor: "#ffffff",
+    borderRadius: 16,
+    backgroundColor: colors.surface,
   },
   itemContent: {
     flex: 1,
   },
   remove: {
-    color: "#dc2626",
+    color: colors.danger,
     fontWeight: "600",
   },
   name: {
     fontSize: 16,
     fontWeight: "600",
+    color: colors.text,
   },
   quantity: {
-    color: "#64748b",
+    color: colors.muted,
     marginTop: 4,
   },
   purchased: {
     textDecorationLine: "line-through",
-    color: "#94a3b8",
+    color: colors.muted,
   },
   inputRow: {
     flexDirection: "row",
@@ -197,23 +220,24 @@ const styles = StyleSheet.create({
     flex: 1,
     padding: 12,
     borderWidth: 1,
-    borderColor: "#cbd5e1",
+    borderColor: colors.border,
     borderRadius: 8,
-    backgroundColor: "#ffffff",
+    backgroundColor: colors.surface,
+    color: colors.text,
   },
   addButton: {
     justifyContent: "center",
     paddingHorizontal: 20,
     borderRadius: 8,
-    backgroundColor: "#0d9488",
+    backgroundColor: colors.primary,
   },
   addButtonText: {
-    color: "#ffffff",
+    color: colors.onPrimary,
     fontWeight: "600",
   },
   edit: {
-    color: "#334155",
+    color: colors.secondary,
     fontWeight: "600",
     marginRight: 16,
-  }
+  },
 });
