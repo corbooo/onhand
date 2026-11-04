@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 type Grocery = {
@@ -19,6 +19,7 @@ const initialGroceries: Grocery[] = [
 export default function ShoppingListScreen() {
   
   const [groceries, setGroceries] = useState<Grocery[]>(initialGroceries);
+  const [newItemName, setNewItemName] = useState("");
 
   function togglePurchased(id: number) {
     setGroceries((current) =>
@@ -30,17 +31,61 @@ export default function ShoppingListScreen() {
       );
   }
 
+  function addGrocery() {
+    const name = newItemName.trim();
+
+    if (!name) return;
+
+    const newGrocery: Grocery = {
+      id: Date.now(),
+      name,
+      quantity: "1 item",
+      purchased: false,
+    };
+
+    setGroceries((current) => [...current, newGrocery]);
+    setNewItemName("");
+  }
+
+  function removeGrocery(id: number) {
+    setGroceries((current) => 
+      current.filter((item) => item.id !== id)
+    );
+  }
+
   return (
     <SafeAreaView style={styles.screen}>
       <Text style={styles.title}>Shopping List</Text>
       <Text style={styles.subtitle}>Family Household</Text>
+      <View style={styles.inputRow}>
+        <TextInput 
+          style={styles.input}
+          placeholder="Add a grocery..."
+          value={newItemName}
+          onChangeText={setNewItemName}
+          onSubmitEditing={addGrocery}
+        />
+        <Pressable style={styles.addButton} onPress={addGrocery}>
+          <Text style={styles.addButtonText}>Add</Text>
+        </Pressable>
+      </View>
 
       <View style={styles.list}>
         {groceries.map((item) => (
-          <Pressable key={item.id} style={styles.item} onPress={() => togglePurchased(item.id)}>
-            <Text style={[styles.name, item.purchased && styles.purchased]}>{item.name}</Text>
-            <Text style={styles.quantity}>{item.purchased ? "Purchased" : item.quantity}</Text>
-          </Pressable>
+          <View key={item.id} style={styles.item}>
+            <Pressable style={styles.itemContent} onPress={() => togglePurchased(item.id)}>
+              <Text style={[styles.name, item.purchased && styles.purchased]}>
+                {item.name}
+              </Text>
+              <Text style={styles.quantity}>
+                {item.purchased ? "Purchased" : item.quantity}
+              </Text>
+            </Pressable>
+
+            <Pressable onPress={() => removeGrocery(item.id)}>
+              <Text style={styles.remove}>Remove</Text>
+            </Pressable>
+          </View>
         ))}
       </View>
     </SafeAreaView>
@@ -66,9 +111,18 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   item: {
+    flexDirection: "row",
+    alignItems: "center",
     padding: 16,
     borderRadius: 12,
     backgroundColor: "#ffffff",
+  },
+  itemContent: {
+    flex: 1,
+  },
+  remove: {
+    color: "#dc2626",
+    fontWeight: "600",
   },
   name: {
     fontSize: 16,
@@ -81,5 +135,28 @@ const styles = StyleSheet.create({
   purchased: {
     textDecorationLine: "line-through",
     color: "#94a3b8",
-  }
+  },
+  inputRow: {
+    flexDirection: "row",
+    gap: 8,
+    marginTop: 24,
+  },
+  input: {
+    flex: 1,
+    padding: 12,
+    borderWidth: 1,
+    borderColor: "#cbd5e1",
+    borderRadius: 8,
+    backgroundColor: "#ffffff",
+  },
+  addButton: {
+    justifyContent: "center",
+    paddingHorizontal: 20,
+    borderRadius: 8,
+    backgroundColor: "#0d9488",
+  },
+  addButtonText: {
+    color: "#ffffff",
+    fontWeight: "600",
+  },
 });
