@@ -20,6 +20,7 @@ export default function ShoppingListScreen() {
   
   const [groceries, setGroceries] = useState<Grocery[]>(initialGroceries);
   const [newItemName, setNewItemName] = useState("");
+  const [editing, setEditing] = useState<Grocery | null>(null);
 
   function togglePurchased(id: number) {
     setGroceries((current) =>
@@ -53,6 +54,25 @@ export default function ShoppingListScreen() {
     );
   }
 
+  function saveEdit() {
+    if (!editing) return;
+
+    const name = editing.name.trim();
+    const quantity = editing.quantity.trim();
+    
+    if (!name || !quantity) return;
+
+    setGroceries((current) =>
+      current.map((item) =>
+        item.id === editing.id
+          ? { ...item, name, quantity }
+          : item
+      )
+    );
+
+    setEditing(null);
+  }
+
   return (
     <SafeAreaView style={styles.screen}>
       <Text style={styles.title}>Shopping List</Text>
@@ -70,6 +90,35 @@ export default function ShoppingListScreen() {
         </Pressable>
       </View>
 
+      {editing && (
+        <View>
+          <View style={styles.inputRow}>
+            <TextInput 
+              style={styles.input}
+              value={editing.name}
+              onChangeText={(name) => setEditing({ ...editing, name })}
+              placeholder="Grocery Name"
+            />
+            <TextInput 
+              style={styles.input}
+              value={editing.quantity}
+              onChangeText={(quantity) => setEditing({ ...editing, quantity })}
+              placeholder="Quantity"
+            />
+          </View>
+
+          <View style={styles.inputRow}>
+            <Pressable style={styles.addButton} onPress={saveEdit}>
+              <Text style={styles.addButtonText}>Save</Text>
+            </Pressable>
+
+            <Pressable onPress={() => setEditing(null)}>
+              <Text style={styles.remove}>Cancel</Text>
+            </Pressable>
+          </View>
+        </View>
+      )}
+
       <View style={styles.list}>
         {groceries.map((item) => (
           <View key={item.id} style={styles.item}>
@@ -82,6 +131,9 @@ export default function ShoppingListScreen() {
               </Text>
             </Pressable>
 
+            <Pressable onPress={() => setEditing({ ... item })}>
+              <Text style={styles.edit}>Edit</Text>
+            </Pressable>
             <Pressable onPress={() => removeGrocery(item.id)}>
               <Text style={styles.remove}>Remove</Text>
             </Pressable>
@@ -159,4 +211,9 @@ const styles = StyleSheet.create({
     color: "#ffffff",
     fontWeight: "600",
   },
+  edit: {
+    color: "#334155",
+    fontWeight: "600",
+    marginRight: 16,
+  }
 });
