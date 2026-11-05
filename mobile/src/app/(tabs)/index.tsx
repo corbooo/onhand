@@ -12,7 +12,7 @@ export default function HomeScreen() {
 
       <Text style={styles.section}>Recently opened</Text>
 
-      <Link href="/lists/groceries" asChild>
+      <Link href={{ pathname: "/lists/[listId]", params: { listId: "groceries" },}} asChild>
         <Pressable style={styles.card}>
           <Text style={styles.cardTitle}>Groceries</Text>
           <Text style={styles.subtitle}>Personal · Sample list</Text>
