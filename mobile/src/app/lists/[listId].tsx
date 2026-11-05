@@ -1,30 +1,23 @@
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { Stack, useLocalSearchParams } from "expo-router";
 import { colors } from "@/theme/colors";
-
-type Grocery = {
-  id: number;
-  name: string;
-  quantity: string;
-  purchased: boolean;
-};
-
-const initialGroceries: Grocery[] = [
-  { id: 1, name: "Oats", quantity: "1 containers", purchased: false },
-  { id: 2, name: "Chicken Breast", quantity: "1 Tray", purchased: false },
-  { id: 3, name: "2% Milk", quantity: "2 Jugs", purchased: false },
-  { id: 4, name: "Broccoli", quantity: "1 bag", purchased: false },
-];
+import { shoppingLists, initialItemsByList, type ListItem } from "@/data/sample";
 
 export default function ShoppingListScreen() {
-  
-  const [groceries, setGroceries] = useState<Grocery[]>(initialGroceries);
+  const { listId } = useLocalSearchParams<{ listId: string }>();
+
+  const list = shoppingLists.find((item) => item.id === listId);
+
+  const [Items, setItems] = useState<ListItem[]>(
+    () => initialItemsByList[listId] ?? []
+  );
   const [newItemName, setNewItemName] = useState("");
-  const [editing, setEditing] = useState<Grocery | null>(null);
+  const [editing, setEditing] = useState<ListItem | null>(null);
 
   function togglePurchased(id: number) {
-    setGroceries((current) =>
+    setItems((current) =>
       current.map((item) =>
         item.id === id
           ? { ...item, purchased: !item.purchased }
@@ -33,24 +26,24 @@ export default function ShoppingListScreen() {
       );
   }
 
-  function addGrocery() {
+  function addItem() {
     const name = newItemName.trim();
 
     if (!name) return;
 
-    const newGrocery: Grocery = {
+    const newItem: ListItem = {
       id: Date.now(),
       name,
       quantity: "1 item",
       purchased: false,
     };
 
-    setGroceries((current) => [...current, newGrocery]);
+    setItems((current) => [...current, newItem]);
     setNewItemName("");
   }
 
-  function removeGrocery(id: number) {
-    setGroceries((current) => 
+  function removeItem(id: number) {
+    setItems((current) => 
       current.filter((item) => item.id !== id)
     );
   }
@@ -63,7 +56,7 @@ export default function ShoppingListScreen() {
     
     if (!name || !quantity) return;
 
-    setGroceries((current) =>
+    setItems((current) =>
       current.map((item) =>
         item.id === editing.id
           ? { ...item, name, quantity }
@@ -76,11 +69,12 @@ export default function ShoppingListScreen() {
 
   return (
     <SafeAreaView style={styles.screen}>
+      <Stack.Screen options={{ title: list?.name ?? "List" }} />
       <View style={styles.header}>
         <Text style={styles.eyebrow}>FAMILY HOUSEHOLD</Text>
-        <Text style={styles.title}>Shopping List</Text> 
+        <Text style={styles.title}>{list?.name ?? "List not found"}</Text> 
         <Text style={styles.subtitle}>
-          {groceries.filter((item) => !item.purchased).length} items remaining  
+          {Items.filter((item) => !item.purchased).length} items remaining  
         </Text> 
       </View>
 
@@ -91,9 +85,9 @@ export default function ShoppingListScreen() {
           placeholderTextColor={colors.muted}
           value={newItemName}
           onChangeText={setNewItemName}
-          onSubmitEditing={addGrocery}
+          onSubmitEditing={addItem}
         />
-        <Pressable style={styles.addButton} onPress={addGrocery}>
+        <Pressable style={styles.addButton} onPress={addItem}>
           <Text style={styles.addButtonText}>Add</Text>
         </Pressable>
       </View>
@@ -105,7 +99,7 @@ export default function ShoppingListScreen() {
               style={styles.input}
               value={editing.name}
               onChangeText={(name) => setEditing({ ...editing, name })}
-              placeholder="Grocery Name"
+              placeholder="List name"
               placeholderTextColor={colors.muted}
             />
             <TextInput 
@@ -130,7 +124,7 @@ export default function ShoppingListScreen() {
       )}
 
       <View style={styles.list}>
-        {groceries.map((item) => (
+        {Items.map((item) => (
           <View key={item.id} style={styles.item}>
             <Pressable style={styles.itemContent} onPress={() => togglePurchased(item.id)}>
               <Text style={[styles.name, item.purchased && styles.purchased]}>
@@ -144,7 +138,7 @@ export default function ShoppingListScreen() {
             <Pressable onPress={() => setEditing({ ... item })}>
               <Text style={styles.edit}>Edit</Text>
             </Pressable>
-            <Pressable onPress={() => removeGrocery(item.id)}>
+            <Pressable onPress={() => removeItem(item.id)}>
               <Text style={styles.remove}>Remove</Text>
             </Pressable>
           </View>

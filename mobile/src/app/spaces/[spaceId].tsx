@@ -1,6 +1,7 @@
 import { Link, Stack } from "expo-router";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { colors } from "@/theme/colors";
+import { shoppingLists } from "@/data/sample";
 
 export default function SpaceDetailScreen() {
   return (
@@ -12,16 +13,17 @@ export default function SpaceDetailScreen() {
 
       <Text style={styles.section}>Shopping Lists</Text>
 
-      <Link href={{ pathname: "/lists/[listId]", params: { listId: "groceries" },}} asChild>
-        <Pressable style={styles.card}>
-          <Text style={styles.cardTitle}>Groceries</Text>
-          <Text style={styles.subtitle}>Shopping List</Text>
-        </Pressable>
-      </Link>
-
-      <Text style={styles.section}>Inventories</Text>
-      <Text style={styles.subtitle}>No inventories yet.</Text>
-    </View>
+      {shoppingLists
+        .filter((list) => list.spaceId === "personal")
+        .map((list) => (
+          <Link key={list.id} href={{ pathname: "/lists/[listId]", params: { listId: list.id },}} asChild>
+            <Pressable style={styles.card}>
+              <Text style={styles.cardTitle}>{list.name}</Text>
+              <Text style={styles.subtitle}>Shopping List</Text>
+            </Pressable>
+          </Link>
+        ))}
+        </View>
   );
 }
 

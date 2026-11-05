@@ -12,7 +12,7 @@ export default function RootLayout() {
         }}
       >
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        <Stack.Screen name="lists/[listId]" options={{ title: "Groceries" }} />
+        <Stack.Screen name="lists/[listId]" />
       </Stack>
 
       <StatusBar style="light" />
