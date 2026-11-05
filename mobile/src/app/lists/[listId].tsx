@@ -3,15 +3,14 @@ import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Stack, useLocalSearchParams } from "expo-router";
 import { colors } from "@/theme/colors";
-import { shoppingLists, type ListItem } from "@/data/sample";
-import { useListItems } from "@/context/ListItemsContext";
+import { type ListItem } from "@/data/sample";
+import { useLists } from "@/context/ListsContext";
 
 export default function ShoppingListScreen() {
   const { listId } = useLocalSearchParams<{ listId: string }>();
 
-  const list = shoppingLists.find((item) => item.id === listId);
-
-  const { itemsByList, updateItems } = useListItems();
+  const { lists, itemsByList, updateItems } = useLists();
+  const list = lists.find((item) => item.id === listId);
   const items = itemsByList[listId] ?? [];
 
   const [newItemName, setNewItemName] = useState("");
@@ -31,7 +30,7 @@ export default function ShoppingListScreen() {
     const name = newItemName.trim();
 
     if (!name) return;
-
+    
     const newItem: ListItem = {
       id: Date.now(),
       name,

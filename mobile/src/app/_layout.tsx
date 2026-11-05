@@ -1,11 +1,11 @@
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { ListItemsProvider } from "@/context/ListItemsContext";
+import { ListsProvider } from "@/context/ListsContext";
 import { colors } from "@/theme/colors";
 
 export default function RootLayout() {
   return (
-    <ListItemsProvider>
+    <ListsProvider>
       <Stack
         screenOptions={{
           headerStyle: { backgroundColor: colors.background },
@@ -17,6 +17,6 @@ export default function RootLayout() {
       </Stack>
 
       <StatusBar style="light" />
-    </ListItemsProvider>
+    </ListsProvider>
   );
 }

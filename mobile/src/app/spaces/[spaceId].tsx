@@ -1,9 +1,28 @@
-import { Link, Stack } from "expo-router";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { useState } from "react";
+import { Link, Stack, useLocalSearchParams, useRouter } from "expo-router";
+import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { colors } from "@/theme/colors";
-import { shoppingLists } from "@/data/sample";
+import { useLists } from "@/context/ListsContext";
 
 export default function SpaceDetailScreen() {
+  const { spaceId } = useLocalSearchParams<{ spaceId: string }>();
+  const router = useRouter();
+
+  const { lists, createList } = useLists();
+  const [newListName, setNewListName] = useState("");
+
+  function handleCreateList() {
+    const id = createList(spaceId, newListName);
+
+    if (!id) return;
+
+    setNewListName("");
+    router.push({
+      pathname: "/lists/[listId]",
+      params: { listId: id },
+    });
+  }
+
   return (
     <View style={styles.screen}>
       <Stack.Screen options={{ title: "Personal" }} />
@@ -11,10 +30,25 @@ export default function SpaceDetailScreen() {
       <Text style={styles.title}>Personal</Text>
       <Text style={styles.subtitle}>Your private space</Text>
 
-      <Text style={styles.section}>Shopping Lists</Text>
+      <Text style={styles.section}>Lists</Text>
 
-      {shoppingLists
-        .filter((list) => list.spaceId === "personal")
+    <View style={styles.inputRow}>
+      <TextInput
+        style={styles.input}
+        placeholder="New list name..."
+        placeholderTextColor={colors.muted}
+        value={newListName}
+        onChangeText={setNewListName}
+        onSubmitEditing={handleCreateList}
+      />
+
+      <Pressable style={styles.addButton} onPress={handleCreateList}>
+        <Text style={styles.addButtonText}>Create</Text>
+      </Pressable>
+    </View>
+
+      {lists
+        .filter((list) => list.spaceId === spaceId)
         .map((list) => (
           <Link key={list.id} href={{ pathname: "/lists/[listId]", params: { listId: list.id },}} asChild>
             <Pressable style={styles.card}>
@@ -58,5 +92,29 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: "600",
     color: colors.text,
+  },
+  inputRow: {
+  flexDirection: "row",
+  gap: 8,
+  marginBottom: 16,
+},
+  input: {
+    flex: 1,
+    padding: 12,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 8,
+    backgroundColor: colors.surface,
+    color: colors.text,
+  },
+  addButton: {
+    justifyContent: "center",
+    paddingHorizontal: 20,
+    borderRadius: 8,
+    backgroundColor: colors.primary,
+  },
+  addButtonText: {
+    color: colors.onPrimary,
+    fontWeight: "600",
   },
 });
