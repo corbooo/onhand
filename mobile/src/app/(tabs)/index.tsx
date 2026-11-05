@@ -1,12 +1,12 @@
 import { Link } from "expo-router";
-import { Pressable, StyleSheet, Text } from "react-native";
+import { Image, Pressable, StyleSheet, Text } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { colors } from "@/theme/colors";
 
 export default function HomeScreen() {
   return (
     <SafeAreaView style={styles.screen}>
-      <Text style={styles.brand}>onhand</Text>
+      <Image source={require("../../../assets/images/wordmark.png")} style={styles.brand} resizeMode="contain"/>
       <Text style={styles.title}>Home</Text>
       <Text style={styles.subtitle}>Pick up where you left off.</Text>
 
@@ -29,9 +29,9 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background,
   },
   brand: {
-    fontSize: 22,
-    fontWeight: "700",
-    color: colors.primary,
+    width: 165,
+    height: 55,
+    alignSelf: "flex-start",
   },
   title: {
     fontSize: 30,
