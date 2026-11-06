@@ -1,28 +1,20 @@
-export type ShoppingList = {
-    id: string;
-    spaceId: string;
-    name: string;
+export type List = {
+  id: string;
+  spaceId: string;
+  name: string;
 };
 
-export const shoppingLists: ShoppingList[] = [
-    {
-        id: "groceries",
-        spaceId: "personal",
-        name: "Groceries",
-    },
-    {
-        id: "weekend",
-        spaceId: "personal",
-        name: "Weekend Shopping",
-    },
-];
-
 export type ListItem = {
-    id: number;
-    name: string;
-    quantity: string;
-    purchased: boolean;
-}
+  id: number;
+  name: string;
+  quantity: string;
+  purchased: boolean;
+};
+
+export const initialLists: List[] = [
+  { id: "groceries", spaceId: "personal", name: "Groceries" },
+  { id: "weekend", spaceId: "personal", name: "Weekend Shopping" },
+];
 
 export const initialItemsByList: Record<string, ListItem[]> = {
   groceries: [

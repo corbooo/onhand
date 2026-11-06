@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { colors } from "@/theme/colors";
+import { sharedStyles } from "@/theme/styles";
 import { useLists } from "@/context/ListsContext";
 
 export default function SpaceDetailScreen() {
@@ -24,17 +25,17 @@ export default function SpaceDetailScreen() {
   }
 
   return (
-    <View style={styles.screen}>
+    <View style={sharedStyles.screen}>
       <Stack.Screen options={{ title: "Personal" }} />
 
-      <Text style={styles.title}>Personal</Text>
+      <Text style={sharedStyles.title}>Personal</Text>
       <Text style={styles.subtitle}>Your private space</Text>
 
       <Text style={styles.section}>Lists</Text>
 
     <View style={styles.inputRow}>
       <TextInput
-        style={styles.input}
+        style={sharedStyles.input}
         placeholder="New list name..."
         placeholderTextColor={colors.muted}
         value={newListName}
@@ -42,8 +43,8 @@ export default function SpaceDetailScreen() {
         onSubmitEditing={handleCreateList}
       />
 
-      <Pressable style={styles.addButton} onPress={handleCreateList}>
-        <Text style={styles.addButtonText}>Create</Text>
+      <Pressable style={sharedStyles.primaryButton} onPress={handleCreateList}>
+        <Text style={sharedStyles.primaryButtonText}>Create</Text>
       </Pressable>
     </View>
 
@@ -51,7 +52,7 @@ export default function SpaceDetailScreen() {
         .filter((list) => list.spaceId === spaceId)
         .map((list) => (
           <Link key={list.id} href={{ pathname: "/lists/[listId]", params: { listId: list.id },}} asChild>
-            <Pressable style={styles.card}>
+            <Pressable style={sharedStyles.card}>
               <Text style={styles.cardTitle}>{list.name}</Text>
               <Text style={styles.subtitle}>Shopping List</Text>
             </Pressable>
@@ -62,16 +63,6 @@ export default function SpaceDetailScreen() {
 }
 
 const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    padding: 24,
-    backgroundColor: colors.background,
-  },
-  title: {
-    fontSize: 30,
-    fontWeight: "700",
-    color: colors.text,
-  },
   subtitle: {
     color: colors.muted,
     marginTop: 6,
@@ -83,11 +74,6 @@ const styles = StyleSheet.create({
     marginTop: 32,
     marginBottom: 12,
   },
-  card: {
-    padding: 20,
-    borderRadius: 16,
-    backgroundColor: colors.surface,
-  },
   cardTitle: {
     fontSize: 16,
     fontWeight: "600",
@@ -98,23 +84,4 @@ const styles = StyleSheet.create({
   gap: 8,
   marginBottom: 16,
 },
-  input: {
-    flex: 1,
-    padding: 12,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 8,
-    backgroundColor: colors.surface,
-    color: colors.text,
-  },
-  addButton: {
-    justifyContent: "center",
-    paddingHorizontal: 20,
-    borderRadius: 8,
-    backgroundColor: colors.primary,
-  },
-  addButtonText: {
-    color: colors.onPrimary,
-    fontWeight: "600",
-  },
 });

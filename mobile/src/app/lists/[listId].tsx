@@ -2,12 +2,14 @@ import { useState } from "react";
 import { Alert, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
-import { type ListItem } from "@/data/sample";
+import type { ListItem } from "@/data/sample";
 import { useLists } from "@/context/ListsContext";
 import { colors } from "@/theme/colors";
+import { sharedStyles } from "@/theme/styles";
 
-export default function ShoppingListScreen() {
+export default function ListScreen() {
   const { listId } = useLocalSearchParams<{ listId: string }>();
+  const router = useRouter();
 
   const { lists, itemsByList, renameList, deleteList, updateItems } = useLists();
   const list = lists.find((item) => item.id === listId);
@@ -17,8 +19,6 @@ export default function ShoppingListScreen() {
   const [editing, setEditing] = useState<ListItem | null>(null);
   const [isRenaming, setIsRenaming] = useState(false);
   const [draftName, setDraftName] = useState("");
-
-  const router = useRouter();
 
   function startRename() {
     if (!list) return;
@@ -92,7 +92,7 @@ export default function ShoppingListScreen() {
 
     Alert.alert(
       "Delete list?",
-      `Delete "${list.name} and all its items?"`,
+      `Delete "${list.name}" and all its items?`,
       [
         { text: "Cancel", style: "cancel" },
         {
@@ -112,16 +112,15 @@ export default function ShoppingListScreen() {
   }
 
   return (
-    <SafeAreaView style={styles.screen}>
+    <SafeAreaView style={sharedStyles.screen}>
       <Stack.Screen options={{ title: list?.name ?? "List" }} />
       <View style={styles.header}>
-        <Text style={styles.eyebrow}>Peronal Space</Text>
 
         <View style={styles.renameRow}>
           {isRenaming ? (
             <>
             <TextInput 
-              style={styles.input}
+              style={sharedStyles.input}
               value={draftName}
               onChangeText={setDraftName}
               placeholder="List name"
@@ -139,7 +138,7 @@ export default function ShoppingListScreen() {
             </>
           ) : (
             <>
-            <Text style={[styles.title, { flex: 1 }]}>
+            <Text style={[sharedStyles.title, { flex: 1 }]}>
               {list?.name ?? "List not found"}
             </Text>
 
@@ -155,21 +154,21 @@ export default function ShoppingListScreen() {
         </Text> 
 
         <Pressable style={styles.deleteButton} onPress={confirmDeleteList}>
-          <Text style={styles.remove}>Delete List</Text>
+          <Text style={styles.remove}>Delete list</Text>
         </Pressable>
       </View>
 
       <View style={styles.inputRow}>
         <TextInput 
-          style={styles.input}
+          style={sharedStyles.input}
           placeholder="Add an item..."
           placeholderTextColor={colors.muted}
           value={newItemName}
           onChangeText={setNewItemName}
           onSubmitEditing={addItem}
         />
-        <Pressable style={styles.addButton} onPress={addItem}>
-          <Text style={styles.addButtonText}>Add</Text>
+        <Pressable style={sharedStyles.primaryButton} onPress={addItem}>
+          <Text style={sharedStyles.primaryButtonText}>Add</Text>
         </Pressable>
       </View>
 
@@ -177,14 +176,14 @@ export default function ShoppingListScreen() {
         <View>
           <View style={styles.inputRow}>
             <TextInput 
-              style={styles.input}
+              style={sharedStyles.input}
               value={editing.name}
               onChangeText={(name) => setEditing({ ...editing, name })}
               placeholder="Item name"
               placeholderTextColor={colors.muted}
             />
             <TextInput 
-              style={styles.input}
+              style={sharedStyles.input}
               value={editing.quantity}
               onChangeText={(quantity) => setEditing({ ...editing, quantity })}
               placeholder="Quantity"
@@ -193,8 +192,8 @@ export default function ShoppingListScreen() {
           </View>
 
           <View style={styles.inputRow}>
-            <Pressable style={styles.addButton} onPress={saveEdit}>
-              <Text style={styles.addButtonText}>Save</Text>
+            <Pressable style={sharedStyles.primaryButton} onPress={saveEdit}>
+              <Text style={sharedStyles.primaryButtonText}>Save</Text>
             </Pressable>
 
             <Pressable onPress={() => setEditing(null)}>
@@ -211,9 +210,11 @@ export default function ShoppingListScreen() {
               <Text style={[styles.name, item.purchased && styles.purchased]}>
                 {item.name}
               </Text>
-              <Text style={styles.quantity}>
-                {item.purchased ? "Purchased" : item.quantity}
-              </Text>
+              {(item.purchased || !!item.quantity.trim()) && (
+                <Text style={styles.quantity}>
+                  {item.purchased ? "Purchased" : item.quantity}
+                </Text>
+              )}
             </Pressable>
 
             <Pressable onPress={() => setEditing({ ... item })}>
@@ -230,25 +231,8 @@ export default function ShoppingListScreen() {
 }
 
 const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    padding: 24,
-    backgroundColor: colors.background,
-  },
   header: {
     marginBottom: 8,
-  },
-  eyebrow: {
-    fontSize: 12,
-    fontWeight: "700",
-    letterSpacing: 1.5,
-    color: colors.secondary,
-    marginBottom: 8,
-  },
-  title: {
-    fontSize: 30,
-    fontWeight: "700",
-    color: colors.text,
   },
   subtitle: {
     color: colors.muted,
@@ -289,25 +273,6 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     gap: 8,
     marginTop: 24,
-  },
-  input: {
-    flex: 1,
-    padding: 12,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 8,
-    backgroundColor: colors.surface,
-    color: colors.text,
-  },
-  addButton: {
-    justifyContent: "center",
-    paddingHorizontal: 20,
-    borderRadius: 8,
-    backgroundColor: colors.primary,
-  },
-  addButtonText: {
-    color: colors.onPrimary,
-    fontWeight: "600",
   },
   edit: {
     color: colors.secondary,

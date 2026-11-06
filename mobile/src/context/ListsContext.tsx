@@ -1,10 +1,15 @@
 import { createContext, useContext, useState, type ReactNode } from "react";
-import { shoppingLists, initialItemsByList, type ShoppingList, type ListItem } from "@/data/sample";
+import {
+  initialLists,
+  initialItemsByList,
+  type List,
+  type ListItem,
+} from "@/data/sample";
 
 type ItemsByList = Record<string, ListItem[]>;
 
 type ListsContextValue = {
-  lists: ShoppingList[];
+  lists: List[];
   itemsByList: ItemsByList;
   createList: (spaceId: string, name: string) => string | null;
   renameList: (listId: string, name: string) => void;
@@ -18,7 +23,7 @@ type ListsContextValue = {
 const ListsContext = createContext<ListsContextValue | null>(null);
 
 export function ListsProvider({ children }: { children: ReactNode }) {
-  const [lists, setLists] = useState<ShoppingList[]>(shoppingLists);
+  const [lists, setLists] = useState<List[]>(initialLists);
   const [itemsByList, setItemsByList] = useState(initialItemsByList);
 
   function createList(spaceId: string, name: string): string | null {
@@ -36,7 +41,7 @@ export function ListsProvider({ children }: { children: ReactNode }) {
     return id;
   }
 
-  function renameList(listId: String, name: string) {
+  function renameList(listId: string, name: string) {
     const trimmedName = name.trim();
 
     if (!trimmedName) return;
@@ -47,7 +52,7 @@ export function ListsProvider({ children }: { children: ReactNode }) {
           ? { ...list, name: trimmedName }
           : list
         )
-      );
+    );
   }
 
   function deleteList(listId: string) {
@@ -59,7 +64,7 @@ export function ListsProvider({ children }: { children: ReactNode }) {
       const updated = { ...current };
       delete updated[listId];
       return updated;
-    })
+    });
   }
 
   function updateItems(
@@ -73,7 +78,14 @@ export function ListsProvider({ children }: { children: ReactNode }) {
   }
 
   return (
-    <ListsContext.Provider value={{ lists, itemsByList, createList, renameList, deleteList, updateItems }}>
+    <ListsContext.Provider value={{
+        lists,
+        itemsByList,
+        createList,
+        renameList,
+        deleteList,
+        updateItems,
+      }}>
       {children}
     </ListsContext.Provider>
   );
