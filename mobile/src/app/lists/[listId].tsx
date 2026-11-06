@@ -1,20 +1,38 @@
 import { useState } from "react";
-import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { Alert, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Stack, useLocalSearchParams } from "expo-router";
-import { colors } from "@/theme/colors";
+import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { type ListItem } from "@/data/sample";
 import { useLists } from "@/context/ListsContext";
+import { colors } from "@/theme/colors";
 
 export default function ShoppingListScreen() {
   const { listId } = useLocalSearchParams<{ listId: string }>();
 
-  const { lists, itemsByList, updateItems } = useLists();
+  const { lists, itemsByList, renameList, deleteList, updateItems } = useLists();
   const list = lists.find((item) => item.id === listId);
   const items = itemsByList[listId] ?? [];
 
   const [newItemName, setNewItemName] = useState("");
   const [editing, setEditing] = useState<ListItem | null>(null);
+  const [isRenaming, setIsRenaming] = useState(false);
+  const [draftName, setDraftName] = useState("");
+
+  const router = useRouter();
+
+  function startRename() {
+    if (!list) return;
+
+    setDraftName(list.name);
+    setIsRenaming(true);
+  }
+
+  function saveListName() {
+    if (!draftName.trim()) return;
+
+    renameList(listId, draftName);
+    setIsRenaming(false);
+  }
 
   function togglePurchased(id: number) {
     updateItems(listId, (current) =>
@@ -67,15 +85,78 @@ export default function ShoppingListScreen() {
     setEditing(null);
   }
 
+  function confirmDeleteList() {
+    if (!list) return;
+
+    const spaceId = list.spaceId;
+
+    Alert.alert(
+      "Delete list?",
+      `Delete "${list.name} and all its items?"`,
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Delete",
+          style: "destructive",
+          onPress: () => {
+            deleteList(listId);
+
+            router.dismissTo({
+              pathname: "/spaces/[spaceId]",
+              params: { spaceId },
+            });
+          }
+        }
+      ]
+    );
+  }
+
   return (
     <SafeAreaView style={styles.screen}>
       <Stack.Screen options={{ title: list?.name ?? "List" }} />
       <View style={styles.header}>
         <Text style={styles.eyebrow}>Peronal Space</Text>
-        <Text style={styles.title}>{list?.name ?? "List not found"}</Text> 
+
+        <View style={styles.renameRow}>
+          {isRenaming ? (
+            <>
+            <TextInput 
+              style={styles.input}
+              value={draftName}
+              onChangeText={setDraftName}
+              placeholder="List name"
+              placeholderTextColor={colors.muted}
+              onSubmitEditing={saveListName}  
+            />
+
+            <Pressable onPress={saveListName}>
+              <Text style={styles.edit}>Save</Text>
+            </Pressable>
+
+            <Pressable onPress={() => setIsRenaming(false)}>
+              <Text style={styles.remove}>Cancel</Text>
+            </Pressable>
+            </>
+          ) : (
+            <>
+            <Text style={[styles.title, { flex: 1 }]}>
+              {list?.name ?? "List not found"}
+            </Text>
+
+            <Pressable onPress={startRename} disabled={!list}>
+              <Text style={styles.edit}>Rename</Text>
+            </Pressable>
+            </>
+          )}
+        </View>
+        
         <Text style={styles.subtitle}>
           {items.filter((item) => !item.purchased).length} items remaining  
         </Text> 
+
+        <Pressable style={styles.deleteButton} onPress={confirmDeleteList}>
+          <Text style={styles.remove}>Delete List</Text>
+        </Pressable>
       </View>
 
       <View style={styles.inputRow}>
@@ -232,5 +313,14 @@ const styles = StyleSheet.create({
     color: colors.secondary,
     fontWeight: "600",
     marginRight: 16,
+  },
+  renameRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  deleteButton: {
+    alignSelf: "flex-start",
+    marginTop: 16,
   },
 });

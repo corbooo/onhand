@@ -6,7 +6,9 @@ type ItemsByList = Record<string, ListItem[]>;
 type ListsContextValue = {
   lists: ShoppingList[];
   itemsByList: ItemsByList;
-  createList: (spaceId: string, name: string) => string | null; 
+  createList: (spaceId: string, name: string) => string | null;
+  renameList: (listId: string, name: string) => void;
+  deleteList: (listId: string) => void;
   updateItems: (
     listId: string,
     update: (items: ListItem[]) => ListItem[]
@@ -34,6 +36,32 @@ export function ListsProvider({ children }: { children: ReactNode }) {
     return id;
   }
 
+  function renameList(listId: String, name: string) {
+    const trimmedName = name.trim();
+
+    if (!trimmedName) return;
+
+    setLists((current) =>
+      current.map((list) =>
+        list.id === listId
+          ? { ...list, name: trimmedName }
+          : list
+        )
+      );
+  }
+
+  function deleteList(listId: string) {
+    setLists((current) =>
+      current.filter((list) => list.id !== listId)
+    );
+
+    setItemsByList((current) => {
+      const updated = { ...current };
+      delete updated[listId];
+      return updated;
+    })
+  }
+
   function updateItems(
     listId: string,
     update: (items: ListItem[]) => ListItem[]
@@ -45,7 +73,7 @@ export function ListsProvider({ children }: { children: ReactNode }) {
   }
 
   return (
-    <ListsContext.Provider value={{ lists, itemsByList,createList, updateItems }}>
+    <ListsContext.Provider value={{ lists, itemsByList, createList, renameList, deleteList, updateItems }}>
       {children}
     </ListsContext.Provider>
   );
