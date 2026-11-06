@@ -13,7 +13,7 @@ export default function SpacesScreen() {
       </Text>
 
       <Link href="/spaces/personal" asChild>
-        <Pressable style={[sharedStyles.card, styles.card]}>
+        <Pressable style={StyleSheet.flatten([sharedStyles.card, styles.card])}>
           <Text style={styles.cardTitle}>Personal</Text>
           <Text style={styles.subtitle}>Private space</Text>
         </Pressable>
