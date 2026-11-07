@@ -1,4 +1,3 @@
-
 {
   "expo": {
     "name": "onhand",
@@ -13,7 +12,8 @@
         "backgroundColor": "#0f0f0f",
         "foregroundImage": "./assets/images/android-foreground.png"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "package": "com.corbinm.mobile"
     },
     "web": {
       "output": "server",
