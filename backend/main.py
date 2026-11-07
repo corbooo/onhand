@@ -1,7 +1,18 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
+from psycopg.errors import ForeignKeyViolation
+from pydantic import BaseModel, Field
 from database import get_connection
+from uuid import UUID
+
 
 app = FastAPI(title="onhand API")
+
+class ListCreate(BaseModel):
+    space_id: UUID
+    name: str = Field(min_length=1, max_length=100)
+
+class ListUpdate(BaseModel):
+    name: str = Field(min_length=1, max_length=100)
 
 
 @app.get("/health")
@@ -25,3 +36,75 @@ def get_items():
             """)
 
             return cursor.fetchall()
+
+@app.get("/dev/lists")
+def get_lists():
+    with get_connection() as conn:
+        with conn.cursor() as cursor:
+            cursor.execute("""
+                SELECT
+                    l.id,
+                    l.space_id,
+                    l.name,
+                    s.name AS space_name
+                FROM public.lists as l
+                JOIN public.spaces AS s ON l.space_id = s.id
+                ORDER BY l.created_at;
+            """)
+
+            return cursor.fetchall()
+
+@app.post("/dev/lists", status_code=201)
+def create_list(data: ListCreate):
+    name = data.name.strip()
+
+    if not name:
+        raise HTTPException(status_code=422, detail="Name cannot be blank")
+
+    with get_connection() as conn:
+        with conn.cursor() as cursor:
+            cursor.execute("""
+                INSERT INTO public.lists (space_id, name)
+                VALUES (%s, %s)
+                RETURNING id, space_id, name;
+            """, (data.space_id, name))
+
+            return cursor.fetchone()
+
+@app.patch("/dev/lists/{list_id}")
+def update_list(list_id: UUID, data: ListUpdate):
+    name = data.name.strip()
+
+    if not name:
+        raise HTTPException(status_code=422, detail="Name cannot be blank")
+
+    with get_connection() as conn:
+        with conn.cursor() as cursor:
+            cursor.execute("""
+                UPDATE public.lists
+                SET name = %s
+                WHERE id = %s
+                RETURNING id, space_id, name;
+            """, (name, list_id))
+
+            updated_list = cursor.fetchone()
+
+            if updated_list is None:
+                raise HTTPException(status_code=404, detail="List not found")
+
+@app.delete("/dev/lists/{list_id}", status_code=204)
+def delete_list(list_id: UUID):
+    try:
+        with get_connection() as conn:
+            with conn.cursor() as cursor:
+                cursor.execute("""
+                    DELETE FROM public.lists
+                    WHERE id = %s
+                    RETURNING id;
+                """, (list_id,))
+
+                if cursor.fetchone() is None:
+                    raise HTTPException(status_code=404, detail="List not found")
+
+    except ForeignKeyViolation:
+        raise HTTPException(status_code=409, detail="Cannot delete a list containing items")

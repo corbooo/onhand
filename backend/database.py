@@ -18,4 +18,3 @@ def get_connection():
         sslmode="require",
         row_factory=dict_row,
     )
-
