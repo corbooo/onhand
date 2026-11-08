@@ -92,6 +92,8 @@ def update_list(list_id: UUID, data: ListUpdate):
             if updated_list is None:
                 raise HTTPException(status_code=404, detail="List not found")
 
+            return updated_list
+
 @app.delete("/dev/lists/{list_id}", status_code=204)
 def delete_list(list_id: UUID):
     try:
