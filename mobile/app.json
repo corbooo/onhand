@@ -5,7 +5,7 @@
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "mobile",
+    "scheme": "onhand",
     "userInterfaceStyle": "dark",
     "android": {
       "adaptiveIcon": {
@@ -28,7 +28,8 @@
           "image": "./assets/images/logo.png",
           "imageWidth": 160
         }
-      ]
+      ],
+      "expo-sqlite"
     ],
     "experiments": {
       "typedRoutes": true,
