@@ -1,10 +1,43 @@
-import { Text, View } from "react-native";
+import { Link } from "expo-router";
+import { Alert, Pressable, Text, View } from "react-native";
+
+import { useAuth } from "@/context/authContext";
+import { supabase } from "@/lib/supabase";
+import { colors } from "@/theme/colors";
 import { sharedStyles } from "@/theme/styles";
 
 export default function SettingsScreen() {
+  const session = useAuth();
+
+  async function handleSignOut() {
+    const { error } = await supabase.auth.signOut();
+
+    if (error) {
+      Alert.alert("Sign out failed", error.message);
+    }
+  }
+
   return (
     <View style={sharedStyles.screen}>
       <Text style={sharedStyles.title}>Settings</Text>
+
+      {session ? (
+        <>
+          <Text style={{ color: colors.text, marginTop: 24 }}>
+            Signed in as {session.user.email}
+          </Text>
+
+          <Pressable onPress={handleSignOut}>
+            <Text style={{ color: colors.primary, marginTop: 20 }}>
+              Sign out
+            </Text>
+          </Pressable>
+        </>
+      ) : (
+        <Link href="/sign-in" style={{ color: colors.primary, marginTop: 24 }}>
+          Sign in or create account
+        </Link>
+      )}
     </View>
   );
 }
