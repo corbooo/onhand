@@ -1,0 +1,2 @@
+ALTER TABLE public.spaces
+ALTER COLUMN owner_id SET NOT NULL;
