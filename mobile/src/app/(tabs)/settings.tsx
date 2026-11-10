@@ -7,7 +7,7 @@ import { colors } from "@/theme/colors";
 import { sharedStyles } from "@/theme/styles";
 
 export default function SettingsScreen() {
-  const session = useAuth();
+  const { session, loading } = useAuth();
 
   async function handleSignOut() {
     const { error } = await supabase.auth.signOut();
@@ -21,7 +21,12 @@ export default function SettingsScreen() {
     <View style={sharedStyles.screen}>
       <Text style={sharedStyles.title}>Settings</Text>
 
-      {session ? (
+      {loading ? (
+        <Text style={{ color: colors.muted, marginTop: 24 }}>
+          Checking Account...
+        </Text>
+      )
+      : session ? (
         <>
           <Text style={{ color: colors.text, marginTop: 24 }}>
             Signed in as {session.user.email}
