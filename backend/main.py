@@ -1,8 +1,9 @@
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Depends
 from psycopg.errors import ForeignKeyViolation
 from pydantic import BaseModel, Field
 from database import get_connection
 from uuid import UUID
+from auth import get_current_user_id
 
 
 app = FastAPI(title="onhand API")
@@ -110,3 +111,7 @@ def delete_list(list_id: UUID):
 
     except ForeignKeyViolation:
         raise HTTPException(status_code=409, detail="Cannot delete a list containing items")
+
+@app.get("/me")
+def get_me(user_id: UUID = Depends(get_current_user_id)):
+    return {"user_ud": user_id}
