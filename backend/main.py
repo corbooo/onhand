@@ -114,4 +114,4 @@ def delete_list(list_id: UUID):
 
 @app.get("/me")
 def get_me(user_id: UUID = Depends(get_current_user_id)):
-    return {"user_ud": user_id}
+    return {"user_id": user_id}

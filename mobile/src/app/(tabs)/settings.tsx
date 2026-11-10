@@ -1,6 +1,5 @@
 import { Link } from "expo-router";
 import { Alert, Pressable, Text, View } from "react-native";
-
 import { useAuth } from "@/context/AuthContext";
 import { supabase } from "@/lib/supabase";
 import { colors } from "@/theme/colors";
