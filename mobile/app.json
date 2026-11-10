@@ -9,14 +9,14 @@
     "userInterfaceStyle": "dark",
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#0f0f0f",
+        "backgroundColor": "#ff6400",
         "foregroundImage": "./assets/images/android-foreground.png"
       },
       "predictiveBackGestureEnabled": false,
       "package": "com.corbinm.mobile"
     },
     "web": {
-      "output": "server",
+      "output": "single",
       "favicon": "./assets/images/icon.png"
     },
     "plugins": [

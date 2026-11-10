@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { Alert, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
-import { Stack } from "expo-router";
+import { Redirect, Stack } from "expo-router";
+import * as Linking from "expo-linking";
+import * as WebBrowser from "expo-web-browser";
 
 import { supabase } from "@/lib/supabase";
 import { colors } from "@/theme/colors";
@@ -47,6 +49,45 @@ export default function SignInScreen() {
     }
   }
 
+  async function handleGoogleSignIn() {
+    const redirectTo = Linking.createURL("auth/callback", {
+      scheme: "onhand"
+    });
+
+    setLoading(true);
+
+    try {
+      const { data, error } = await supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: {
+          redirectTo,
+          skipBrowserRedirect: true,
+        },
+      });
+
+      if (error) throw error;
+      if (!data.url) throw new Error("Missing Google sign-in URL");
+
+      const result = await WebBrowser.openAuthSessionAsync(data.url, redirectTo);
+
+      if (result.type !== "success") return;
+
+      const code = new URL(result.url).searchParams.get("code");
+      if (!code) throw new Error("Missing auythorization code");
+
+      const { error: sessionError } = await supabase.auth.exchangeCodeForSession(code);
+
+      if (sessionError) throw sessionError;
+    } catch (error) {
+      Alert.alert(
+        "Google sign-in failed",
+        error instanceof Error ? error.message : "Unknown error"
+      );
+    } finally {
+      setLoading(false);
+    }
+  }
+
   return (
     <View style={styles.container}>
       <Stack.Screen options={{ title: "Account" }} />
@@ -82,6 +123,12 @@ export default function SignInScreen() {
       >
         <Text style={styles.buttonText}>
           {loading ? "Please wait..." : isSignUp ? "Sign up" : "Sign in"}
+        </Text>
+      </Pressable>
+
+      <Pressable style={styles.googleButton} onPress={handleGoogleSignIn} disabled={loading}>
+        <Text style={styles.googleButtonText}>
+          Continue with Google
         </Text>
       </Pressable>
 
@@ -131,5 +178,17 @@ const styles = StyleSheet.create({
   switchText: {
     color: colors.secondary,
     textAlign: "center",
+  },
+  googleButton: {
+    padding: 16,
+    alignItems: "center",
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 10,
+    backgroundColor: colors.surface,
+  },
+  googleButtonText: {
+    color: colors.text,
+    fontWeight: "600",
   },
 });

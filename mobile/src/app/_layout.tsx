@@ -1,6 +1,6 @@
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { AuthProvider } from "@/context/authContext";
+import { AuthProvider } from "@/context/AuthContext";
 import { ListsProvider } from "@/context/ListsContext";
 import { colors } from "@/theme/colors";
 
