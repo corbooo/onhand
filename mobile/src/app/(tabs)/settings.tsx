@@ -4,36 +4,7 @@ import { useAuth } from "@/context/AuthContext";
 import { supabase } from "@/lib/supabase";
 import { colors } from "@/theme/colors";
 import { sharedStyles } from "@/theme/styles";
-
-async function handleTestApi() {
-  const { data: { session } } = await supabase.auth.getSession();
-
-  if (!session) {
-    Alert.alert("Not signed in");
-    return;
-  }
-
-  try {
-    const response = await fetch(
-      `${process.env.EXPO_PUBLIC_API_URL}/me`,
-      {
-        headers: {
-          Authorization: `Bearer ${session.access_token}`,
-        },
-      }
-    );
-
-    if (!response.ok) {
-      Alert.alert("API error", `Status: ${response.status}`);
-      return;
-    }
-
-    const data = await response.json();
-    Alert.alert("Verified user ID", data.user_id);
-  } catch {
-    Alert.alert("Connection error", "Could not reach FastAPI.");
-  }
-}
+import { apiGet } from "@/lib/api";
 
 export default function SettingsScreen() {
   const { session, loading } = useAuth();
@@ -65,12 +36,6 @@ export default function SettingsScreen() {
           <Pressable onPress={handleSignOut}>
             <Text style={{ color: colors.primary, marginTop: 20 }}>
               Sign out
-            </Text>
-          </Pressable>
-
-          <Pressable onPress={handleTestApi}>
-            <Text style={{ color: colors.secondary, marginTop: 20 }}>
-              Test API authentication
             </Text>
           </Pressable>
         </>

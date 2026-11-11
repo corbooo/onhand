@@ -15,6 +15,10 @@ class ListCreate(BaseModel):
 class ListUpdate(BaseModel):
     name: str = Field(min_length=1, max_length=100)
 
+class SpaceResponse(BaseModel):
+    id: UUID
+    name: str
+    is_personal: bool
 
 @app.get("/health")
 def health():
@@ -115,3 +119,16 @@ def delete_list(list_id: UUID):
 @app.get("/me")
 def get_me(user_id: UUID = Depends(get_current_user_id)):
     return {"user_id": user_id}
+
+@app.get("/spaces", response_model=list[SpaceResponse])
+def get_spaces(user_id: UUID = Depends(get_current_user_id)):
+    with get_connection() as conn:
+        with conn.cursor() as cursor:
+            cursor.execute("""
+                SELECT id, name, is_personal
+                FROM public.spaces
+                WHERE owner_id = %s
+                ORDER BY is_personal DESC, created_at;
+            """, (user_id,))
+
+            return cursor.fetchall()
