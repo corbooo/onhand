@@ -1,9 +1,17 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { useAuth } from "@/context/AuthContext";
+import { apiGet } from "@/lib/api";
 import { colors } from "@/theme/colors";
 import { sharedStyles } from "@/theme/styles";
 import { useLists } from "@/context/ListsContext";
+
+type SpaceList = {
+  id: string;
+  space_id: string;
+  name: string;
+};
 
 export default function SpaceDetailScreen() {
   const { spaceId } = useLocalSearchParams<{ spaceId: string }>();
@@ -11,6 +19,38 @@ export default function SpaceDetailScreen() {
 
   const { lists, createList } = useLists();
   const [newListName, setNewListName] = useState("");
+
+  const { session, loading: authLoading } = useAuth();
+  const userId = session?.user.id;
+
+  const [databaseLists, setDatabaseLists] = useState<SpaceList[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+
+    setDatabaseLists([]);
+    setError(null);
+
+    if (authLoading) return;
+
+    if (!userId || !spaceId) {
+      setLoading(false);
+      return;
+    }
+
+    setLoading(true);
+
+    apiGet<SpaceList[]>(`/spaces/${spaceId}lists`)
+      .then((data) => { if (active) setDatabaseLists(data); })
+      .catch((error) => {
+        if (active) { setError(error instanceof Error ? error.message: "Could not load lists"); }
+      })
+      .finally(() => { if (active) setLoading(false); });
+    
+    return () => { active = false; }
+  }, [spaceId, userId, authLoading])
 
   function handleCreateList() {
     const id = createList(spaceId, newListName);

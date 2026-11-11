@@ -20,6 +20,11 @@ class SpaceResponse(BaseModel):
     name: str
     is_personal: bool
 
+class ListResponse(BaseModel): 
+    id: UUID
+    space_id: UUID
+    name: str
+
 @app.get("/health")
 def health():
     return {"status": "ok"}
@@ -130,5 +135,27 @@ def get_spaces(user_id: UUID = Depends(get_current_user_id)):
                 WHERE owner_id = %s
                 ORDER BY is_personal DESC, created_at;
             """, (user_id,))
+
+            return cursor.fetchall()
+
+@app.get("/spaces/{spaceId}/lists", response_model=list[ListResponse])
+def get_space_lists(space_id: UUID, user_id: UUID = Depends(get_current_user_id)):
+    with get_connection() as conn:
+        with conn.cursor() as cursor:
+            cursor.execute("""
+                SELECT id
+                FROM public.spaces
+                WHERE id = %s AND owner_id = %s;
+            """, (space_id, user_id))
+
+            if cursor.fetchone() is None:
+                raise HTTPException(status_code=404, detail="Space not found")
+
+            cursor.execute("""
+                SELECT id, space_id, name
+                FROM public.lists
+                WHERE space_id = %s
+                ODER BY created_at
+            """, (space_id,))
 
             return cursor.fetchall()
