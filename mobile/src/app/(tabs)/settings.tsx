@@ -32,7 +32,6 @@ export default function SettingsScreen() {
             Signed in as {session.user.email}
           </Text>
 
-
           <Pressable onPress={handleSignOut}>
             <Text style={{ color: colors.primary, marginTop: 20 }}>
               Sign out
