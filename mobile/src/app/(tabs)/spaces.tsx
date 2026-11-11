@@ -37,23 +37,13 @@ export default function SpacesScreen() {
     setLoading(true);
 
     apiGet<Space[]>("/spaces")
-      .then((data) => {
-        if (active) setSpaces(data);
-      })
+      .then((data) => { if (active) setSpaces(data); })
       .catch((error) => {
-        if (active) {
-          setError(
-            error instanceof Error ? error.message : "Failed to load spaces"
-          );
-        }
+        if (active) { setError( error instanceof Error ? error.message : "Failed to load spaces" ); }
       })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
+      .finally(() => { if (active) setLoading(false); });
 
-      return () => {
-        active = false;
-      };
+      return () => { active = false; };
   }, [userId, authLoading]);
 
   return (
