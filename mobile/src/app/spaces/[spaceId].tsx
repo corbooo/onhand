@@ -1,11 +1,10 @@
 import { useEffect, useState } from "react";
-import { Link, Stack, useLocalSearchParams, useRouter } from "expo-router";
-import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { Link, Stack, useLocalSearchParams } from "expo-router";
+import { Alert, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { useAuth } from "@/context/AuthContext";
-import { apiGet } from "@/lib/api";
+import { apiGet, apiPost } from "@/lib/api";
 import { colors } from "@/theme/colors";
 import { sharedStyles } from "@/theme/styles";
-import { useLists } from "@/context/ListsContext";
 
 type SpaceList = {
   id: string;
@@ -15,15 +14,13 @@ type SpaceList = {
 
 export default function SpaceDetailScreen() {
   const { spaceId } = useLocalSearchParams<{ spaceId: string }>();
-  const router = useRouter();
-
-  const { lists, createList } = useLists();
   const [newListName, setNewListName] = useState("");
 
   const { session, loading: authLoading } = useAuth();
   const userId = session?.user.id;
 
   const [databaseLists, setDatabaseLists] = useState<SpaceList[]>([]);
+  const [creating, setCreating] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -42,7 +39,7 @@ export default function SpaceDetailScreen() {
 
     setLoading(true);
 
-    apiGet<SpaceList[]>(`/spaces/${spaceId}lists`)
+    apiGet<SpaceList[]>(`/spaces/${spaceId}/lists`)
       .then((data) => { if (active) setDatabaseLists(data); })
       .catch((error) => {
         if (active) { setError(error instanceof Error ? error.message: "Could not load lists"); }
@@ -52,16 +49,26 @@ export default function SpaceDetailScreen() {
     return () => { active = false; }
   }, [spaceId, userId, authLoading])
 
-  function handleCreateList() {
-    const id = createList(spaceId, newListName);
+  async function handleCreateList() {
+    const name = newListName.trim();
 
-    if (!id) return;
+    if (!name || !spaceId || creating) return;
 
-    setNewListName("");
-    router.push({
-      pathname: "/lists/[listId]",
-      params: { listId: id },
-    });
+    setCreating(true);
+
+    try {
+      const newList = await apiPost<SpaceList>(`/spaces/${spaceId}/lists`, { name });
+
+      setDatabaseLists((current) => [...current, newList]);
+      setNewListName("");
+    } catch (error) {
+      Alert.alert(
+        "Could not create list",
+        error instanceof Error ? error.message : "Uknown error"
+      );
+    } finally {
+      setCreating(false);
+    }
   }
 
   return (
@@ -73,32 +80,36 @@ export default function SpaceDetailScreen() {
 
       <Text style={styles.section}>Lists</Text>
 
-    <View style={styles.inputRow}>
-      <TextInput
-        style={sharedStyles.input}
-        placeholder="New list name..."
-        placeholderTextColor={colors.muted}
-        value={newListName}
-        onChangeText={setNewListName}
-        onSubmitEditing={handleCreateList}
-      />
+      <View style={styles.inputRow}>
+        <TextInput
+          style={sharedStyles.input}
+          placeholder="New list name..."
+          placeholderTextColor={colors.muted}
+          value={newListName}
+          onChangeText={setNewListName}
+          onSubmitEditing={handleCreateList}
+        />
 
-      <Pressable style={sharedStyles.primaryButton} onPress={handleCreateList}>
-        <Text style={sharedStyles.primaryButtonText}>Create</Text>
-      </Pressable>
+        <Pressable style={sharedStyles.primaryButton} onPress={handleCreateList} disabled={creating}>
+          <Text style={sharedStyles.primaryButtonText}>{creating ? "Creating..." : "Create"}</Text>
+        </Pressable>
+      </View>
+
+      {loading ? (
+        <Text style={styles.subtitle}>Loading lists...</Text>
+      ) : error ? (
+        <Text style={styles.subtitle}>Error: {error}</Text>
+      ) : databaseLists.length === 0 ? (
+        <Text style={styles.subtitle}>No lists yet. Create one!</Text>
+      ) : (
+        databaseLists.map((list) => (
+          <View key={list.id} style={sharedStyles.card}>
+            <Text style={styles.cardTitle}>{list.name}</Text>
+            <Text style={styles.subtitle}>Shopping List</Text>
+          </View>
+        ))
+      )}
     </View>
-
-      {lists
-        .filter((list) => list.spaceId === spaceId)
-        .map((list) => (
-          <Link key={list.id} href={{ pathname: "/lists/[listId]", params: { listId: list.id },}} asChild>
-            <Pressable style={sharedStyles.card}>
-              <Text style={styles.cardTitle}>{list.name}</Text>
-              <Text style={styles.subtitle}>Shopping List</Text>
-            </Pressable>
-          </Link>
-        ))}
-        </View>
   );
 }
 

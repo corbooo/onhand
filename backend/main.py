@@ -25,6 +25,9 @@ class ListResponse(BaseModel):
     space_id: UUID
     name: str
 
+class ListCreateRequest(BaseModel):
+    name: str = Field(min_length=1, max_length=100)
+
 @app.get("/health")
 def health():
     return {"status": "ok"}
@@ -138,7 +141,7 @@ def get_spaces(user_id: UUID = Depends(get_current_user_id)):
 
             return cursor.fetchall()
 
-@app.get("/spaces/{spaceId}/lists", response_model=list[ListResponse])
+@app.get("/spaces/{space_id}/lists", response_model=list[ListResponse])
 def get_space_lists(space_id: UUID, user_id: UUID = Depends(get_current_user_id)):
     with get_connection() as conn:
         with conn.cursor() as cursor:
@@ -155,7 +158,31 @@ def get_space_lists(space_id: UUID, user_id: UUID = Depends(get_current_user_id)
                 SELECT id, space_id, name
                 FROM public.lists
                 WHERE space_id = %s
-                ODER BY created_at
+                ORDER BY created_at;
             """, (space_id,))
 
             return cursor.fetchall()
+
+@app.post("/spaces/{space_id}/lists", response_model=ListResponse, status_code=201)
+def create_space_list(space_id: UUID, data: ListCreateRequest, user_id: UUID = Depends(get_current_user_id)):
+    name = data.name.strip()
+
+    if not name:
+        raise HTTPException(status_code=422, detail="Name cannot be blank")
+
+    with get_connection() as conn:
+        with conn.cursor() as cursor:
+            cursor.execute("""
+                INSERT INTO public.lists (space_id, name)
+                SELECT id, %s
+                FROM public.spaces
+                WHERE id = %s AND owner_id = %s
+                RETURNING id, space_id, name;
+            """, (name, space_id, user_id))
+
+            new_list = cursor.fetchone()
+
+            if new_list is None:
+                raise HTTPException(status_code=404, detail="Space not found")
+
+            return new_list
