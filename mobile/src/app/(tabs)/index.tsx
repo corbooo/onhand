@@ -1,14 +1,10 @@
 import { Link } from "expo-router";
 import { Image, Pressable, StyleSheet, Text } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useLists } from "@/context/ListsContext";
 import { colors } from "@/theme/colors";
 import { sharedStyles } from "@/theme/styles";
 
 export default function HomeScreen() {
-  const { lists } = useLists();
-  const quickList = lists[0];
-
   return (
     <SafeAreaView style={sharedStyles.screen}>
       <Image source={require("../../../assets/images/wordmark.png")} style={styles.brand} resizeMode="contain"/>
@@ -17,24 +13,12 @@ export default function HomeScreen() {
 
       <Text style={styles.section}>Quick access</Text>
 
-      {quickList ? (
-        <Link
-          href={{
-            pathname: "/lists/[listId]",
-            params: { listId: quickList.id },
-          }}
-          asChild
-        >
-          <Pressable style={sharedStyles.card}>
-            <Text style={styles.cardTitle}>{quickList.name}</Text>
-            <Text style={styles.subtitle}>List</Text>
-          </Pressable>
-        </Link>
-      ) : (
-        <Text style={styles.subtitle}>
-          No lists yet. Create one in Spaces.
-        </Text>
-      )}
+      <Link href="/(tabs)/spaces" asChild>
+        <Pressable style={sharedStyles.card}>
+          <Text style={styles.cardTitle}>Your Spaces</Text>
+          <Text style={styles.subtitle}>Open your saved shopping lists</Text>
+        </Pressable>
+      </Link>
       
     </SafeAreaView>
   );

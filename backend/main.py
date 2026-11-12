@@ -25,8 +25,21 @@ class ListResponse(BaseModel):
     space_id: UUID
     name: str
 
+class ListItemResponse(BaseModel):
+    id: UUID
+    name: str
+    quantity: str
+    purchased: bool
+
+class ListDetailResponse(ListResponse):
+    items: list[ListItemResponse]
+
 class ListCreateRequest(BaseModel):
     name: str = Field(min_length=1, max_length=100)
+
+class ListItemCreateRequest(BaseModel):
+    name: str = Field(min_length=1, max_length=100)
+    quantity: str = Field(default="", max_length=100)
 
 @app.get("/health")
 def health():
@@ -186,3 +199,55 @@ def create_space_list(space_id: UUID, data: ListCreateRequest, user_id: UUID = D
                 raise HTTPException(status_code=404, detail="Space not found")
 
             return new_list
+
+@app.get("/lists/{list_id}", response_model=ListDetailResponse)
+def get_list_detail( list_id: UUID, user_id: UUID = Depends(get_current_user_id)):
+    with get_connection() as conn:
+        with conn.cursor() as cursor:
+            cursor.execute("""
+                SELECT l.id, l.space_id, l.name
+                FROM public.lists AS l
+                JOIN public.spaces AS s ON l.space_id = s.id
+                WHERE l.id = %s AND s.owner_id = %s;
+            """, (list_id, user_id))
+
+            shopping_list = cursor.fetchone()
+
+            if shopping_list is None:
+                raise HTTPException(status_code=404, detail="List not found")
+
+            cursor.execute("""
+                SELECT id, name, quantity, purchased
+                FROM public.list_items
+                WHERE list_id = %s
+                ORDER BY created_at, id;
+            """, (list_id,))
+
+            items = cursor.fetchall()
+
+            return {**shopping_list, "items": items}
+
+@app.post("/lists/{list_id}/items", response_model=ListItemResponse)
+def create_list_item(list_id: UUID, data: ListItemCreateRequest, user_id: UUID = Depends(get_current_user_id)):
+    name = data.name.strip()
+
+    if not name:
+        raise HTTPException(status_code=422, detail="Name cannot be blank")
+
+    with get_connection() as conn:
+        with conn.cursor() as cursor:
+            cursor.execute("""
+                INSERT INTO public.list_items (list_id, name, quantity)
+                SELECT l.id, %s, %s
+                FROM public.lists AS l
+                JOIN public.spaces AS s ON l.space_id = s.id
+                WHERE l.id = %s AND s.owner_id = %s
+                RETURNING id, name, quantity, purchased;
+            """, (name, data.quantity.strip(), list_id, user_id))
+
+            new_item = cursor.fetchone();
+
+            if new_item is None:
+                raise HTTPException(status_code=404, detail="List not found")
+
+            return new_item

@@ -63,14 +63,7 @@ export default function SpacesScreen() {
         <Text style={styles.subtitle}>No spaces found.</Text>
       ) : (
         spaces.map((space) => (
-          <Link
-            key={space.id}
-            href={{
-              pathname: "/spaces/[spaceId]",
-              params: { spaceId: space.id },
-            }}
-            asChild
-          >
+          <Link key={space.id} href={{ pathname: "/spaces/[spaceId]", params: { spaceId: space.id }, }} asChild>
             <Pressable style={StyleSheet.flatten([sharedStyles.card, styles.card])}>
               <Text style={styles.cardTitle}>{space.name}</Text>
               <Text style={styles.subtitle}>

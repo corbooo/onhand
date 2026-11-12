@@ -1,242 +1,162 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Alert, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Stack, useLocalSearchParams, useRouter } from "expo-router";
-import type { ListItem } from "@/data/sample";
-import { useLists } from "@/context/ListsContext";
+import { Stack, useLocalSearchParams } from "expo-router";
+import { useAuth } from "@/context/AuthContext";
+import { apiGet, apiPost } from "@/lib/api";
 import { colors } from "@/theme/colors";
 import { sharedStyles } from "@/theme/styles";
 
+type ShoppingItem = {
+  id: string;
+  name: string;
+  quantity: string;
+  purchased: boolean;
+};
+
+type ListDetail = {
+  id: string;
+  space_id: string;
+  name: string;
+  items: ShoppingItem[];
+};
+
 export default function ListScreen() {
   const { listId } = useLocalSearchParams<{ listId: string }>();
-  const router = useRouter();
+  const { session, loading: authLoading } = useAuth();
+  const userId = session?.user.id;
 
-  const { lists, itemsByList, renameList, deleteList, updateItems } = useLists();
-  const list = lists.find((item) => item.id === listId);
-  const items = itemsByList[listId] ?? [];
-
+  const [list, setList] = useState<ListDetail | null>(null);
   const [newItemName, setNewItemName] = useState("");
-  const [editing, setEditing] = useState<ListItem | null>(null);
-  const [isRenaming, setIsRenaming] = useState(false);
-  const [draftName, setDraftName] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [adding, setAdding] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  function startRename() {
-    if (!list) return;
+  useEffect(() => {
+    let active = true;
 
-    setDraftName(list.name);
-    setIsRenaming(true);
-  }
+    setList(null);
+    setError(null);
 
-  function saveListName() {
-    if (!draftName.trim()) return;
+    if (authLoading || !userId || !listId) {
+      setLoading(authLoading);
+      return () => { active = false; };
+    }
 
-    renameList(listId, draftName);
-    setIsRenaming(false);
-  }
+    setLoading(true);
 
-  function togglePurchased(id: number) {
-    updateItems(listId, (current) =>
-      current.map((item) =>
-        item.id === id
-          ? { ...item, purchased: !item.purchased }
-          : item
-      )
-    );
-  }
+    apiGet<ListDetail>(`/lists/${listId}`)
+      .then((data) => { if (active) setList(data); })
+      .catch((err) => {
+        if (active) { setError( err instanceof Error ? err.message : "Could not load list"); }
+      })
+      .finally(() => { if (active) setLoading(false); });
 
-  function addItem() {
+    return () => { active = false; };
+  }, [listId, userId, authLoading]);
+
+  async function addItem() {
     const name = newItemName.trim();
 
-    if (!name) return;
-    
-    const newItem: ListItem = {
-      id: Date.now(),
-      name,
-      quantity: "",
-      purchased: false,
-    };
+    if (!name || !list || adding) return;
 
-    updateItems(listId, (current) => [...current, newItem]);
-    setNewItemName("");
-  }
+    setAdding(true);
 
-  function removeItem(id: number) {
-    updateItems(listId, (current) => 
-      current.filter((item) => item.id !== id)
-    );
-  }
+    try {
+      const newItem = await apiPost<ShoppingItem>(`/lists/${list.id}/items`, { name } );
 
-  function saveEdit() {
-    if (!editing) return;
+      setList((current) =>
+        current
+          ? { ...current, items: [...current.items, newItem] }
+          : current
+      );
 
-    const name = editing.name.trim();
-    const quantity = editing.quantity.trim();
-    
-    if (!name) return;
-
-    updateItems(listId, (current) =>
-      current.map((item) =>
-        item.id === editing.id
-          ? { ...item, name, quantity }
-          : item
-      )
-    );
-
-    setEditing(null);
-  }
-
-  function confirmDeleteList() {
-    if (!list) return;
-
-    const spaceId = list.spaceId;
-
-    Alert.alert(
-      "Delete list?",
-      `Delete "${list.name}" and all its items?`,
-      [
-        { text: "Cancel", style: "cancel" },
-        {
-          text: "Delete",
-          style: "destructive",
-          onPress: () => {
-            deleteList(listId);
-
-            router.dismissTo({
-              pathname: "/spaces/[spaceId]",
-              params: { spaceId },
-            });
-          }
-        }
-      ]
-    );
+      setNewItemName("");
+    } catch (err) {
+      Alert.alert("Could not add item", err instanceof Error ? err.message : "Unknown error");
+    } finally {
+      setAdding(false);
+    }
   }
 
   return (
     <SafeAreaView style={sharedStyles.screen}>
-      <Stack.Screen options={{ title: list?.name ?? "List" }} />
-      <View style={styles.header}>
+      <Stack.Screen options={{ title: list?.name ?? "Shopping List" }} />
 
-        <View style={styles.renameRow}>
-          {isRenaming ? (
-            <>
-            <TextInput 
-              style={sharedStyles.input}
-              value={draftName}
-              onChangeText={setDraftName}
-              placeholder="List name"
-              placeholderTextColor={colors.muted}
-              onSubmitEditing={saveListName}  
-            />
+      {loading ? (
+        <Text style={styles.subtitle}>Loading list...</Text>
+      ) : error ? (
+        <Text style={styles.subtitle}>Error: {error}</Text>
+      ) : !userId ? (
+        <Text style={styles.subtitle}>Sign in to view this list.</Text>
+      ) : !list ? (
+        <Text style={styles.subtitle}>List not found.</Text>
+      ) : (
+        <>
+          <Text style={sharedStyles.title}>{list.name}</Text>
 
-            <Pressable onPress={saveListName}>
-              <Text style={styles.edit}>Save</Text>
-            </Pressable>
-
-            <Pressable onPress={() => setIsRenaming(false)}>
-              <Text style={styles.remove}>Cancel</Text>
-            </Pressable>
-            </>
-          ) : (
-            <>
-            <Text style={[sharedStyles.title, { flex: 1 }]}>
-              {list?.name ?? "List not found"}
-            </Text>
-
-            <Pressable onPress={startRename} disabled={!list}>
-              <Text style={styles.edit}>Rename</Text>
-            </Pressable>
-            </>
-          )}
-        </View>
-        
-        <Text style={styles.subtitle}>
-          {items.filter((item) => !item.purchased).length} items remaining  
-        </Text> 
-
-        <Pressable style={styles.deleteButton} onPress={confirmDeleteList}>
-          <Text style={styles.remove}>Delete list</Text>
-        </Pressable>
-      </View>
-
-      <View style={styles.inputRow}>
-        <TextInput 
-          style={sharedStyles.input}
-          placeholder="Add an item..."
-          placeholderTextColor={colors.muted}
-          value={newItemName}
-          onChangeText={setNewItemName}
-          onSubmitEditing={addItem}
-        />
-        <Pressable style={sharedStyles.primaryButton} onPress={addItem}>
-          <Text style={sharedStyles.primaryButtonText}>Add</Text>
-        </Pressable>
-      </View>
-
-      {editing && (
-        <View>
-          <View style={styles.inputRow}>
-            <TextInput 
-              style={sharedStyles.input}
-              value={editing.name}
-              onChangeText={(name) => setEditing({ ...editing, name })}
-              placeholder="Item name"
-              placeholderTextColor={colors.muted}
-            />
-            <TextInput 
-              style={sharedStyles.input}
-              value={editing.quantity}
-              onChangeText={(quantity) => setEditing({ ...editing, quantity })}
-              placeholder="Quantity"
-              placeholderTextColor={colors.muted}
-            />
-          </View>
+          <Text style={styles.subtitle}>
+            {list.items.filter((item) => !item.purchased).length} items remaining
+          </Text>
 
           <View style={styles.inputRow}>
-            <Pressable style={sharedStyles.primaryButton} onPress={saveEdit}>
-              <Text style={sharedStyles.primaryButtonText}>Save</Text>
-            </Pressable>
+            <TextInput
+              style={sharedStyles.input}
+              placeholder="Add an item..."
+              placeholderTextColor={colors.muted}
+              value={newItemName}
+              onChangeText={setNewItemName}
+              onSubmitEditing={addItem}
+            />
 
-            <Pressable onPress={() => setEditing(null)}>
-              <Text style={styles.remove}>Cancel</Text>
-            </Pressable>
-          </View>
-        </View>
-      )}
-
-      <View style={styles.list}>
-        {items.map((item) => (
-          <View key={item.id} style={styles.item}>
-            <Pressable style={styles.itemContent} onPress={() => togglePurchased(item.id)}>
-              <Text style={[styles.name, item.purchased && styles.purchased]}>
-                {item.name}
+            <Pressable style={sharedStyles.primaryButton} onPress={addItem} disabled={adding}>
+              <Text style={sharedStyles.primaryButtonText}>
+                {adding ? "Adding..." : "Add"}
               </Text>
-              {(item.purchased || !!item.quantity.trim()) && (
-                <Text style={styles.quantity}>
-                  {item.purchased ? "Purchased" : item.quantity}
-                </Text>
-              )}
-            </Pressable>
-
-            <Pressable onPress={() => setEditing({ ... item })}>
-              <Text style={styles.edit}>Edit</Text>
-            </Pressable>
-            <Pressable onPress={() => removeItem(item.id)}>
-              <Text style={styles.remove}>Remove</Text>
             </Pressable>
           </View>
-        ))}
-      </View>
+
+          <View style={styles.list}>
+            {list.items.length === 0 ? (
+              <Text style={styles.subtitle}>No items yet.</Text>
+            ) : (
+              list.items.map((item) => (
+                <View key={item.id} style={styles.item}>
+                  <View style={{ flex: 1 }}>
+                    <Text
+                      style={[
+                        styles.name,
+                        item.purchased && styles.purchased,
+                      ]}
+                    >
+                      {item.name}
+                    </Text>
+
+                    {(item.purchased || !!item.quantity) && (
+                      <Text style={styles.subtitle}>
+                        {item.purchased ? "Purchased" : item.quantity}
+                      </Text>
+                    )}
+                  </View>
+                </View>
+              ))
+            )}
+          </View>
+        </>
+      )}
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  header: {
-    marginBottom: 8,
-  },
   subtitle: {
     color: colors.muted,
     marginTop: 4,
+  },
+  inputRow: {
+    flexDirection: "row",
+    gap: 8,
+    marginTop: 24,
   },
   list: {
     marginTop: 28,
@@ -249,43 +169,13 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     backgroundColor: colors.surface,
   },
-  itemContent: {
-    flex: 1,
-  },
-  remove: {
-    color: colors.danger,
-    fontWeight: "600",
-  },
   name: {
     fontSize: 16,
     fontWeight: "600",
     color: colors.text,
   },
-  quantity: {
-    color: colors.muted,
-    marginTop: 4,
-  },
   purchased: {
     textDecorationLine: "line-through",
     color: colors.muted,
-  },
-  inputRow: {
-    flexDirection: "row",
-    gap: 8,
-    marginTop: 24,
-  },
-  edit: {
-    color: colors.secondary,
-    fontWeight: "600",
-    marginRight: 16,
-  },
-  renameRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-  },
-  deleteButton: {
-    alignSelf: "flex-start",
-    marginTop: 16,
   },
 });

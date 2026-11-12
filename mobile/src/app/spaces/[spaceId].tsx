@@ -12,6 +12,15 @@ type SpaceList = {
   name: string;
 };
 
+type ListDetail = SpaceList & {
+  items: {
+    id: string;
+    name: string;
+    quantity: string;
+    purchased: boolean;
+  }[];
+};
+
 export default function SpaceDetailScreen() {
   const { spaceId } = useLocalSearchParams<{ spaceId: string }>();
   const [newListName, setNewListName] = useState("");
@@ -62,12 +71,19 @@ export default function SpaceDetailScreen() {
       setDatabaseLists((current) => [...current, newList]);
       setNewListName("");
     } catch (error) {
-      Alert.alert(
-        "Could not create list",
-        error instanceof Error ? error.message : "Uknown error"
-      );
+      Alert.alert("Could not create list", error instanceof Error ? error.message : "Uknown error");
     } finally {
       setCreating(false);
+    }
+  }
+
+  async function handleOpenList(listId: string) {
+    try {
+      const list = await apiGet<ListDetail>(`/lists/${listId}`);
+
+      Alert.alert(list.name, `${list.items.length} saved items`);
+    } catch (error) {
+      Alert.alert("Could not load list", error instanceof Error ? error.message : "Unknown error");
     }
   }
 
@@ -103,10 +119,12 @@ export default function SpaceDetailScreen() {
         <Text style={styles.subtitle}>No lists yet. Create one!</Text>
       ) : (
         databaseLists.map((list) => (
-          <View key={list.id} style={sharedStyles.card}>
-            <Text style={styles.cardTitle}>{list.name}</Text>
-            <Text style={styles.subtitle}>Shopping List</Text>
-          </View>
+          <Link key={list.id} href={{ pathname: "/lists/[listId]", params: { listId: list.id }}} asChild>
+            <Pressable key={list.id} style={sharedStyles.card} onPress={() => handleOpenList(list.id)}>
+              <Text style={styles.cardTitle}>{list.name}</Text>
+              <Text style={styles.subtitle}>Shopping List</Text>
+            </Pressable>
+          </Link>
         ))
       )}
     </View>
