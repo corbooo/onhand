@@ -2,7 +2,7 @@ import { supabase } from "@/lib/supabase";
 
 const API_URL = process.env.EXPO_PUBLIC_API_URL;
 
-async function apiRequest<T>(path: string, method: "GET" | "POST" | "PATCH", body?: object): Promise<T> {
+async function apiRequest<T>(path: string, method: "GET" | "POST" | "PATCH" | "DELETE", body?: object): Promise<T> {
   const { data, error } = await supabase.auth.getSession();
 
   if (error) throw error;
@@ -22,6 +22,10 @@ async function apiRequest<T>(path: string, method: "GET" | "POST" | "PATCH", bod
     throw new Error(`API request failed: ${response.status}`);
   }
 
+  if (response.status === 204) {
+    return undefined as T;
+  }
+
   return (await response.json()) as T;
 }
 
@@ -35,4 +39,8 @@ export function apiPost<T>(path: string, body: object): Promise<T> {
 
 export function apiPatch<T>(path: string, body: object): Promise<T> {
   return apiRequest<T>(path, "PATCH", body);
+}
+
+export function apiDelete<T>(path: string): Promise<void> {
+  return apiRequest<void>(path, "DELETE");
 }

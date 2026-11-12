@@ -42,7 +42,9 @@ class ListItemCreateRequest(BaseModel):
     quantity: str = Field(default="", max_length=100)
 
 class ListItemUpdate(BaseModel):
-    purchased: bool
+    name: str | None = Field(default=None, min_length=1, max_length=100)
+    quantity: str | None = Field(default=None, max_length=100)
+    purchased: bool | None = None
 
 @app.get("/health")
 def health():
@@ -257,11 +259,22 @@ def create_list_item(list_id: UUID, data: ListItemCreateRequest, user_id: UUID =
 
 @app.patch("/lists/{list_id}/items/{item_id}", response_model=ListItemResponse)
 def update_list_item(list_id: UUID, item_id: UUID, data: ListItemUpdate, user_id: UUID = Depends(get_current_user_id)):
+    if (data.name is None and data.quantity is None and data.purchased is None):
+        raise HTTPException(status_code=422, detail="No fields to update")
+
+    name = data.name.strip() if data.name is not None else None
+    quantity = data.quantity.strip() if data.name is not None else None
+
+    if name is not None and not name:
+        raise HTTPException(status_code=422, detail="Name cannot be blank")
+    
     with get_connection() as conn:
         with conn.cursor() as cursor:
             cursor.execute("""
                 UPDATE public.list_items AS i
-                SET purchased = %s
+                SET name = COALESCE(%s, i.name),
+                    quantity = COALESCE(%s, i.quantity),
+                    purchased = COALESCE(%s, i.purchased)
                 FROM public.lists AS l
                 JOIN public.spaces AS s ON l.space_id = s.id
                 WHERE i.id = %s
@@ -269,7 +282,7 @@ def update_list_item(list_id: UUID, item_id: UUID, data: ListItemUpdate, user_id
                     AND l.id = %s
                     AND s.owner_id = %s
                 RETURNING i.id, i.name, i.quantity, i.purchased;
-            """, (data.purchased, item_id, list_id, user_id))
+            """, (name, quantity, data.purchased, item_id, list_id, user_id))
 
             updated_item = cursor.fetchone()
 
@@ -277,3 +290,21 @@ def update_list_item(list_id: UUID, item_id: UUID, data: ListItemUpdate, user_id
                 raise HTTPException(status_code=404, detail="Item not found")
 
             return updated_item
+
+@app.delete("/lists/{list_id}/items/{item_id}", status_code=204)
+def delete_list_item(list_id: UUID, item_id: UUID, user_id: UUID = Depends(get_current_user_id)):
+    with get_connection() as conn:
+        with conn.cursor() as cursor:
+            cursor.execute("""
+                DELETE FROM public.list_items AS i
+                USING public.lists AS l, public.spaces AS s
+                WHERE i.id = %s
+                    AND i.list_id = l.id
+                    AND l.space_id = s.id
+                    AND l.id = %s
+                    AND s.owner_id = %s
+                RETURNING i.id;
+            """, (item_id, list_id, user_id))
+
+            if cursor.fetchone() is None:
+                raise HTTPException(status_code=404, detail="Item not found")
