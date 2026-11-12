@@ -1,12 +1,19 @@
 from fastapi import FastAPI, HTTPException, Depends
+from fastapi.middleware.cors import CORSMiddleware
 from psycopg.errors import ForeignKeyViolation
 from pydantic import BaseModel, Field
 from database import get_connection
 from uuid import UUID
 from auth import get_current_user_id
 
-
 app = FastAPI(title="onhand API")
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:8081", "http://127.0.0.1:8081",],
+    allow_methods=["GET", "POST", "PATCH", "DELETE"],
+    allow_headers=["Authorization", "Content-Type"],
+)
 
 class ListCreate(BaseModel):
     space_id: UUID
