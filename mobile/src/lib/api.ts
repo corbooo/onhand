@@ -2,45 +2,37 @@ import { supabase } from "@/lib/supabase";
 
 const API_URL = process.env.EXPO_PUBLIC_API_URL;
 
-export async function apiGet<T>(path: string): Promise<T> {
-    const { data, error } = await supabase.auth.getSession();
+async function apiRequest<T>(path: string, method: "GET" | "POST" | "PATCH", body?: object): Promise<T> {
+  const { data, error } = await supabase.auth.getSession();
 
-    if (error) throw error;
-    if (!data.session) throw new Error("Not signed in");
-    if (!API_URL) throw new Error("API URL not configued");
+  if (error) throw error;
+  if (!data.session) throw new Error("Not signed in");
+  if (!API_URL) throw new Error("API URL not configured");
 
-    const response = await fetch(`${API_URL}${path}`, {
-        headers: {
-            Authorization: `Bearer ${data.session.access_token}`,
-        },
-    });
+  const response = await fetch(`${API_URL}${path}`, {
+    method,
+    headers: {
+      Authorization: `Bearer ${data.session.access_token}`,
+      ...(body ? { "Content-Type": "application/json" } : {}),
+    },
+    ...(body ? { body: JSON.stringify(body) } : {}),
+  });
 
-    if (!response.ok) {
-        throw new Error(`API request failed: ${response.status}`);
-    }
+  if (!response.ok) {
+    throw new Error(`API request failed: ${response.status}`);
+  }
 
-    return (await response.json()) as T;
+  return (await response.json()) as T;
 }
 
-export async function apiPost<T>(path: string, body: object): Promise<T> {
-    const { data, error } = await supabase.auth.getSession();
+export function apiGet<T>(path: string): Promise<T> {
+  return apiRequest<T>(path, "GET");
+}
 
-    if (error) throw error;
-    if(!data.session) throw new Error("Not signed in");
-    if (!API_URL) throw new Error("API URL not configured");
+export function apiPost<T>(path: string, body: object): Promise<T> {
+  return apiRequest<T>(path, "POST", body);
+}
 
-    const response = await fetch(`${API_URL}${path}`, {
-        method: "POST",
-        headers: {
-            Authorization: `Bearer ${data.session.access_token}`,
-            "Content-Type": "application/json",
-        },
-        body: JSON.stringify(body),
-    });
-
-    if (!response.ok) {
-        throw new Error(`API request failed: ${response.status}`);
-    }
-
-    return (await response.json()) as T;
+export function apiPatch<T>(path: string, body: object): Promise<T> {
+  return apiRequest<T>(path, "PATCH", body);
 }

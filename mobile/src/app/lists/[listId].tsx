@@ -3,7 +3,7 @@ import { Alert, Pressable, StyleSheet, Text, TextInput, View } from "react-nativ
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Stack, useLocalSearchParams } from "expo-router";
 import { useAuth } from "@/context/AuthContext";
-import { apiGet, apiPost } from "@/lib/api";
+import { apiGet, apiPost, apiPatch } from "@/lib/api";
 import { colors } from "@/theme/colors";
 import { sharedStyles } from "@/theme/styles";
 
@@ -30,6 +30,7 @@ export default function ListScreen() {
   const [newItemName, setNewItemName] = useState("");
   const [loading, setLoading] = useState(true);
   const [adding, setAdding] = useState(false);
+  const [updatingItemId, setUpdatingItemId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -63,7 +64,7 @@ export default function ListScreen() {
     setAdding(true);
 
     try {
-      const newItem = await apiPost<ShoppingItem>(`/lists/${list.id}/items`, { name } );
+      const newItem = await apiPost<ShoppingItem>(`/lists/${list.id}/items`, { name });
 
       setList((current) =>
         current
@@ -76,6 +77,31 @@ export default function ListScreen() {
       Alert.alert("Could not add item", err instanceof Error ? err.message : "Unknown error");
     } finally {
       setAdding(false);
+    }
+  }
+
+  async function togglePurchased(item: ShoppingItem) {
+    if (!list || updatingItemId) return;
+
+    setUpdatingItemId(item.id);
+
+    try {
+      const updated = await apiPatch<ShoppingItem>(`/lists/${list.id}/items/${item.id}`, { purchased: !item.purchased });
+
+      setList((current) =>
+        current
+          ? {
+            ...current,
+            items: current.items.map((existing) =>
+              existing.id === updated.id ? updated : existing
+            ),
+          }
+          : current
+        );
+    } catch (error) {
+      Alert.alert("Could not update item", error instanceof Error ? error.message : "Unknown error");
+    } finally {
+      setUpdatingItemId(null);
     }
   }
 
@@ -122,13 +148,8 @@ export default function ListScreen() {
             ) : (
               list.items.map((item) => (
                 <View key={item.id} style={styles.item}>
-                  <View style={{ flex: 1 }}>
-                    <Text
-                      style={[
-                        styles.name,
-                        item.purchased && styles.purchased,
-                      ]}
-                    >
+                  <Pressable style={{ flex: 1 }} onPress={() => togglePurchased(item)} disabled={updatingItemId !== null}>
+                    <Text style={[styles.name, item.purchased && styles.purchased,]}>
                       {item.name}
                     </Text>
 
@@ -137,7 +158,7 @@ export default function ListScreen() {
                         {item.purchased ? "Purchased" : item.quantity}
                       </Text>
                     )}
-                  </View>
+                  </Pressable>
                 </View>
               ))
             )}

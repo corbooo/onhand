@@ -41,6 +41,9 @@ class ListItemCreateRequest(BaseModel):
     name: str = Field(min_length=1, max_length=100)
     quantity: str = Field(default="", max_length=100)
 
+class ListItemUpdate(BaseModel):
+    purchased: bool
+
 @app.get("/health")
 def health():
     return {"status": "ok"}
@@ -245,9 +248,32 @@ def create_list_item(list_id: UUID, data: ListItemCreateRequest, user_id: UUID =
                 RETURNING id, name, quantity, purchased;
             """, (name, data.quantity.strip(), list_id, user_id))
 
-            new_item = cursor.fetchone();
+            new_item = cursor.fetchone()
 
             if new_item is None:
                 raise HTTPException(status_code=404, detail="List not found")
 
             return new_item
+
+@app.patch("/lists/{list_id}/items/{item_id}", response_model=ListItemResponse)
+def update_list_item(list_id: UUID, item_id: UUID, data: ListItemUpdate, user_id: UUID = Depends(get_current_user_id)):
+    with get_connection() as conn:
+        with conn.cursor() as cursor:
+            cursor.execute("""
+                UPDATE public.list_items AS i
+                SET purchased = %s
+                FROM public.lists AS l
+                JOIN public.spaces AS s ON l.space_id = s.id
+                WHERE i.id = %s
+                    AND i.list_id = l.id
+                    AND l.id = %s
+                    AND s.owner_id = %s
+                RETURNING i.id, i.name, i.quantity, i.purchased;
+            """, (data.purchased, item_id, list_id, user_id))
+
+            updated_item = cursor.fetchone()
+
+            if updated_item is None:
+                raise HTTPException(status_code=404, detail="Item not found")
+
+            return updated_item

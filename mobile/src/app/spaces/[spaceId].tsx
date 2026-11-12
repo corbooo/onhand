@@ -12,15 +12,6 @@ type SpaceList = {
   name: string;
 };
 
-type ListDetail = SpaceList & {
-  items: {
-    id: string;
-    name: string;
-    quantity: string;
-    purchased: boolean;
-  }[];
-};
-
 export default function SpaceDetailScreen() {
   const { spaceId } = useLocalSearchParams<{ spaceId: string }>();
   const [newListName, setNewListName] = useState("");
@@ -77,16 +68,6 @@ export default function SpaceDetailScreen() {
     }
   }
 
-  async function handleOpenList(listId: string) {
-    try {
-      const list = await apiGet<ListDetail>(`/lists/${listId}`);
-
-      Alert.alert(list.name, `${list.items.length} saved items`);
-    } catch (error) {
-      Alert.alert("Could not load list", error instanceof Error ? error.message : "Unknown error");
-    }
-  }
-
   return (
     <View style={sharedStyles.screen}>
       <Stack.Screen options={{ title: "Personal" }} />
@@ -120,7 +101,7 @@ export default function SpaceDetailScreen() {
       ) : (
         databaseLists.map((list) => (
           <Link key={list.id} href={{ pathname: "/lists/[listId]", params: { listId: list.id }}} asChild>
-            <Pressable key={list.id} style={sharedStyles.card} onPress={() => handleOpenList(list.id)}>
+            <Pressable key={list.id} style={sharedStyles.card}>
               <Text style={styles.cardTitle}>{list.name}</Text>
               <Text style={styles.subtitle}>Shopping List</Text>
             </Pressable>
