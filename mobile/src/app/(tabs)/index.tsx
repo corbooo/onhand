@@ -1,13 +1,14 @@
 import { Link } from "expo-router";
-import { Image, Pressable, StyleSheet, Text } from "react-native";
+import { Pressable, StyleSheet, Text } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { colors } from "@/theme/colors";
 import { sharedStyles } from "@/theme/styles";
+import OnHandWordmark from "@/assets/images/wordmark.svg";
 
 export default function HomeScreen() {
   return (
     <SafeAreaView style={sharedStyles.screen}>
-      <Image source={require("../../../assets/images/wordmark.png")} style={styles.brand} resizeMode="contain"/>
+      <OnHandWordmark width={165} height={62}/>
       <Text style={[sharedStyles.title, styles.title]}>Home</Text>
       <Text style={styles.subtitle}>Pick up where you left off.</Text>
 

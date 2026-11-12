@@ -10,7 +10,7 @@
     "android": {
       "adaptiveIcon": {
         "backgroundColor": "#ff6400",
-        "foregroundImage": "./assets/images/android-foreground.png"
+        "foregroundImage": "./assets/images/android_foreground.png"
       },
       "predictiveBackGestureEnabled": false,
       "package": "com.corbinm.mobile"
