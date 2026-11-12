@@ -205,6 +205,57 @@ def create_space_list(space_id: UUID, data: ListCreateRequest, user_id: UUID = D
 
             return new_list
 
+@app.patch("/lists/{list_id}", response_model=ListResponse)
+def rename_list(list_id: UUID, data: ListUpdate, user_id: UUID = Depends(get_current_user_id)):
+    name = data.name.strip()
+
+    if not name:
+        raise HTTPException(status_code=422, detail="Name cannot be blank")
+
+    with get_connection() as conn:
+        with conn.cursor() as cursor:
+            cursor.execute("""
+                UPDATE public.lists AS l
+                SET name = %s
+                FROM public.spaces AS s
+                WHERE l.id = %s
+                    AND l.space_id = s.id
+                    AND s.owner_id = %s
+                RETURNING l.id, l.space_id, l.name;
+            """, (name, list_id, user_id))
+
+            updated_list = cursor.fetchone()
+
+            if updated_list is None:
+                raise HTTPException(status_code=404, detail="List not found")
+
+            return updated_list
+
+@app.delete("/lists/{list_id}", status_code=204)
+def delete_shopping_list(list_id: UUID, user_id: UUID = Depends(get_current_user_id),):
+    with get_connection() as conn:
+        with conn.cursor() as cursor:
+            cursor.execute("""
+                SELECT l.id
+                FROM public.lists AS l
+                JOIN public.spaces AS s ON l.space_id = s.id
+                WHERE l.id = %s AND s.owner_id = %s
+                FOR UPDATE OF l;
+            """, (list_id, user_id))
+
+            if cursor.fetchone() is None:
+                raise HTTPException(status_code=404, detail="List not found")
+
+            cursor.execute("""
+                DELETE FROM public.list_items
+                WHERE list_id = %s;
+            """, (list_id,))
+
+            cursor.execute("""
+                DELETE FROM public.lists
+                WHERE id = %s;
+            """, (list_id,))
+
 @app.get("/lists/{list_id}", response_model=ListDetailResponse)
 def get_list_detail( list_id: UUID, user_id: UUID = Depends(get_current_user_id)):
     with get_connection() as conn:
@@ -263,7 +314,7 @@ def update_list_item(list_id: UUID, item_id: UUID, data: ListItemUpdate, user_id
         raise HTTPException(status_code=422, detail="No fields to update")
 
     name = data.name.strip() if data.name is not None else None
-    quantity = data.quantity.strip() if data.name is not None else None
+    quantity = data.quantity.strip() if data.quantity is not None else None
 
     if name is not None and not name:
         raise HTTPException(status_code=422, detail="Name cannot be blank")
