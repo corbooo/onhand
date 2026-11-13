@@ -6,6 +6,7 @@ export const colors = {
   surface: "#232323",
   text: "#f5f5f5",
   muted: "#a5a5a5",
+  overlay: "#00000073",
 
   onPrimary: "#282828",
   border: "#3c3c3c",
