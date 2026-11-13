@@ -1,5 +1,6 @@
 import { Tabs } from "expo-router";
-import { colors } from "@/theme/colors";
+
+import ExpandableMenu from "@/components/ExpandableMenu";
 
 import HomeIcon from "@/assets/icons/home.svg";
 import SpacesIcon from "@/assets/icons/spaces.svg";
@@ -7,17 +8,7 @@ import SettingsIcon from "@/assets/icons/settings.svg";
 
 export default function TabLayout() {
   return (
-    <Tabs
-      screenOptions={{
-        headerShown: false,
-        tabBarStyle: {
-          backgroundColor: colors.surface,
-          borderTopWidth: 0,
-        },
-        tabBarActiveTintColor: colors.primary,
-        tabBarInactiveTintColor: colors.muted,
-      }}
-    >
+    <Tabs tabBar={() => <ExpandableMenu />} screenOptions={{ headerShown: false }}>
       <Tabs.Screen
         name="index"
         options={{
