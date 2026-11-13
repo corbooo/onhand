@@ -1,14 +1,12 @@
 import { Tabs } from "expo-router";
 
-import ExpandableMenu from "@/components/ExpandableMenu";
-
 import HomeIcon from "@/assets/icons/home.svg";
 import SpacesIcon from "@/assets/icons/spaces.svg";
 import SettingsIcon from "@/assets/icons/settings.svg";
 
 export default function TabLayout() {
   return (
-    <Tabs tabBar={() => <ExpandableMenu />} screenOptions={{ headerShown: false }}>
+    <Tabs tabBar={() => null} screenOptions={{ headerShown: false }}>
       <Tabs.Screen
         name="index"
         options={{
