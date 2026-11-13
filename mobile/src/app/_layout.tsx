@@ -11,7 +11,7 @@ import { AuthProvider } from "@/context/AuthContext";
 import { colors } from "@/theme/colors";
 
 export default function RootLayout() {
-  const [createOpen, setAddOpen] = useState(false);
+  const [addOpen, setAddOpen] = useState(false);
   const blurTarget = useRef<ComponentRef<typeof View>>(null);
   const pathname = usePathname();
   const insets = useSafeAreaInsets();
@@ -75,7 +75,7 @@ export default function RootLayout() {
           <ExpandableMenu onAdd={openAddMenu} />
         </BlurTargetView>
 
-        {createOpen && (
+        {addOpen && (
           <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
             <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { opacity: fade }]}>
               <BlurView blurTarget={blurTarget} blurMethod="dimezisBlurViewSdk31Plus" intensity={10} tint="dark" style={StyleSheet.absoluteFill} />
@@ -85,19 +85,18 @@ export default function RootLayout() {
 
             <Pressable style={StyleSheet.absoluteFill} onPress={closeAddMenu} />
 
-            <Animated.View style={[ styles.createPosition, { bottom: Math.max(insets.bottom, 16) + 85, opacity: fade, transform: [{ translateY: rise }] }]}>
+            <Animated.View style={[ styles.addPosition, { bottom: Math.max(insets.bottom, 16) + 85, opacity: fade, transform: [{ translateY: rise }] }]}>
               <AddMenu options={options} />
             </Animated.View>
           </View>
         )}
-
       </View>
     </AuthProvider>
   );
 }
 
 const styles = StyleSheet.create({
-  createPosition: {
+  addPosition: {
     position: "absolute",
     left: 24,
     right: 24,

@@ -104,19 +104,6 @@ const styles = StyleSheet.create({
         borderRadius: 32,
         overflow: "hidden",
     },
-    collapsedMenu: {
-        borderColor: colors.borderWarm,
-        paddingHorizontal: 20,
-        paddingVertical: 13,
-    },
-    expandedMenu: {
-        width: "88%",
-        maxWidth: 360,
-        justifyContent: "space-around",
-        borderColor: colors.borderCool,
-        paddingHorizontal: 8,
-        paddingVertical: 8,
-    },
     action: {
         flex: 1,
         minWidth: 0,
@@ -141,12 +128,6 @@ const styles = StyleSheet.create({
         backgroundColor: colors.primary,
         alignItems: "center",
         justifyContent: "center",
-    },
-    addText: {
-        color: "#ffffff",
-        fontSize: 28,
-        fontWeight: "300",
-        lineHeight: 32,
     },
     label: {
         fontSize: 9,
