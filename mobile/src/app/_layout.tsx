@@ -6,11 +6,12 @@ import { BlurTargetView, BlurView } from "expo-blur";
 import { Stack, usePathname } from "expo-router";
 
 import ExpandableMenu from "@/components/ExpandableMenu";
+import AddMenu from "@/components/AddMenu";
 import { AuthProvider } from "@/context/AuthContext";
 import { colors } from "@/theme/colors";
 
 export default function RootLayout() {
-  const [createOpen, setCreateOpen] = useState(false);
+  const [createOpen, setAddOpen] = useState(false);
   const blurTarget = useRef<ComponentRef<typeof View>>(null);
   const pathname = usePathname();
   const insets = useSafeAreaInsets();
@@ -25,10 +26,10 @@ export default function RootLayout() {
         ? ["New Space"]
         : ["Choose a Space"];
 
-  function openCreateMenu() {
+  function openAddMenu() {
     fade.setValue(0);
     rise.setValue(24);
-    setCreateOpen(true);
+    setAddOpen(true);
 
     Animated.parallel([
       Animated.timing(fade, {
@@ -45,7 +46,7 @@ export default function RootLayout() {
     ]).start();
   }
 
-  function closeCreateMenu() {
+  function closeAddMenu() {
     Animated.parallel([
       Animated.timing(fade, {
         toValue: 0,
@@ -57,8 +58,8 @@ export default function RootLayout() {
         duration: 160,
         useNativeDriver: true,
       }),
-    ]).start(({ finished }) => {
-      if (finished) setCreateOpen(false);
+    ]).start(() => {
+      setAddOpen(false);
     });
   }
 
@@ -71,60 +72,34 @@ export default function RootLayout() {
             <Stack.Screen name="lists/[listId]" />
           </Stack>
 
-          <ExpandableMenu onCreate={openCreateMenu} />
+          <ExpandableMenu onAdd={openAddMenu} />
         </BlurTargetView>
 
         {createOpen && (
-          <View style={StyleSheet.absoluteFill}>
-            <Animated.View style={[StyleSheet.absoluteFill, { opacity: fade }]}>
-              <BlurView blurTarget={blurTarget} blurMethod="dimezisBlurViewSdk31Plus" intensity={10} tint="dark" pointerEvents="none" style={StyleSheet.absoluteFill}/>
+          <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
+            <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { opacity: fade }]}>
+              <BlurView blurTarget={blurTarget} blurMethod="dimezisBlurViewSdk31Plus" intensity={10} tint="dark" style={StyleSheet.absoluteFill} />
 
-              <Pressable style={[StyleSheet.absoluteFill,{ backgroundColor: colors.overlay },]} onPress={closeCreateMenu} />
+              <View style={[StyleSheet.absoluteFill,{ backgroundColor: colors.overlay }]} />
             </Animated.View>
 
-            <Animated.View style={[styles.createPanel,{bottom: Math.max(insets.bottom, 16) + 85, opacity: fade, transform: [{ translateY: rise }],},]}>
-              <Text style={styles.createTitle}>Create</Text>
+            <Pressable style={StyleSheet.absoluteFill} onPress={closeAddMenu} />
 
-              {options.map((option) => (
-                <View key={option} style={styles.createOption}>
-                  <Text style={styles.createOptionText}>{option}</Text>
-                </View>
-              ))}
+            <Animated.View style={[ styles.createPosition, { bottom: Math.max(insets.bottom, 16) + 85, opacity: fade, transform: [{ translateY: rise }] }]}>
+              <AddMenu options={options} />
             </Animated.View>
           </View>
         )}
+
       </View>
     </AuthProvider>
   );
 }
 
 const styles = StyleSheet.create({
-  createPanel: {
+  createPosition: {
     position: "absolute",
     left: 24,
     right: 24,
-    padding: 20,
-    gap: 12,
-    backgroundColor: colors.surface,
-    borderColor: colors.border,
-    borderWidth: 1,
-    borderRadius: 20,
-  },
-  createTitle: {
-    fontSize: 18,
-    fontWeight: "600",
-    color: colors.text,
-    marginBottom: 4,
-  },
-  createOption: {
-    paddingVertical: 12,
-    paddingHorizontal: 14,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-    createOptionText: {
-    color: colors.text,
-    fontSize: 14,
   },
 });

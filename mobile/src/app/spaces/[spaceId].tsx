@@ -52,7 +52,7 @@ export default function SpaceDetailScreen() {
     return () => { active = false; }
   }, [spaceId, userId, authLoading])
 
-  async function handleCreateList() {
+  async function handleAddList() {
     const name = newListName.trim();
 
     if (!name || !spaceId || creating) return;
@@ -155,11 +155,11 @@ export default function SpaceDetailScreen() {
           placeholderTextColor={colors.muted}
           value={newListName}
           onChangeText={setNewListName}
-          onSubmitEditing={handleCreateList}
+          onSubmitEditing={handleAddList}
         />
 
-        <Pressable style={sharedStyles.primaryButton} onPress={handleCreateList} disabled={creating}>
-          <Text style={sharedStyles.primaryButtonText}>{creating ? "Creating..." : "Create"}</Text>
+        <Pressable style={sharedStyles.primaryButton} onPress={handleAddList} disabled={creating}>
+          <Text style={sharedStyles.primaryButtonText}>{creating ? "Creating..." : "Add"}</Text>
         </Pressable>
       </View>
 
@@ -195,7 +195,7 @@ export default function SpaceDetailScreen() {
       ) : error ? (
         <Text style={styles.subtitle}>Error: {error}</Text>
       ) : databaseLists.length === 0 ? (
-        <Text style={styles.subtitle}>No lists yet. Create one!</Text>
+        <Text style={styles.subtitle}>No lists yet. Add one!</Text>
       ) : (
           databaseLists.map((list) => (
             <View key={list.id} style={[sharedStyles.card, styles.listCard]}>

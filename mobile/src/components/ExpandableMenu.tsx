@@ -12,10 +12,10 @@ import SettingsIcon from "@/assets/icons/settings.svg";
 import { colors } from "@/theme/colors";
 
 type ExpandableMenuProps = {
-    onCreate: () => void;
+    onAdd: () => void;
 }
 
-export default function ExpandableMenu({onCreate}: ExpandableMenuProps) {
+export default function ExpandableMenu({onAdd}: ExpandableMenuProps) {
     const [expanded, setExpanded] = useState(false);
     const router = useRouter();
     const pathname = usePathname();
@@ -54,7 +54,7 @@ export default function ExpandableMenu({onCreate}: ExpandableMenuProps) {
             <Animated.View style={[styles.menu,{ width: menuWidth, height: menuHeight, borderColor: menuBorder }]}>
                 {/* Collapsed Menu */}
                 <Animated.View pointerEvents={expanded ? "none" : "auto"} style={[ StyleSheet.absoluteFill, styles.centered, { opacity: collapsedOpacity } ]}>
-                    <Pressable style={styles.toggle} onPress={() => setExpanded(true)} accessibilityRole="button" accessibilityLabel="Open menu">
+                    <Pressable style={styles.toggle} onPress={() => setExpanded(true)}>
                         <MenuIcon width={22} height={22} color={colors.primary} />
                         <Text style={styles.toggleText}>Menu</Text>
                     </Pressable>
@@ -62,26 +62,26 @@ export default function ExpandableMenu({onCreate}: ExpandableMenuProps) {
 
                 {/* Expanded Navigation */}
                 <Animated.View pointerEvents={expanded ? "auto" : "none"} style={[ StyleSheet.absoluteFill, styles.actionsRow, { opacity: expandedOpacity } ]}>
-                    <Pressable style={styles.action} onPress={() => navigateTo("/")} accessibilityRole="button" accessibilityLabel="Home">
+                    <Pressable style={styles.action} onPress={() => navigateTo("/")}>
                         <HomeIcon width={22} height={22} color={colors.primary} />
                         <Text style={styles.label}>Home</Text>
                     </Pressable>
 
-                    <Pressable style={styles.action} onPress={() => navigateTo("/(tabs)/spaces")} accessibilityRole="button" accessibilityLabel="Spaces">
+                    <Pressable style={styles.action} onPress={() => navigateTo("/(tabs)/spaces")}>
                         <SpacesIcon width={22} height={22} color={colors.secondary} />
                         <Text style={styles.label}>Spaces</Text>
                     </Pressable>
 
-                    <Pressable style={styles.addButton} onPress={onCreate} accessibilityRole="button" accessibilityLabel="Open creation menu">
+                    <Pressable style={styles.addButton} onPress={onAdd}>
                         <AddIcon width={24} height={24} color={colors.text} />
                     </Pressable>
 
-                    <Pressable style={styles.action} onPress={() => navigateTo("/(tabs)/settings")} accessibilityRole="button" accessibilityLabel="Settings">
+                    <Pressable style={styles.action} onPress={() => navigateTo("/(tabs)/settings")}>
                         <SettingsIcon width={22} height={22} color={colors.text} />
                         <Text style={styles.label}>Settings</Text>
                     </Pressable>
 
-                    <Pressable style={styles.action} onPress={() => setExpanded(false)} accessibilityRole="button" accessibilityLabel="Close menu">
+                    <Pressable style={styles.action} onPress={() => setExpanded(false)}>
                         <CloseIcon width={22} height={22} color={colors.muted} />
                         <Text style={styles.label}>Close</Text>
                     </Pressable>
