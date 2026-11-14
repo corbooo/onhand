@@ -19,7 +19,8 @@ export default function AddMenu({ options }: AddMenuProps) {
 
 const styles = StyleSheet.create({
   panel: {
-    padding: 8,
+    width: 220,
+    padding: 6,
     gap: 6,
     backgroundColor: colors.surface,
     borderColor: colors.border,
@@ -27,7 +28,7 @@ const styles = StyleSheet.create({
     borderRadius: 16,
   },
   option: {
-    paddingVertical: 10,
+    paddingVertical: 8,
     paddingHorizontal: 12,
     borderRadius: 10,
     borderWidth: 1,

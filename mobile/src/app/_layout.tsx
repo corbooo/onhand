@@ -96,9 +96,10 @@ export default function RootLayout() {
 }
 
 const styles = StyleSheet.create({
-  addPosition: {
+addPosition: {
     position: "absolute",
-    left: 24,
-    right: 24,
-  },
+    left: 0,
+    right: 0,
+    alignItems: "center",
+},
 });
