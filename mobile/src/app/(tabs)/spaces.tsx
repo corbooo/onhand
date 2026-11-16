@@ -1,50 +1,12 @@
 import { Link } from "expo-router";
-import { useEffect, useState } from "react";
 import { Pressable, StyleSheet, Text } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useAuth } from "@/context/AuthContext";
-import { apiGet } from "@/lib/api";
+import { useSpaces } from "@/hooks/useSpaces";
 import { colors } from "@/theme/colors";
 import { sharedStyles } from "@/theme/styles";
 
-type Space = {
-  id: string;
-  name: string;
-  is_personal: boolean
-};
-
 export default function SpacesScreen() {
-  const { session, loading: authLoading } = useAuth();
-  const userId = session?.user.id;
-
-  const [spaces, setSpaces] = useState<Space[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    let active = true;
-
-    setSpaces([]);
-    setError(null);
-
-    if (authLoading) return;
-
-    if (!userId) {
-      setLoading(false);
-      return;
-    }
-
-    setLoading(true);
-
-    apiGet<Space[]>("/spaces")
-      .then((data) => { if (active) setSpaces(data); })
-      .catch((error) => {
-        if (active) { setError( error instanceof Error ? error.message : "Failed to load spaces" ); }
-      })
-      .finally(() => { if (active) setLoading(false); });
-
-      return () => { active = false; };
-  }, [userId, authLoading]);
+  const { spaces, loading, error, userId, authLoading } = useSpaces();
 
   return (
     <SafeAreaView style={sharedStyles.screen}>
