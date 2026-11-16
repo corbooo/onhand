@@ -1,4 +1,4 @@
-import { Link } from "expo-router";
+import { Link, useRouter } from "expo-router";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
@@ -8,6 +8,7 @@ import PersonalIcon from "@/assets/icons/personal_space.svg";
 import SharedIcon from "@/assets/icons/shared_space.svg";
 import ForwardIcon from "@/assets/icons/forward.svg";
 
+import EmptyState from "@/components/EmptyState";
 import LoadingIndicator from "@/components/LoadingIndicator";
 
 import { useSpaces } from "@/hooks/useSpaces";
@@ -17,6 +18,7 @@ import { sharedStyles } from "@/theme/styles";
 export default function HomeScreen() {
   const { spaces, loading, error, userId } = useSpaces();
   const previewSpaces = spaces.slice(0, 4);
+  const router = useRouter();
 
   return (
     <SafeAreaView style={sharedStyles.screen}>
@@ -60,29 +62,19 @@ export default function HomeScreen() {
         ) : error ? (
           <Text style={styles.subtitle}>{error}</Text>
         ) : !userId ? (
-          <View style={styles.emptyCard}>
-            <PersonalIcon width={48} height={48} color={colors.secondary} />
-
-            <Text style={styles.emptyTitle}>
-              You're not signed in
-            </Text>
-
-            <Link href="/sign-in" style={styles.emptyHint}>
-              Sign in or create an account
-            </Link>
-          </View>
+          <EmptyState
+            icon={<PersonalIcon width={48} height={48} color={colors.secondary} />}
+            title="You're not signed in"
+            hint="Sign in or create an account"
+            onPress={() => router.push("/sign-in")}
+          />
         ) : previewSpaces.length === 0 ? (
-          <View style={styles.emptyCard}>
-            <PersonalIcon width={48} height={48} color={colors.secondary} />
-
-            <Text style={styles.emptyTitle}>
-              No spaces available
-            </Text>
-
-            <Link href="/(tabs)/spaces" style={styles.emptyHint}>
-              View your spaces
-            </Link>
-          </View>
+          <EmptyState
+            icon={<PersonalIcon width={48} height={48} color={colors.secondary} />}
+            title="No spaces available"
+            hint="View your spaces"
+            onPress={() => router.push("/(tabs)/spaces")}
+          />
         ) : (
           <View style={styles.spaces}>
             {previewSpaces.map((space) => {
@@ -197,24 +189,5 @@ const styles = StyleSheet.create({
     fontSize: 18,
     fontWeight: "600",
     color: colors.text,
-  },
-  emptyTitle: {
-    fontSize: 22,
-    fontWeight: "700",
-    color: colors.text,
-  },
-  emptyCard: {
-    alignItems: "center",
-    padding: 24,
-    gap: 12,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  emptyHint: {
-    fontSize: 14,
-    color: colors.secondary,
-    textAlign: "center",
-    fontWeight: "600",
   },
 });

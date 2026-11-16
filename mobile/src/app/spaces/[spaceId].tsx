@@ -6,6 +6,7 @@ import PersonalIcon from "@/assets/icons/personal_space.svg";
 import SharedIcon from "@/assets/icons/shared_space.svg";
 import ListIcon from "@/assets/icons/list.svg";
 
+import EmptyState from "@/components/EmptyState";
 import LoadingIndicator from "@/components/LoadingIndicator";
 
 import { useSpaces } from "@/hooks/useSpaces";
@@ -238,17 +239,11 @@ export default function SpaceDetailScreen() {
       ) : error ? (
         <Text style={styles.subtitle}>{error}</Text>
       ) : databaseLists.length === 0 ? (
-        <View style={styles.emptyCard}>
-          <ListIcon width={52} height={52} color={colors.primary} />
-
-          <Text style={styles.emptyTitle}>
-            Nothing here yet
-          </Text>
-
-          <Text style={styles.emptyHint}>
-            Add your first list
-          </Text>
-        </View>
+        <EmptyState
+          icon={<ListIcon width={52} height={52} color={colors.primary} />}
+          title="Nothing here yet"
+          hint="Add your first list"
+        />
       ) : (
         databaseLists.map((list) => (
           <View key={list.id} style={[sharedStyles.card, styles.listCard]}>
@@ -339,25 +334,6 @@ const styles = StyleSheet.create({
   },
   deleteAction: {
     color: colors.danger,
-    fontWeight: "600",
-  },
-  emptyTitle: {
-    fontSize: 22,
-    fontWeight: "700",
-    color: colors.text,
-  },
-  emptyCard: {
-    alignItems: "center",
-    padding: 24,
-    gap: 12,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  emptyHint: {
-    fontSize: 14,
-    color: colors.secondary,
-    textAlign: "center",
     fontWeight: "600",
   },
   explore: {

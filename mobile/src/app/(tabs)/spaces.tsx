@@ -1,4 +1,4 @@
-import { Link } from "expo-router";
+import { Link, useRouter } from "expo-router";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
@@ -7,6 +7,7 @@ import PersonalIcon from "@/assets/icons/personal_space.svg";
 import SharedIcon from "@/assets/icons/shared_space.svg";
 import ForwardIcon from "@/assets/icons/forward.svg";
 
+import EmptyState from "@/components/EmptyState";
 import LoadingIndicator from "@/components/LoadingIndicator";
 
 import { useSpaces } from "@/hooks/useSpaces";
@@ -15,6 +16,7 @@ import { sharedStyles } from "@/theme/styles";
 
 export default function SpacesScreen() {
   const { spaces, loading, error, userId, authLoading } = useSpaces();
+  const router = useRouter();
 
   const personalSpace = spaces.find((space) => space.is_personal);
   const sharedSpaces = spaces.filter((space) => !space.is_personal);
@@ -41,17 +43,13 @@ export default function SpacesScreen() {
         {authLoading || loading ? (
           <LoadingIndicator />
         ) : !userId ? (
-          <View style={styles.welcome}>
-            <PersonalIcon width={72} height={72} color={colors.secondary} />
-
-            <Text style={styles.emptyTitle}>
-              Welcome to onhand
-            </Text>
-
-            <Link href="/sign-in" style={styles.emptyHint}>
-              Sign in or create an account
-            </Link>
-          </View>
+          <EmptyState
+            icon={<PersonalIcon width={72} height={72} color={colors.secondary} />}
+            title="Welcome to onhand"
+            hint="Sign in or create an account"
+            onPress={() => router.push("/sign-in")}
+            variant="page"
+          />
         ) : error ? (
           <Text style={styles.subtitle}>{error}</Text>
         ) : (
@@ -88,17 +86,11 @@ export default function SpacesScreen() {
 
               <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.sharedContent}>
                   {sharedSpaces.length === 0 ? (
-                    <View style={styles.emptyCard}>
-                      <SharedIcon width={48} height={48} color={colors.secondary} />
-
-                      <Text style={styles.emptyTitle}>
-                        No shared spaces yet
-                      </Text>
-
-                      <Text style={styles.emptyHint}>
-                        Spaces you share will appear here
-                      </Text>
-                    </View>
+                    <EmptyState
+                      icon={<SharedIcon width={48} height={48} color={colors.secondary} />}
+                      title="No shared spaces yet"
+                      hint="Spaces you share will appear here"
+                    />
                   ) : (
                     sharedSpaces.map((space) => (
                       <Link key={space.id} href={{ pathname: "/spaces/[spaceId]", params: { spaceId: space.id } }} asChild >
@@ -201,25 +193,6 @@ const styles = StyleSheet.create({
     fontSize: 18,
     fontWeight: "600",
     color: colors.text,
-  },
-  emptyTitle: {
-    fontSize: 22,
-    fontWeight: "700",
-    color: colors.text,
-  },
-  emptyCard: {
-    alignItems: "center",
-    padding: 24,
-    gap: 12,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  emptyHint: {
-    fontSize: 14,
-    color: colors.secondary,
-    textAlign: "center",
-    fontWeight: "600",
   },
   explore: {
     color: colors.secondary,
