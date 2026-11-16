@@ -39,7 +39,7 @@ export default function HomeScreen() {
           </Text>
 
           <Text style={[styles.subtitle, { textAlign: "center" }]}>
-            Everything you manage, together.
+            Everything in one place.
           </Text>
         </View>
 
@@ -60,11 +60,29 @@ export default function HomeScreen() {
         ) : error ? (
           <Text style={styles.subtitle}>{error}</Text>
         ) : !userId ? (
-          <Link href="/sign-in" style={styles.viewAll}>
-            Sign in to access your spaces
-          </Link>
+          <View style={styles.emptyCard}>
+            <PersonalIcon width={48} height={48} color={colors.secondary} />
+
+            <Text style={styles.emptyTitle}>
+              You're not signed in
+            </Text>
+
+            <Link href="/sign-in" style={styles.emptyHint}>
+              Sign in or create an account
+            </Link>
+          </View>
         ) : previewSpaces.length === 0 ? (
-          <Text style={styles.subtitle}>No spaces yet.</Text>
+          <View style={styles.emptyCard}>
+            <PersonalIcon width={48} height={48} color={colors.secondary} />
+
+            <Text style={styles.emptyTitle}>
+              No spaces available
+            </Text>
+
+            <Link href="/(tabs)/spaces" style={styles.emptyHint}>
+              View your spaces
+            </Link>
+          </View>
         ) : (
           <View style={styles.spaces}>
             {previewSpaces.map((space) => {
@@ -179,5 +197,24 @@ const styles = StyleSheet.create({
     fontSize: 18,
     fontWeight: "600",
     color: colors.text,
+  },
+  emptyTitle: {
+    fontSize: 22,
+    fontWeight: "700",
+    color: colors.text,
+  },
+  emptyCard: {
+    alignItems: "center",
+    padding: 24,
+    gap: 12,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  emptyHint: {
+    fontSize: 14,
+    color: colors.secondary,
+    textAlign: "center",
+    fontWeight: "600",
   },
 });

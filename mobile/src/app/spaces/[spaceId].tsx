@@ -1,8 +1,17 @@
 import { useEffect, useState } from "react";
 import { Link, Stack, useLocalSearchParams } from "expo-router";
-import { Alert, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
-import { useAuth } from "@/context/AuthContext";
+import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+
+import PersonalIcon from "@/assets/icons/personal_space.svg";
+import SharedIcon from "@/assets/icons/shared_space.svg";
+import ListIcon from "@/assets/icons/list.svg";
+
+import LoadingIndicator from "@/components/LoadingIndicator";
+
+import { useSpaces } from "@/hooks/useSpaces";
+
 import { apiGet, apiPost, apiPatch, apiDelete } from "@/lib/api";
+
 import { colors } from "@/theme/colors";
 import { sharedStyles } from "@/theme/styles";
 
@@ -16,8 +25,10 @@ export default function SpaceDetailScreen() {
   const { spaceId } = useLocalSearchParams<{ spaceId: string }>();
   const [newListName, setNewListName] = useState("");
 
-  const { session, loading: authLoading } = useAuth();
-  const userId = session?.user.id;
+  const { spaces, userId, authLoading } = useSpaces();
+
+  const space = spaces.find((item) => item.id === spaceId);
+  const SpaceIcon = space?.is_personal ? PersonalIcon : SharedIcon;
 
   const [databaseLists, setDatabaseLists] = useState<SpaceList[]>([]);
   const [creating, setCreating] = useState(false);
@@ -139,14 +150,42 @@ export default function SpaceDetailScreen() {
       ]
     );
   }
+
   return (
     <View style={sharedStyles.screen}>
-      <Stack.Screen options={{ title: "Personal" }} />
+      <Stack.Screen options={{ title: "Space" }} />
 
-      <Text style={sharedStyles.title}>Personal</Text>
-      <Text style={styles.subtitle}>Your private space</Text>
+      <View style={styles.header}>
+        <SpaceIcon width={48} height={48} color={colors.secondary} />
 
-      <Text style={styles.section}>Lists</Text>
+        <View style={{ flex: 1 }}>
+          <Text style={sharedStyles.title}>
+            {space?.name ?? "Space"}
+          </Text>
+
+          <Text style={styles.subtitle}>
+            {space?.is_personal
+              ? "Your private workspace"
+              : space
+                ? "Shared workspace"
+                : "Workspace"}
+          </Text>
+        </View>
+      </View>
+
+      <View style={styles.divider} />
+
+      <View style={styles.sectionHeader}>
+        <Text style={styles.section}>Your resources</Text>
+
+        {!loading && !error && userId && (
+          <Text style={styles.subtitle}>
+            {databaseLists.length} {databaseLists.length === 1
+              ? "resource"
+              : "resources"}
+          </Text>
+        )}
+      </View>
 
       <View style={styles.inputRow}>
         <TextInput
@@ -190,49 +229,82 @@ export default function SpaceDetailScreen() {
         </View>
       )}
 
-      {loading ? (
-        <Text style={styles.subtitle}>Loading lists...</Text>
+      {authLoading || loading ? (
+        <LoadingIndicator />
+      ) : !userId ? (
+        <Link href="/sign-in" style={styles.explore}>
+          Sign in to access your workspace.
+        </Link>
       ) : error ? (
-        <Text style={styles.subtitle}>Error: {error}</Text>
+        <Text style={styles.subtitle}>{error}</Text>
       ) : databaseLists.length === 0 ? (
-        <Text style={styles.subtitle}>No lists yet. Add one!</Text>
+        <View style={styles.emptyCard}>
+          <ListIcon width={52} height={52} color={colors.primary} />
+
+          <Text style={styles.emptyTitle}>
+            Nothing here yet
+          </Text>
+
+          <Text style={styles.emptyHint}>
+            Add your first list
+          </Text>
+        </View>
       ) : (
-          databaseLists.map((list) => (
-            <View key={list.id} style={[sharedStyles.card, styles.listCard]}>
-              <View style={styles.listRow}>
-                <Link href={{ pathname: "/lists/[listId]", params: { listId: list.id },}} asChild>
-                  <Pressable style={styles.listLink}>
+        databaseLists.map((list) => (
+          <View key={list.id} style={[sharedStyles.card, styles.listCard]}>
+            <View style={styles.listRow}>
+              <Link href={{ pathname: "/lists/[listId]", params: { listId: list.id },}} asChild>
+                <Pressable style={styles.listLink}>
+                  <ListIcon width={30} height={30} color={colors.primary} />
+
+                  <View style={{ flex: 1 }}>
                     <Text style={styles.cardTitle}>{list.name}</Text>
                     <Text style={styles.subtitle}>Shopping List</Text>
-                  </Pressable>
-                </Link>
-
-                <Pressable onPress={() => startRename(list)} disabled={busyListId !== null}>
-                  <Text style={styles.renameAction}>Rename</Text>
+                  </View>
                 </Pressable>
+              </Link>
 
-                <Pressable onPress={() => confirmDeleteList(list)} disabled={busyListId !== null}>
-                  <Text style={styles.deleteAction}>Delete</Text>
-                </Pressable>
-              </View>
+              <Pressable onPress={() => startRename(list)} disabled={busyListId !== null}>
+                <Text style={styles.renameAction}>Rename</Text>
+              </Pressable>
+
+              <Pressable onPress={() => confirmDeleteList(list)} disabled={busyListId !== null}>
+                <Text style={styles.deleteAction}>Delete</Text>
+              </Pressable>
             </View>
-          ))
+          </View>
+        ))
       )}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  header: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 16,
+    marginVertical: 20,
+  },
+  divider: {
+    height: 1,
+    backgroundColor: colors.border,
+    marginBottom: 24,
+  },
+  sectionHeader: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginBottom: 16,
+  },
   subtitle: {
     color: colors.muted,
     marginTop: 6,
   },
   section: {
-    fontSize: 18,
+    fontSize: 20,
     fontWeight: "600",
     color: colors.text,
-    marginTop: 32,
-    marginBottom: 12,
   },
   cardTitle: {
     fontSize: 16,
@@ -257,6 +329,9 @@ const styles = StyleSheet.create({
   },
   listLink: {
     flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 14,
   },
   renameAction: {
     color: colors.secondary,
@@ -265,5 +340,29 @@ const styles = StyleSheet.create({
   deleteAction: {
     color: colors.danger,
     fontWeight: "600",
+  },
+  emptyTitle: {
+    fontSize: 22,
+    fontWeight: "700",
+    color: colors.text,
+  },
+  emptyCard: {
+    alignItems: "center",
+    padding: 24,
+    gap: 12,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  emptyHint: {
+    fontSize: 14,
+    color: colors.secondary,
+    textAlign: "center",
+    fontWeight: "600",
+  },
+  explore: {
+    color: colors.secondary,
+    fontWeight: "600",
+    marginTop: 16,
   },
 });

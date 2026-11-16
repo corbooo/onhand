@@ -32,7 +32,7 @@ export default function SpacesScreen() {
 
         <View style={styles.hero}>
           <Text style={styles.heroTitle}>
-            Your world, organized.
+            Organize your way.
           </Text>
         </View>
 
@@ -45,20 +45,11 @@ export default function SpacesScreen() {
             <PersonalIcon width={72} height={72} color={colors.secondary} />
 
             <Text style={styles.emptyTitle}>
-              Make it yours.
+              Welcome to onhand
             </Text>
 
-            <Text style={styles.emptyText}>
-              Create your own personal workspace, stay organized,
-              and bring others along.
-            </Text>
-
-            <Link href="/sign-in" asChild>
-              <Pressable style={styles.welcomeButton}>
-                <Text style={styles.welcomeButtonText}>
-                  Sign in or get started
-                </Text>
-              </Pressable>
+            <Link href="/sign-in" style={styles.emptyHint}>
+              Sign in or create an account
             </Link>
           </View>
         ) : error ? (
@@ -75,18 +66,8 @@ export default function SpacesScreen() {
                     <ForwardIcon width={18} height={18} color={colors.muted} />
                   </View>
 
-                  <Text style={styles.spaceTitle}>
-                    {personalSpace.name}
-                  </Text>
-
                   <Text style={styles.subtitle}>
-                    A space that's entirely yours.
-                  </Text>
-
-                  <View style={styles.cardDivider} />
-
-                  <Text style={styles.subtitle}>
-                    Organize your everyday life.
+                    Your private workspace
                   </Text>
 
                   <Text style={styles.explore}>
@@ -111,16 +92,11 @@ export default function SpacesScreen() {
                       <SharedIcon width={48} height={48} color={colors.secondary} />
 
                       <Text style={styles.emptyTitle}>
-                        Better together.
-                      </Text>
-
-                      <Text style={styles.emptyText}>
-                        From family shopping to shared projects,
-                        keep everyone on the same page.
+                        No shared spaces yet
                       </Text>
 
                       <Text style={styles.emptyHint}>
-                        Your shared spaces will live here.
+                        Spaces you share will appear here
                       </Text>
                     </View>
                   ) : (
@@ -188,18 +164,6 @@ const styles = StyleSheet.create({
     gap: 16,
     paddingHorizontal: 12,
   },
-  welcomeButton: {
-    backgroundColor: colors.primary,
-    paddingVertical: 14,
-    paddingHorizontal: 32,
-    borderRadius: 12,
-    marginTop: 8,
-  },
-  welcomeButtonText: {
-    color: colors.onPrimary,
-    fontSize: 16,
-    fontWeight: "600",
-  },
   workspace: {
     flex: 1,
     minHeight: 0,
@@ -215,16 +179,6 @@ const styles = StyleSheet.create({
     fontSize: 22,
     fontWeight: "700",
     color: colors.text,
-    marginTop: 16,
-  },
-  cardDivider: {
-    height: 1,
-    backgroundColor: colors.border,
-    marginVertical: 16,
-  },
-  explore: {
-    color: colors.secondary,
-    fontWeight: "600",
     marginTop: 16,
   },
   sharedSection: {
@@ -248,6 +202,11 @@ const styles = StyleSheet.create({
     fontWeight: "600",
     color: colors.text,
   },
+  emptyTitle: {
+    fontSize: 22,
+    fontWeight: "700",
+    color: colors.text,
+  },
   emptyCard: {
     alignItems: "center",
     padding: 24,
@@ -256,20 +215,15 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
   },
-  emptyTitle: {
-    fontSize: 22,
-    fontWeight: "700",
-    color: colors.text,
-  },
-  emptyText: {
-    fontSize: 14,
-    color: colors.muted,
-    textAlign: "center",
-    lineHeight: 21,
-  },
   emptyHint: {
+    fontSize: 14,
     color: colors.secondary,
     textAlign: "center",
-    fontWeight: "500",
+    fontWeight: "600",
+  },
+  explore: {
+    color: colors.secondary,
+    fontWeight: "600",
+    marginTop: 16,
   },
 });
