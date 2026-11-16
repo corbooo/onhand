@@ -8,6 +8,8 @@ import PersonalIcon from "@/assets/icons/personal_space.svg";
 import SharedIcon from "@/assets/icons/shared_space.svg";
 import ForwardIcon from "@/assets/icons/forward.svg";
 
+import LoadingIndicator from "@/components/LoadingIndicator";
+
 import { useSpaces } from "@/hooks/useSpaces";
 import { colors } from "@/theme/colors";
 import { sharedStyles } from "@/theme/styles";
@@ -54,7 +56,7 @@ export default function HomeScreen() {
         </View>
 
         {loading ? (
-          <Text style={styles.subtitle}>Loading spaces...</Text>
+          <LoadingIndicator />
         ) : error ? (
           <Text style={styles.subtitle}>{error}</Text>
         ) : !userId ? (

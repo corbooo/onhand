@@ -5,49 +5,49 @@ import { apiGet } from "@/lib/api";
 
 
 type Space = {
-    id: string;
-    name: string;
-    is_personal: boolean;
+  id: string;
+  name: string;
+  is_personal: boolean;
 }
 
 export function useSpaces() {
-    const { session, loading: authLoading } = useAuth();
-    const userId = session?.user.id;
+  const { session, loading: authLoading } = useAuth();
+  const userId = session?.user.id;
 
-    const [spaces, setSpaces] = useState<Space[]>([]);
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState<string | null>(null);
+  const [spaces, setSpaces] = useState<Space[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
-    useFocusEffect(
-        useCallback(() => {
-            let active = true;
+  useFocusEffect(
+    useCallback(() => {
+      let active = true;
 
-            setSpaces([]);
-            setError(null);
+      setSpaces([]);
+      setError(null);
 
-            if (authLoading || !userId) {
-                setLoading(authLoading);
-                return;
-            }
+      if (authLoading || !userId) {
+        setLoading(authLoading);
+        return;
+      }
 
-            setLoading(true);
+      setLoading(true);
 
-            apiGet<Space[]>("/spaces")
-                .then((data) => {
-                    if (active) setSpaces(data);
-                })
-                .catch((error) => {
-                    if (active) setError(error.message);
-                })
-                .finally(() => {
-                    if (active) setLoading(false);
-                });
-            
-            return () => {
-                active = false;
-            };
-        }, [userId, authLoading])
-    );
+      apiGet<Space[]>("/spaces")
+        .then((data) => {
+          if (active) setSpaces(data);
+        })
+        .catch((error) => {
+          if (active) setError(error.message);
+        })
+        .finally(() => {
+          if (active) setLoading(false);
+        });
+      
+      return () => {
+        active = false;
+      };
+    }, [userId, authLoading])
+  );
 
-    return { spaces, loading, error, userId, authLoading }
+  return { spaces, loading, error, userId, authLoading }
 }
