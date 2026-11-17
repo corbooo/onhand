@@ -1,6 +1,6 @@
-import { Link, useRouter } from "expo-router";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { Link, useRouter } from "expo-router";
 
 import SpacesIcon from "@/assets/icons/spaces.svg";
 import PersonalIcon from "@/assets/icons/personal_space.svg";

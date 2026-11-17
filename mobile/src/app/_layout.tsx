@@ -1,9 +1,9 @@
 import { useRef, useState } from "react";
 import type { ComponentRef } from "react";
-import { Animated, Pressable, StyleSheet, Text, View } from "react-native";
+import { Animated, Pressable, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { BlurTargetView, BlurView } from "expo-blur";
-import { Stack, usePathname } from "expo-router";
+import { Stack, usePathname, useRouter } from "expo-router";
 
 import ExpandableMenu from "@/components/ExpandableMenu";
 import AddMenu from "@/components/AddMenu";
@@ -14,6 +14,7 @@ export default function RootLayout() {
   const [addOpen, setAddOpen] = useState(false);
   const blurTarget = useRef<ComponentRef<typeof View>>(null);
   const pathname = usePathname();
+  const router = useRouter();
   const insets = useSafeAreaInsets();
   const fade = useRef(new Animated.Value(0)).current;
   const rise = useRef(new Animated.Value(24)).current;
@@ -46,7 +47,7 @@ export default function RootLayout() {
     ]).start();
   }
 
-  function closeAddMenu() {
+  function closeAddMenu(onClosed?: () => void) {
     Animated.parallel([
       Animated.timing(fade, {
         toValue: 0,
@@ -58,9 +59,20 @@ export default function RootLayout() {
         duration: 160,
         useNativeDriver: true,
       }),
-    ]).start(() => {
-      setAddOpen(false);
+    ]).start(({ finished }) => {
+      if (finished) {
+        setAddOpen(false);
+        onClosed?.();
+      }
     });
+  }
+
+  function handleAddOption(option: string) {
+    if (option === "New List" && pathname.startsWith("/spaces/")) {
+      closeAddMenu(() => {
+        router.setParams({ create: "list" });
+      });
+    }
   }
 
   return (
@@ -83,10 +95,10 @@ export default function RootLayout() {
               <View style={[StyleSheet.absoluteFill,{ backgroundColor: colors.overlay }]} />
             </Animated.View>
 
-            <Pressable style={StyleSheet.absoluteFill} onPress={closeAddMenu} />
+            <Pressable style={StyleSheet.absoluteFill} onPress={() => closeAddMenu()} />
 
             <Animated.View style={[ styles.addPosition, { bottom: Math.max(insets.bottom, 16) + 85, opacity: fade, transform: [{ translateY: rise }] }]}>
-              <AddMenu options={options} />
+              <AddMenu options={options} enabledOptions={ pathname.startsWith("/spaces/") ? ["New List"] : [] } onSelect={handleAddOption} />
             </Animated.View>
           </View>
         )}

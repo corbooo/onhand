@@ -1,6 +1,6 @@
-import { Link, useRouter } from "expo-router";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { Link, useRouter } from "expo-router";
 
 import OnHandWordmark from "@/assets/images/wordmark.svg";
 import AccountIcon from "@/assets/icons/account.svg";

@@ -1,18 +1,30 @@
-import { StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import { colors } from "@/theme/colors";
 
 type AddMenuProps = {
   options: string[];
+  enabledOptions: string[];
+  onSelect: (option: string) => void;
 };
 
-export default function AddMenu({ options }: AddMenuProps) {
+export default function AddMenu({ options, enabledOptions, onSelect }: AddMenuProps) {
   return (
     <View style={styles.panel}>
-      {options.map((option) => (
-        <View key={option} style={styles.option}>
-          <Text style={styles.optionText}>{option}</Text>
-        </View>
-      ))}
+      {options.map((option) => {
+        const enabled = enabledOptions.includes(option);
+
+        return (
+          <Pressable
+            key={option}
+            style={[styles.option, !enabled && { opacity: 0.4 }]}
+            disabled={!enabled}
+            accessibilityRole="button"
+            onPress={() => onSelect(option)}
+          >
+            <Text style={styles.optionText}>{option}</Text>
+          </Pressable>
+        );
+      })}
     </View>
   );
 }

@@ -1,13 +1,16 @@
 import { useEffect, useState } from "react";
-import { Link, Stack, useLocalSearchParams } from "expo-router";
-import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { Link, Stack, useLocalSearchParams, useRouter } from "expo-router";
 
+import ForwardIcon from "@/assets/icons/forward.svg";
+import ListIcon from "@/assets/icons/list.svg";
 import PersonalIcon from "@/assets/icons/personal_space.svg";
 import SharedIcon from "@/assets/icons/shared_space.svg";
-import ListIcon from "@/assets/icons/list.svg";
 
 import EmptyState from "@/components/EmptyState";
 import LoadingIndicator from "@/components/LoadingIndicator";
+import NameDialog from "@/components/NameDialog";
 
 import { useSpaces } from "@/hooks/useSpaces";
 
@@ -23,17 +26,19 @@ type SpaceList = {
 };
 
 export default function SpaceDetailScreen() {
-  const { spaceId } = useLocalSearchParams<{ spaceId: string }>();
+  const { spaceId, create } = useLocalSearchParams<{ spaceId: string; create?: string }>();
+  const [createOpen, setCreateOpen] = useState(false);
   const [newListName, setNewListName] = useState("");
 
   const { spaces, userId, authLoading } = useSpaces();
+  const router = useRouter();
 
   const space = spaces.find((item) => item.id === spaceId);
   const SpaceIcon = space?.is_personal ? PersonalIcon : SharedIcon;
 
   const [databaseLists, setDatabaseLists] = useState<SpaceList[]>([]);
   const [creating, setCreating] = useState(false);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [editingList, setEditingList] = useState<SpaceList | null>(null);
   const [draftListName, setDraftListName] = useState("");
   const [busyListId, setBusyListId] = useState<string | null>(null);
@@ -64,6 +69,17 @@ export default function SpaceDetailScreen() {
     return () => { active = false; }
   }, [spaceId, userId, authLoading])
 
+  useEffect(() => {
+    if (create !== "list" || authLoading || loading) return;
+
+    router.setParams({ create: "" });
+
+    if (userId && !error) {
+      setNewListName("");
+      setCreateOpen(true);
+    }
+  }, [create, router, userId, authLoading, loading, error]);
+
   async function handleAddList() {
     const name = newListName.trim();
 
@@ -76,8 +92,9 @@ export default function SpaceDetailScreen() {
 
       setDatabaseLists((current) => [...current, newList]);
       setNewListName("");
+      setCreateOpen(false);
     } catch (error) {
-      Alert.alert("Could not create list", error instanceof Error ? error.message : "Uknown error");
+      Alert.alert("Could not create list", error instanceof Error ? error.message : "Unknown error");
     } finally {
       setCreating(false);
     }
@@ -153,25 +170,41 @@ export default function SpaceDetailScreen() {
   }
 
   return (
-    <View style={sharedStyles.screen}>
-      <Stack.Screen options={{ title: "Space" }} />
+    <SafeAreaView style={sharedStyles.screen}>
+      <Stack.Screen options={{ headerShown: false }} />
+
+      <Pressable
+        style={styles.backButton}
+        accessibilityRole="button"
+        accessibilityLabel="Go back"
+        onPress={() => {
+          if (router.canGoBack()) {
+            router.back();
+          } else {
+            router.replace("/(tabs)/spaces");
+          }
+        }}
+      >
+        <View style={{ transform: [{ rotate: "180deg" }] }}>
+          <ForwardIcon width={20} height={20} color={colors.muted} />
+        </View>
+      </Pressable>
 
       <View style={styles.header}>
         <SpaceIcon width={48} height={48} color={colors.secondary} />
 
-        <View style={{ flex: 1 }}>
-          <Text style={sharedStyles.title}>
-            {space?.name ?? "Space"}
-          </Text>
+        <Text style={sharedStyles.title}>
+          {space?.name ?? "Space"}
+        </Text>
 
-          <Text style={styles.subtitle}>
-            {space?.is_personal
-              ? "Your private workspace"
-              : space
-                ? "Shared workspace"
-                : "Workspace"}
-          </Text>
-        </View>
+        <Text style={styles.subtitle}>
+          {space?.is_personal
+            ? "Your private workspace"
+            : space
+              ? "Shared workspace"
+              : "Workspace"}
+        </Text>
+        
       </View>
 
       <View style={styles.divider} />
@@ -188,47 +221,27 @@ export default function SpaceDetailScreen() {
         )}
       </View>
 
-      <View style={styles.inputRow}>
-        <TextInput
-          style={sharedStyles.input}
-          placeholder="New list name..."
-          placeholderTextColor={colors.muted}
-          value={newListName}
-          onChangeText={setNewListName}
-          onSubmitEditing={handleAddList}
-        />
+      <NameDialog
+        visible={createOpen}
+        title="New list"
+        value={newListName}
+        confirmLabel="Create"
+        busy={creating}
+        onChangeText={setNewListName}
+        onConfirm={handleAddList}
+        onClose={() => setCreateOpen(false)}
+      />
 
-        <Pressable style={sharedStyles.primaryButton} onPress={handleAddList} disabled={creating}>
-          <Text style={sharedStyles.primaryButtonText}>{creating ? "Creating..." : "Add"}</Text>
-        </Pressable>
-      </View>
-
-      {editingList && (
-        <View style={styles.renamePanel}>
-          <Text style={styles.subtitle}>
-            Renaming: {editingList.name}
-          </Text>
-
-          <View style={styles.inputRow}>
-            <TextInput
-              style={sharedStyles.input}
-              value={draftListName}
-              onChangeText={setDraftListName}
-              placeholder="List name"
-              placeholderTextColor={colors.muted}
-              maxLength={100}
-            />
-
-            <Pressable onPress={saveRename} disabled={busyListId !== null}>
-              <Text style={styles.renameAction}>Save</Text>
-            </Pressable>
-
-            <Pressable onPress={() => setEditingList(null)}>
-              <Text style={styles.deleteAction}>Cancel</Text>
-            </Pressable>
-          </View>
-        </View>
-      )}
+      <NameDialog
+        visible={editingList !== null}
+        title="Rename list"
+        value={draftListName}
+        confirmLabel="Save"
+        busy={busyListId !== null}
+        onChangeText={setDraftListName}
+        onConfirm={saveRename}
+        onClose={() => setEditingList(null)}
+      />
 
       {authLoading || loading ? (
         <LoadingIndicator />
@@ -243,6 +256,7 @@ export default function SpaceDetailScreen() {
           icon={<ListIcon width={52} height={52} color={colors.primary} />}
           title="Nothing here yet"
           hint="Add your first list"
+          onPress={() => router.setParams({ create: "list" })}
         />
       ) : (
         databaseLists.map((list) => (
@@ -270,16 +284,21 @@ export default function SpaceDetailScreen() {
           </View>
         ))
       )}
-    </View>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
+  backButton: {
+    width: 40,
+    height: 40,
+    alignItems: "flex-start",
+    justifyContent: "center",
+  },
   header: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 16,
-    marginVertical: 20,
+    gap: 12,
+    marginTop: 8,
+    marginBottom: 24,
   },
   divider: {
     height: 1,
@@ -305,14 +324,6 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: "600",
     color: colors.text,
-  },
-  inputRow: {
-    flexDirection: "row",
-    gap: 8,
-    marginBottom: 16,
-  },
-  renamePanel: {
-    marginTop: 16,
   },
   listCard: {
     marginTop: 12,
