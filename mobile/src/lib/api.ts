@@ -2,7 +2,11 @@ import { supabase } from "@/lib/supabase";
 
 const API_URL = process.env.EXPO_PUBLIC_API_URL;
 
-async function apiRequest<T>(path: string, method: "GET" | "POST" | "PATCH" | "DELETE", body?: object): Promise<T> {
+async function apiRequest<T>(
+  path: string,
+  method: "GET" | "POST" | "PATCH" | "DELETE",
+  body?: object,
+): Promise<T> {
   const { data, error } = await supabase.auth.getSession();
 
   if (error) throw error;

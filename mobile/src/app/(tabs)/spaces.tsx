@@ -2,15 +2,16 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Link, useRouter } from "expo-router";
 
+import ForwardIcon from "@/assets/icons/forward.svg";
+import SharedIcon from "@/assets/icons/shared_space.svg";
 import SpacesIcon from "@/assets/icons/spaces.svg";
 import PersonalIcon from "@/assets/icons/personal_space.svg";
-import SharedIcon from "@/assets/icons/shared_space.svg";
-import ForwardIcon from "@/assets/icons/forward.svg";
 
 import EmptyState from "@/components/EmptyState";
 import LoadingIndicator from "@/components/LoadingIndicator";
 
 import { useSpaces } from "@/hooks/useSpaces";
+
 import { colors } from "@/theme/colors";
 import { sharedStyles } from "@/theme/styles";
 
@@ -25,17 +26,13 @@ export default function SpacesScreen() {
     <SafeAreaView style={sharedStyles.screen}>
       <View style={styles.page}>
         <View style={styles.header}>
-          <Text style={[sharedStyles.title, { color: colors.secondary }]}>
-            Spaces
-          </Text>
+          <Text style={[sharedStyles.title, { color: colors.secondary }]}>Spaces</Text>
 
           <SpacesIcon width={30} height={30} color={colors.secondary} />
         </View>
 
         <View style={styles.hero}>
-          <Text style={styles.heroTitle}>
-            Organize your way.
-          </Text>
+          <Text style={styles.heroTitle}>Organize your way.</Text>
         </View>
 
         <View style={styles.divider} />
@@ -57,60 +54,58 @@ export default function SpacesScreen() {
             <Text style={styles.sectionLabel}>PERSONAL SPACE</Text>
 
             {personalSpace ? (
-              <Link href={{ pathname: "/spaces/[spaceId]", params: { spaceId: personalSpace.id } }} asChild >
+              <Link
+                href={{ pathname: "/spaces/[spaceId]", params: { spaceId: personalSpace.id } }}
+                asChild
+              >
                 <Pressable style={sharedStyles.card}>
                   <View style={styles.header}>
                     <PersonalIcon width={36} height={36} color={colors.secondary} />
                     <ForwardIcon width={18} height={18} color={colors.muted} />
                   </View>
 
-                  <Text style={styles.subtitle}>
-                    Your private workspace
-                  </Text>
+                  <Text style={styles.subtitle}>Your private workspace</Text>
 
-                  <Text style={styles.explore}>
-                    Explore your space
-                  </Text>
+                  <Text style={styles.explore}>Explore your space</Text>
                 </Pressable>
               </Link>
             ) : (
-              <Text style={styles.subtitle}>
-                Your personal space is unavailable.
-              </Text>
+              <Text style={styles.subtitle}>Your personal space is unavailable.</Text>
             )}
 
             <View style={styles.sharedSection}>
-              <Text style={styles.sectionLabel}>
-                SHARED SPACES
-              </Text>
+              <Text style={styles.sectionLabel}>SHARED SPACES</Text>
 
-              <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.sharedContent}>
-                  {sharedSpaces.length === 0 ? (
-                    <EmptyState
-                      icon={<SharedIcon width={48} height={48} color={colors.secondary} />}
-                      title="No shared spaces yet"
-                      hint="Spaces you share will appear here"
-                    />
-                  ) : (
-                    sharedSpaces.map((space) => (
-                      <Link key={space.id} href={{ pathname: "/spaces/[spaceId]", params: { spaceId: space.id } }} asChild >
-                        <Pressable style={styles.sharedCard}>
-                            <SharedIcon width={32} height={32} color={colors.secondary} />
+              <ScrollView
+                showsVerticalScrollIndicator={false}
+                contentContainerStyle={styles.sharedContent}
+              >
+                {sharedSpaces.length === 0 ? (
+                  <EmptyState
+                    icon={<SharedIcon width={48} height={48} color={colors.secondary} />}
+                    title="No shared spaces yet"
+                    hint="Spaces you share will appear here"
+                  />
+                ) : (
+                  sharedSpaces.map((space) => (
+                    <Link
+                      key={space.id}
+                      href={{ pathname: "/spaces/[spaceId]", params: { spaceId: space.id } }}
+                      asChild
+                    >
+                      <Pressable style={styles.sharedCard}>
+                        <SharedIcon width={32} height={32} color={colors.secondary} />
 
-                            <View style={{ flex: 1 }}>
-                              <Text style={styles.cardTitle}>
-                                {space.name}
-                              </Text>
-                              <Text style={styles.subtitle}>
-                                Shared space
-                              </Text>
-                            </View>
+                        <View style={{ flex: 1 }}>
+                          <Text style={styles.cardTitle}>{space.name}</Text>
+                          <Text style={styles.subtitle}>Shared space</Text>
+                        </View>
 
-                            <ForwardIcon width={16} height={16} color={colors.muted} />
-                        </Pressable>
-                      </Link>
-                      ))
-                    )}
+                        <ForwardIcon width={16} height={16} color={colors.muted} />
+                      </Pressable>
+                    </Link>
+                  ))
+                )}
               </ScrollView>
             </View>
           </View>

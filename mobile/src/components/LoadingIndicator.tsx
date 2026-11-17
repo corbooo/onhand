@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { Animated, Easing, Platform, StyleSheet, View } from "react-native";
+
 import { colors } from "@/theme/colors";
 
 export default function LoadingIndicator() {
@@ -13,7 +14,7 @@ export default function LoadingIndicator() {
         easing: Easing.linear,
         useNativeDriver: Platform.OS !== "web",
         isInteraction: false,
-      })
+      }),
     );
 
     animation.start();
@@ -33,7 +34,10 @@ export default function LoadingIndicator() {
         });
 
         return (
-          <Animated.View key={index} style={[styles.dot, { backgroundColor: color, transform: [{ translateY }] }]} />
+          <Animated.View
+            key={index}
+            style={[styles.dot, { backgroundColor: color, transform: [{ translateY }] }]}
+          />
         );
       })}
     </View>

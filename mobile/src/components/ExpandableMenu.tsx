@@ -3,11 +3,12 @@ import { Animated, Pressable, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { usePathname, useRouter } from "expo-router";
 
-import HomeIcon from "@/assets/icons/home.svg";
-import SpacesIcon from "@/assets/icons/spaces.svg";
-import SettingsIcon from "@/assets/icons/settings.svg";
-import MenuIcon from "@/assets/icons/menu.svg";
 import AddIcon from "@/assets/icons/add.svg";
+import HomeIcon from "@/assets/icons/home.svg";
+import MenuIcon from "@/assets/icons/menu.svg";
+import SettingsIcon from "@/assets/icons/settings.svg";
+import SpacesIcon from "@/assets/icons/spaces.svg";
+
 import { colors } from "@/theme/colors";
 
 type ExpandableMenuProps = {
@@ -33,7 +34,8 @@ export default function ExpandableMenu({ onAdd }: ExpandableMenuProps) {
   const insets = useSafeAreaInsets();
 
   const current = destinations.find((destination) => destination.path === pathname);
-  const canAdd = pathname === "/spaces" || pathname.startsWith("/spaces/") || pathname.startsWith("/lists/");
+  const canAdd =
+    pathname === "/spaces" || pathname.startsWith("/spaces/") || pathname.startsWith("/lists/");
 
   const navigationWidth = progress.interpolate({
     inputRange: [0, 1],
@@ -45,7 +47,9 @@ export default function ExpandableMenu({ onAdd }: ExpandableMenuProps) {
     outputRange: [0, 0, 1],
   });
 
-  useEffect(() => { setExpanded(false); }, [pathname]);
+  useEffect(() => {
+    setExpanded(false);
+  }, [pathname]);
 
   useEffect(() => {
     Animated.spring(progress, {
@@ -62,7 +66,10 @@ export default function ExpandableMenu({ onAdd }: ExpandableMenuProps) {
   }
 
   return (
-    <View pointerEvents="box-none" style={[styles.container, { bottom: Math.max(insets.bottom, 16) }]}>
+    <View
+      pointerEvents="box-none"
+      style={[styles.container, { bottom: Math.max(insets.bottom, 16) }]}
+    >
       <View style={styles.dock}>
         <View style={styles.menu}>
           <Animated.View style={[styles.navigation, { width: navigationWidth }]}>
@@ -70,12 +77,34 @@ export default function ExpandableMenu({ onAdd }: ExpandableMenuProps) {
               const Icon = destination.Icon;
               const active = current?.id === destination.id;
 
-              const translateX = active ? progress.interpolate({ inputRange: [0, 1], outputRange: [0, index * BUTTON_SIZE] }) : index * BUTTON_SIZE;
+              const translateX = active
+                ? progress.interpolate({
+                    inputRange: [0, 1],
+                    outputRange: [0, index * BUTTON_SIZE],
+                  })
+                : index * BUTTON_SIZE;
 
               return (
-                <Animated.View key={destination.id} pointerEvents={expanded || active ? "auto" : "none"} style={[styles.navigationItem, { opacity: active ? 1 : inactiveOpacity, transform: [{ translateX }] }]}>
-                  <Pressable style={styles.button} onPress={() => { setExpanded(false); router.navigate(destination.path); }}>
-                    <Icon width={23} height={23} color={active ? destination.color : colors.muted} />
+                <Animated.View
+                  key={destination.id}
+                  pointerEvents={expanded || active ? "auto" : "none"}
+                  style={[
+                    styles.navigationItem,
+                    { opacity: active ? 1 : inactiveOpacity, transform: [{ translateX }] },
+                  ]}
+                >
+                  <Pressable
+                    style={styles.button}
+                    onPress={() => {
+                      setExpanded(false);
+                      router.navigate(destination.path);
+                    }}
+                  >
+                    <Icon
+                      width={23}
+                      height={23}
+                      color={active ? destination.color : colors.muted}
+                    />
                   </Pressable>
                 </Animated.View>
               );
@@ -92,7 +121,13 @@ export default function ExpandableMenu({ onAdd }: ExpandableMenuProps) {
         </View>
 
         {canAdd && (
-          <Pressable style={styles.addBubble} onPress={() => { setExpanded(false); onAdd() }}>
+          <Pressable
+            style={styles.addBubble}
+            onPress={() => {
+              setExpanded(false);
+              onAdd();
+            }}
+          >
             <AddIcon width={24} height={24} color={colors.primary} />
           </Pressable>
         )}

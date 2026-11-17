@@ -15,13 +15,37 @@ type NameDialogProps = {
   onClose: () => void;
 };
 
-export default function NameDialog({ visible, title, value, confirmLabel, busy = false, error = null, onChangeText, onConfirm, onClose }: NameDialogProps) {
+export default function NameDialog({
+  visible,
+  title,
+  value,
+  confirmLabel,
+  busy = false,
+  error = null,
+  onChangeText,
+  onConfirm,
+  onClose,
+}: NameDialogProps) {
   const canSubmit = value.trim().length > 0 && !busy;
 
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={() => {if (!busy) { onClose() }}}>
+    <Modal
+      visible={visible}
+      transparent
+      animationType="fade"
+      onRequestClose={() => {
+        if (!busy) {
+          onClose();
+        }
+      }}
+    >
       <View style={styles.overlay}>
-        <Pressable style={StyleSheet.absoluteFill} onPress={onClose} disabled={busy} accessible={false} />
+        <Pressable
+          style={StyleSheet.absoluteFill}
+          onPress={onClose}
+          disabled={busy}
+          accessible={false}
+        />
 
         <View style={styles.panel}>
           <Text style={styles.title}>{title}</Text>
@@ -32,23 +56,29 @@ export default function NameDialog({ visible, title, value, confirmLabel, busy =
             placeholderTextColor={colors.muted}
             value={value}
             onChangeText={onChangeText}
-            onSubmitEditing={() => {if (canSubmit) { onConfirm() }}}
+            onSubmitEditing={() => {
+              if (canSubmit) {
+                onConfirm();
+              }
+            }}
             editable={!busy}
             maxLength={100}
             autoFocus
             selectTextOnFocus
           />
 
-          {error && (
-            <Text style={styles.error}>{error}</Text>
-          )}
+          {error && <Text style={styles.error}>{error}</Text>}
 
           <View style={styles.actions}>
             <Pressable onPress={onClose} disabled={busy} style={styles.button}>
               <Text style={styles.cancel}>Cancel</Text>
             </Pressable>
 
-            <Pressable onPress={onConfirm} disabled={!canSubmit} style={[sharedStyles.primaryButton, styles.button, !canSubmit && { opacity: 0.4 }]}>
+            <Pressable
+              onPress={onConfirm}
+              disabled={!canSubmit}
+              style={[sharedStyles.primaryButton, styles.button, !canSubmit && { opacity: 0.4 }]}
+            >
               <Text style={sharedStyles.primaryButtonText}>
                 {busy ? "Saving..." : confirmLabel}
               </Text>

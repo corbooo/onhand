@@ -66,14 +66,22 @@ export default function SpaceDetailScreen() {
     setLoading(true);
 
     apiGet<SpaceList[]>(`/spaces/${spaceId}/lists`)
-      .then((data) => { if (active) setDatabaseLists(data); })
-      .catch((error) => {
-        if (active) { setError(error instanceof Error ? error.message: "Could not load lists"); }
+      .then((data) => {
+        if (active) setDatabaseLists(data);
       })
-      .finally(() => { if (active) setLoading(false); });
-    
-    return () => { active = false; }
-  }, [spaceId, userId, authLoading])
+      .catch((error) => {
+        if (active) {
+          setError(error instanceof Error ? error.message : "Could not load lists");
+        }
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [spaceId, userId, authLoading]);
 
   useEffect(() => {
     if (create !== "list" || authLoading || loading) return;
@@ -131,9 +139,7 @@ export default function SpaceDetailScreen() {
       const updated = await apiPatch<SpaceList>(`/lists/${editingList.id}`, { name });
 
       setDatabaseLists((current) =>
-        current.map((list) =>
-          list.id === updated.id ? updated : list
-        )
+        current.map((list) => (list.id === updated.id ? updated : list)),
       );
 
       setEditingList(null);
@@ -153,9 +159,7 @@ export default function SpaceDetailScreen() {
     try {
       await apiDelete(`/lists/${listId}`);
 
-      setDatabaseLists((current) =>
-        current.filter((list) => list.id !== listId)
-      );
+      setDatabaseLists((current) => current.filter((list) => list.id !== listId));
 
       if (editingList?.id === listId) {
         setEditingList(null);
@@ -176,7 +180,16 @@ export default function SpaceDetailScreen() {
     <SafeAreaView style={sharedStyles.screen}>
       <Stack.Screen options={{ headerShown: false }} />
 
-      <Pressable style={styles.backButton} onPress={() => { if (router.canGoBack()) { router.back(); } else { router.replace("/(tabs)/spaces") }}}>
+      <Pressable
+        style={styles.backButton}
+        onPress={() => {
+          if (router.canGoBack()) {
+            router.back();
+          } else {
+            router.replace("/(tabs)/spaces");
+          }
+        }}
+      >
         <View style={{ transform: [{ rotate: "180deg" }] }}>
           <ForwardIcon width={20} height={20} color={colors.muted} />
         </View>
@@ -185,18 +198,11 @@ export default function SpaceDetailScreen() {
       <View style={styles.header}>
         <SpaceIcon width={48} height={48} color={colors.secondary} />
 
-        <Text style={sharedStyles.title}>
-          {space?.name ?? "Space"}
-        </Text>
+        <Text style={sharedStyles.title}>{space?.name ?? "Space"}</Text>
 
         <Text style={styles.subtitle}>
-          {space?.is_personal
-            ? "Your private workspace"
-            : space
-              ? "Shared workspace"
-              : "Workspace"}
+          {space?.is_personal ? "Your private workspace" : space ? "Shared workspace" : "Workspace"}
         </Text>
-        
       </View>
 
       <View style={styles.divider} />
@@ -206,9 +212,7 @@ export default function SpaceDetailScreen() {
 
         {!loading && !error && userId && (
           <Text style={styles.subtitle}>
-            {databaseLists.length} {databaseLists.length === 1
-              ? "resource"
-              : "resources"}
+            {databaseLists.length} {databaseLists.length === 1 ? "resource" : "resources"}
           </Text>
         )}
       </View>
@@ -237,11 +241,18 @@ export default function SpaceDetailScreen() {
         onClose={() => setEditingList(null)}
       />
 
-      <ContextMenu 
+      <ContextMenu
         visible={menuList !== null}
         title={menuList?.name ?? ""}
         onClose={() => setMenuList(null)}
-        actions={menuList ? [{ label: "Rename", onPress: () => startRename(menuList) }, { label: "Delete", onPress: () => confirmDeleteList(menuList) }] : []}
+        actions={
+          menuList
+            ? [
+                { label: "Rename", onPress: () => startRename(menuList) },
+                { label: "Delete", onPress: () => confirmDeleteList(menuList) },
+              ]
+            : []
+        }
       />
 
       <MessageDialog
@@ -252,7 +263,11 @@ export default function SpaceDetailScreen() {
         destructive
         busy={busyListId !== null}
         error={deleteError}
-        onConfirm={() => {if (deletingList) { void removeList(deletingList.id) }}}
+        onConfirm={() => {
+          if (deletingList) {
+            void removeList(deletingList.id);
+          }
+        }}
         onClose={() => setDeletingList(null)}
       />
 
@@ -272,11 +287,15 @@ export default function SpaceDetailScreen() {
           onPress={() => router.setParams({ create: "list" })}
         />
       ) : (
-        <ScrollView style={styles.resources} contentContainerStyle={styles.resourceContent} showsVerticalScrollIndicator={false}>
+        <ScrollView
+          style={styles.resources}
+          contentContainerStyle={styles.resourceContent}
+          showsVerticalScrollIndicator={false}
+        >
           {databaseLists.map((list) => (
             <View key={list.id} style={[sharedStyles.card, styles.listCard]}>
               <View style={styles.listRow}>
-                <Link href={{ pathname: "/lists/[listId]", params: { listId: list.id },}} asChild>
+                <Link href={{ pathname: "/lists/[listId]", params: { listId: list.id } }} asChild>
                   <Pressable style={styles.listLink}>
                     <ListIcon width={30} height={30} color={colors.primary} />
 
@@ -286,7 +305,11 @@ export default function SpaceDetailScreen() {
                   </Pressable>
                 </Link>
 
-                <Pressable style={styles.moreButton} onPress={() => setMenuList(list)} disabled={busyListId !== null} >
+                <Pressable
+                  style={styles.moreButton}
+                  onPress={() => setMenuList(list)}
+                  disabled={busyListId !== null}
+                >
                   <Text style={styles.moreIcon}>⋮</Text>
                 </Pressable>
               </View>

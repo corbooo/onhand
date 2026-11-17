@@ -5,9 +5,11 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { BlurTargetView, BlurView } from "expo-blur";
 import { Stack, usePathname, useRouter } from "expo-router";
 
-import ExpandableMenu from "@/components/ExpandableMenu";
 import AddMenu from "@/components/AddMenu";
+import ExpandableMenu from "@/components/ExpandableMenu";
+
 import { AuthProvider } from "@/context/AuthContext";
+
 import { colors } from "@/theme/colors";
 
 export default function RootLayout() {
@@ -79,7 +81,12 @@ export default function RootLayout() {
     <AuthProvider>
       <View style={{ flex: 1 }}>
         <BlurTargetView ref={blurTarget} style={{ flex: 1 }}>
-          <Stack screenOptions={{headerStyle: { backgroundColor: colors.background }, headerTintColor: colors.text}}>
+          <Stack
+            screenOptions={{
+              headerStyle: { backgroundColor: colors.background },
+              headerTintColor: colors.text,
+            }}
+          >
             <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
             <Stack.Screen name="lists/[listId]" />
           </Stack>
@@ -89,16 +96,38 @@ export default function RootLayout() {
 
         {addOpen && (
           <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
-            <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { opacity: fade }]}>
-              <BlurView blurTarget={blurTarget} blurMethod="dimezisBlurViewSdk31Plus" intensity={10} tint="dark" style={StyleSheet.absoluteFill} />
+            <Animated.View
+              pointerEvents="none"
+              style={[StyleSheet.absoluteFill, { opacity: fade }]}
+            >
+              <BlurView
+                blurTarget={blurTarget}
+                blurMethod="dimezisBlurViewSdk31Plus"
+                intensity={10}
+                tint="dark"
+                style={StyleSheet.absoluteFill}
+              />
 
               <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.overlay }]} />
             </Animated.View>
 
             <Pressable style={StyleSheet.absoluteFill} onPress={() => closeAddMenu()} />
 
-            <Animated.View style={[ styles.addPosition, { bottom: Math.max(insets.bottom, 16) + 85, opacity: fade, transform: [{ translateY: rise }] }]}>
-              <AddMenu options={options} enabledOptions={ pathname.startsWith("/spaces/") ? ["New List"] : [] } onSelect={handleAddOption} />
+            <Animated.View
+              style={[
+                styles.addPosition,
+                {
+                  bottom: Math.max(insets.bottom, 16) + 85,
+                  opacity: fade,
+                  transform: [{ translateY: rise }],
+                },
+              ]}
+            >
+              <AddMenu
+                options={options}
+                enabledOptions={pathname.startsWith("/spaces/") ? ["New List"] : []}
+                onSelect={handleAddOption}
+              />
             </Animated.View>
           </View>
         )}
@@ -108,10 +137,10 @@ export default function RootLayout() {
 }
 
 const styles = StyleSheet.create({
-addPosition: {
+  addPosition: {
     position: "absolute",
     left: 0,
     right: 0,
     alignItems: "center",
-},
+  },
 });

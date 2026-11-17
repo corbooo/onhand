@@ -2,9 +2,9 @@ import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { Link } from "expo-router";
 
-import { useAuth } from "@/context/AuthContext";
-
 import MessageDialog from "@/components/MessageDialog";
+
+import { useAuth } from "@/context/AuthContext";
 
 import { supabase } from "@/lib/supabase";
 
@@ -39,20 +39,15 @@ export default function SettingsScreen() {
       />
 
       {loading ? (
-        <Text style={{ color: colors.muted, marginTop: 24 }}>
-          Checking Account...
-        </Text>
-      )
-      : session ? (
+        <Text style={{ color: colors.muted, marginTop: 24 }}>Checking Account...</Text>
+      ) : session ? (
         <>
           <Text style={{ color: colors.text, marginTop: 24 }}>
             Signed in as {session.user.email}
           </Text>
 
           <Pressable onPress={handleSignOut}>
-            <Text style={{ color: colors.primary, marginTop: 20 }}>
-              Sign out
-            </Text>
+            <Text style={{ color: colors.primary, marginTop: 20 }}>Sign out</Text>
           </Pressable>
         </>
       ) : (

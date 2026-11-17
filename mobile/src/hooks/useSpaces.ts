@@ -1,14 +1,15 @@
 import { useCallback, useState } from "react";
 import { useFocusEffect } from "expo-router";
-import { useAuth } from "@/context/AuthContext";
-import { apiGet } from "@/lib/api";
 
+import { useAuth } from "@/context/AuthContext";
+
+import { apiGet } from "@/lib/api";
 
 type Space = {
   id: string;
   name: string;
   is_personal: boolean;
-}
+};
 
 export function useSpaces() {
   const { session, loading: authLoading } = useAuth();
@@ -42,12 +43,12 @@ export function useSpaces() {
         .finally(() => {
           if (active) setLoading(false);
         });
-      
+
       return () => {
         active = false;
       };
-    }, [userId, authLoading])
+    }, [userId, authLoading]),
   );
 
-  return { spaces, loading, error, userId, authLoading }
+  return { spaces, loading, error, userId, authLoading };
 }

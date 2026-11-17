@@ -15,9 +15,26 @@ type MessageDialogProps = {
   onClose: () => void;
 };
 
-export default function MessageDialog({ visible, title, message, confirmLabel = "OK", destructive = false, busy = false, error, onConfirm, onClose }: MessageDialogProps) {
+export default function MessageDialog({
+  visible,
+  title,
+  message,
+  confirmLabel = "OK",
+  destructive = false,
+  busy = false,
+  error,
+  onConfirm,
+  onClose,
+}: MessageDialogProps) {
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={() => { if (!busy) onClose() }}>
+    <Modal
+      visible={visible}
+      transparent
+      animationType="fade"
+      onRequestClose={() => {
+        if (!busy) onClose();
+      }}
+    >
       <View style={styles.overlay}>
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} disabled={busy} />
 
@@ -25,18 +42,25 @@ export default function MessageDialog({ visible, title, message, confirmLabel = 
           <Text style={styles.title}>{title}</Text>
           <Text style={styles.message}>{message}</Text>
 
-          {error && (
-            <Text style={styles.error}>{error}</Text>
-          )}
+          {error && <Text style={styles.error}>{error}</Text>}
 
           <View style={styles.actions}>
             {onConfirm && (
-              <Pressable style={styles.button} onPress={onClose} disabled={busy} >
+              <Pressable style={styles.button} onPress={onClose} disabled={busy}>
                 <Text style={styles.cancel}>Cancel</Text>
               </Pressable>
             )}
 
-            <Pressable style={[sharedStyles.primaryButton, styles.button, destructive && { backgroundColor: colors.danger }, busy && { opacity: 0.5 }]} onPress={onConfirm ?? onClose} disabled={busy} >
+            <Pressable
+              style={[
+                sharedStyles.primaryButton,
+                styles.button,
+                destructive && { backgroundColor: colors.danger },
+                busy && { opacity: 0.5 },
+              ]}
+              onPress={onConfirm ?? onClose}
+              disabled={busy}
+            >
               <Text style={sharedStyles.primaryButtonText}>
                 {busy ? "Please wait..." : confirmLabel}
               </Text>

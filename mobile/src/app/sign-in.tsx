@@ -55,7 +55,7 @@ export default function SignInScreen() {
 
   async function handleGoogleSignIn() {
     const redirectTo = Linking.createURL("auth/callback", {
-      scheme: "onhand"
+      scheme: "onhand",
     });
 
     setLoading(true);
@@ -83,23 +83,24 @@ export default function SignInScreen() {
 
       if (sessionError) throw sessionError;
     } catch (error) {
-      showMessage("Google sign-in failed", error instanceof Error ? error.message : "Unknown error");
+      showMessage(
+        "Google sign-in failed",
+        error instanceof Error ? error.message : "Unknown error",
+      );
     } finally {
       setLoading(false);
     }
   }
 
   function showMessage(title: string, message: string) {
-    setMessage({ title, message })
+    setMessage({ title, message });
   }
 
   return (
     <View style={styles.container}>
       <Stack.Screen options={{ title: "Account" }} />
 
-      <Text style={styles.title}>
-        {isSignUp ? "Create an account" : "Welcome back."}
-      </Text>
+      <Text style={styles.title}>{isSignUp ? "Create an account" : "Welcome back."}</Text>
 
       <TextInput
         style={styles.input}
@@ -128,16 +129,18 @@ export default function SignInScreen() {
         onClose={() => setMessage(null)}
       />
 
-      <Pressable style={[styles.button, loading && { opacity: 0.6 }]} onPress={handleSubmit} disabled={loading}>
+      <Pressable
+        style={[styles.button, loading && { opacity: 0.6 }]}
+        onPress={handleSubmit}
+        disabled={loading}
+      >
         <Text style={styles.buttonText}>
           {loading ? "Please wait..." : isSignUp ? "Sign up" : "Sign in"}
         </Text>
       </Pressable>
 
       <Pressable style={styles.googleButton} onPress={handleGoogleSignIn} disabled={loading}>
-        <Text style={styles.googleButtonText}>
-          Continue with Google
-        </Text>
+        <Text style={styles.googleButtonText}>Continue with Google</Text>
       </Pressable>
 
       <Pressable onPress={() => setIsSignUp(!isSignUp)}>

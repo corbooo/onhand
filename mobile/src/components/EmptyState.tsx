@@ -1,5 +1,6 @@
 import { ReactNode } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
+
 import { colors } from "@/theme/colors";
 
 type EmptyStateProps = {
@@ -10,7 +11,13 @@ type EmptyStateProps = {
   variant?: "card" | "page";
 };
 
-export default function EmptyState({ icon, title, hint, onPress, variant = "card"}: EmptyStateProps) {
+export default function EmptyState({
+  icon,
+  title,
+  hint,
+  onPress,
+  variant = "card",
+}: EmptyStateProps) {
   return (
     <View style={[styles.container, variant === "card" ? styles.card : styles.page]}>
       {icon}

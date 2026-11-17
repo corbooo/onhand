@@ -3,9 +3,9 @@ import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Stack, useLocalSearchParams } from "expo-router";
 
-import { useAuth } from "@/context/AuthContext";
-
 import MessageDialog from "@/components/MessageDialog";
+
+import { useAuth } from "@/context/AuthContext";
 
 import { apiGet, apiPost, apiPatch, apiDelete } from "@/lib/api";
 
@@ -51,19 +51,29 @@ export default function ListScreen() {
 
     if (authLoading || !userId || !listId) {
       setLoading(authLoading);
-      return () => { active = false; };
+      return () => {
+        active = false;
+      };
     }
 
     setLoading(true);
 
     apiGet<ListDetail>(`/lists/${listId}`)
-      .then((data) => { if (active) setList(data); })
-      .catch((err) => {
-        if (active) { setError( err instanceof Error ? err.message : "Could not load list"); }
+      .then((data) => {
+        if (active) setList(data);
       })
-      .finally(() => { if (active) setLoading(false); });
+      .catch((err) => {
+        if (active) {
+          setError(err instanceof Error ? err.message : "Could not load list");
+        }
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
 
-    return () => { active = false; };
+    return () => {
+      active = false;
+    };
   }, [listId, userId, authLoading]);
 
   async function addItem() {
@@ -77,9 +87,7 @@ export default function ListScreen() {
       const newItem = await apiPost<ShoppingItem>(`/lists/${list.id}/items`, { name });
 
       setList((current) =>
-        current
-          ? { ...current, items: [...current.items, newItem] }
-          : current
+        current ? { ...current, items: [...current.items, newItem] } : current,
       );
 
       setNewItemName("");
@@ -96,20 +104,25 @@ export default function ListScreen() {
     setUpdatingItemId(item.id);
 
     try {
-      const updated = await apiPatch<ShoppingItem>(`/lists/${list.id}/items/${item.id}`, { purchased: !item.purchased });
+      const updated = await apiPatch<ShoppingItem>(`/lists/${list.id}/items/${item.id}`, {
+        purchased: !item.purchased,
+      });
 
       setList((current) =>
         current
           ? {
-            ...current,
-            items: current.items.map((existing) =>
-              existing.id === updated.id ? updated : existing
-            ),
-          }
-          : current
-        );
+              ...current,
+              items: current.items.map((existing) =>
+                existing.id === updated.id ? updated : existing,
+              ),
+            }
+          : current,
+      );
     } catch (error) {
-      showMessage("Could not update item", error instanceof Error ? error.message : "Unknown error");
+      showMessage(
+        "Could not update item",
+        error instanceof Error ? error.message : "Unknown error",
+      );
     } finally {
       setUpdatingItemId(null);
     }
@@ -129,15 +142,15 @@ export default function ListScreen() {
               ...current,
               items: current.items.filter((item) => item.id !== itemId),
             }
-          : current
+          : current,
       );
       setRemovingItem(null);
     } catch (error) {
       setRemoveError(error instanceof Error ? error.message : "Could not remove item");
     } finally {
       setUpdatingItemId(null);
-      setRemoveError(null);
     }
+    setRemoveError(null);
   }
 
   async function saveEdit() {
@@ -153,26 +166,21 @@ export default function ListScreen() {
     setUpdatingItemId(editing.id);
 
     try {
-      const updated = await apiPatch<ShoppingItem>(
-        `/lists/${list.id}/items/${editing.id}`,
-        {
-          name,
-          quantity: editing.quantity.trim(),
-        }
-      );
+      const updated = await apiPatch<ShoppingItem>(`/lists/${list.id}/items/${editing.id}`, {
+        name,
+        quantity: editing.quantity.trim(),
+      });
 
       setList((current) =>
         current
           ? {
-            ...current,
-            items: current.items.map((item) =>
-              item.id === updated.id ? updated : item
-            ),
-          }
-          : current
-        );
+              ...current,
+              items: current.items.map((item) => (item.id === updated.id ? updated : item)),
+            }
+          : current,
+      );
 
-        setEditing(null);
+      setEditing(null);
     } catch (error) {
       showMessage("Could not save item", error instanceof Error ? error.message : "Unknown error");
     } finally {
@@ -238,9 +246,7 @@ export default function ListScreen() {
             />
 
             <Pressable style={sharedStyles.primaryButton} onPress={addItem} disabled={adding}>
-              <Text style={sharedStyles.primaryButtonText}>
-                {adding ? "Adding..." : "Add"}
-              </Text>
+              <Text style={sharedStyles.primaryButtonText}>{adding ? "Adding..." : "Add"}</Text>
             </Pressable>
           </View>
 
@@ -282,8 +288,12 @@ export default function ListScreen() {
             ) : (
               list.items.map((item) => (
                 <View key={item.id} style={styles.item}>
-                  <Pressable style={{ flex: 1 }} onPress={() => togglePurchased(item)} disabled={updatingItemId !== null}>
-                    <Text style={[styles.name, item.purchased && styles.purchased,]}>
+                  <Pressable
+                    style={{ flex: 1 }}
+                    onPress={() => togglePurchased(item)}
+                    disabled={updatingItemId !== null}
+                  >
+                    <Text style={[styles.name, item.purchased && styles.purchased]}>
                       {item.name}
                     </Text>
 
@@ -293,11 +303,20 @@ export default function ListScreen() {
                       </Text>
                     )}
                   </Pressable>
-                  <Pressable onPress={() => setEditing({ ...item })} disabled={updatingItemId !== null}>
+                  <Pressable
+                    onPress={() => setEditing({ ...item })}
+                    disabled={updatingItemId !== null}
+                  >
                     <Text style={styles.edit}>Edit</Text>
                   </Pressable>
 
-                  <Pressable disabled={updatingItemId !== null} onPress={() => { setRemoveError(null); setRemovingItem(item) }}>
+                  <Pressable
+                    disabled={updatingItemId !== null}
+                    onPress={() => {
+                      setRemoveError(null);
+                      setRemovingItem(item);
+                    }}
+                  >
                     <Text style={styles.remove}>Remove</Text>
                   </Pressable>
                 </View>

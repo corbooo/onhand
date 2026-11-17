@@ -2,11 +2,11 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Link, useRouter } from "expo-router";
 
-import OnHandWordmark from "@/assets/images/wordmark.svg";
 import AccountIcon from "@/assets/icons/account.svg";
+import ForwardIcon from "@/assets/icons/forward.svg";
 import PersonalIcon from "@/assets/icons/personal_space.svg";
 import SharedIcon from "@/assets/icons/shared_space.svg";
-import ForwardIcon from "@/assets/icons/forward.svg";
+import OnHandWordmark from "@/assets/images/wordmark.svg";
 
 import EmptyState from "@/components/EmptyState";
 import LoadingIndicator from "@/components/LoadingIndicator";
@@ -27,7 +27,7 @@ export default function HomeScreen() {
           <View style={styles.brand}>
             <OnHandWordmark width="100%" height={112} />
           </View>
-          
+
           <Link href="/(tabs)/settings" asChild>
             <Pressable style={styles.account}>
               <AccountIcon width={26} height={26} color={colors.text} />
@@ -40,17 +40,13 @@ export default function HomeScreen() {
             Life, <Text style={styles.accent}>within reach.</Text>
           </Text>
 
-          <Text style={[styles.subtitle, { textAlign: "center" }]}>
-            Everything in one place.
-          </Text>
+          <Text style={[styles.subtitle, { textAlign: "center" }]}>Everything in one place.</Text>
         </View>
 
         <View style={styles.divider} />
 
         <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>
-            Your spaces
-          </Text>
+          <Text style={styles.sectionTitle}>Your spaces</Text>
 
           <Link href="/(tabs)/spaces" style={styles.viewAll}>
             View all
@@ -81,16 +77,24 @@ export default function HomeScreen() {
               const Icon = space.is_personal ? PersonalIcon : SharedIcon;
 
               return (
-                <Link key={space.id} href={{ pathname: "/spaces/[spaceId]", params: { spaceId: space.id } }} asChild>
-                  <Pressable style={StyleSheet.flatten([ sharedStyles.card, styles.spaceCard, previewSpaces.length === 1 && { width: "100%" } ])}>
+                <Link
+                  key={space.id}
+                  href={{ pathname: "/spaces/[spaceId]", params: { spaceId: space.id } }}
+                  asChild
+                >
+                  <Pressable
+                    style={StyleSheet.flatten([
+                      sharedStyles.card,
+                      styles.spaceCard,
+                      previewSpaces.length === 1 && { width: "100%" },
+                    ])}
+                  >
                     <View style={styles.cardHeader}>
                       <Icon width={32} height={32} color={colors.secondary} />
                       <ForwardIcon width={16} height={16} color={colors.muted} />
                     </View>
 
-                    <Text style={styles.cardTitle}>
-                      {space.name}
-                    </Text>
+                    <Text style={styles.cardTitle}>{space.name}</Text>
 
                     <Text style={styles.subtitle}>
                       {space.is_personal ? "Private space" : "Shared space"}

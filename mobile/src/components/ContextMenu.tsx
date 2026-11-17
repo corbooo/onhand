@@ -37,18 +37,28 @@ export default function ContextMenu({ visible, title, actions, onClose }: Contex
   }
 
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} onDismiss={handleDismiss}>
+    <Modal
+      visible={visible}
+      transparent
+      animationType="fade"
+      onRequestClose={onClose}
+      onDismiss={handleDismiss}
+    >
       <View style={styles.overlay}>
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} />
-  
+
         <View style={[sharedStyles.card, styles.panel]}>
           <Text style={styles.title}>{title}</Text>
 
           <View style={styles.divider} />
 
           {actions.map((action) => (
-            <Pressable key={action.label} style={styles.action} onPress={() => selectAction(action)} >
-              <Text style={[ styles.actionText, action.destructive && { color: colors.danger } ]}>
+            <Pressable
+              key={action.label}
+              style={styles.action}
+              onPress={() => selectAction(action)}
+            >
+              <Text style={[styles.actionText, action.destructive && { color: colors.danger }]}>
                 {action.label}
               </Text>
             </Pressable>
