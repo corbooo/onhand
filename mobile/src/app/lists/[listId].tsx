@@ -1,9 +1,14 @@
 import { useEffect, useState } from "react";
-import { Alert, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Stack, useLocalSearchParams } from "expo-router";
+
 import { useAuth } from "@/context/AuthContext";
+
+import MessageDialog from "@/components/MessageDialog";
+
 import { apiGet, apiPost, apiPatch, apiDelete } from "@/lib/api";
+
 import { colors } from "@/theme/colors";
 import { sharedStyles } from "@/theme/styles";
 
@@ -33,6 +38,10 @@ export default function ListScreen() {
   const [updatingItemId, setUpdatingItemId] = useState<string | null>(null);
   const [editing, setEditing] = useState<ShoppingItem | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [removingItem, setRemovingItem] = useState<ShoppingItem | null>(null);
+  const [removeError, setRemoveError] = useState<string | null>(null);
+
+  const [message, setMessage] = useState<{ title: string; message: string } | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -75,7 +84,7 @@ export default function ListScreen() {
 
       setNewItemName("");
     } catch (err) {
-      Alert.alert("Could not add item", err instanceof Error ? err.message : "Unknown error");
+      showMessage("Could not add item", err instanceof Error ? err.message : "Unknown error");
     } finally {
       setAdding(false);
     }
@@ -100,7 +109,7 @@ export default function ListScreen() {
           : current
         );
     } catch (error) {
-      Alert.alert("Could not update item", error instanceof Error ? error.message : "Unknown error");
+      showMessage("Could not update item", error instanceof Error ? error.message : "Unknown error");
     } finally {
       setUpdatingItemId(null);
     }
@@ -122,10 +131,12 @@ export default function ListScreen() {
             }
           : current
       );
+      setRemovingItem(null);
     } catch (error) {
-      Alert.alert("Could not remove item", error instanceof Error ? error.message : "Unknown error");
+      setRemoveError(error instanceof Error ? error.message : "Could not remove item");
     } finally {
       setUpdatingItemId(null);
+      setRemoveError(null);
     }
   }
 
@@ -135,7 +146,7 @@ export default function ListScreen() {
     const name = editing.name.trim();
 
     if (!name) {
-      Alert.alert("Invalid name", "Item name cannot be blank.");
+      showMessage("Invalid name", "Item name cannot be blank.");
       return;
     }
 
@@ -163,15 +174,42 @@ export default function ListScreen() {
 
         setEditing(null);
     } catch (error) {
-      Alert.alert("Could not save item", error instanceof Error ? error.message : "Unknown error");
+      showMessage("Could not save item", error instanceof Error ? error.message : "Unknown error");
     } finally {
       setUpdatingItemId(null);
     }
   }
 
+  function showMessage(title: string, message: string) {
+    setMessage({ title, message });
+  }
+
   return (
     <SafeAreaView style={sharedStyles.screen}>
       <Stack.Screen options={{ title: list?.name ?? "Shopping List" }} />
+
+      <MessageDialog
+        visible={message !== null}
+        title={message?.title ?? ""}
+        message={message?.message ?? ""}
+        onClose={() => setMessage(null)}
+      />
+
+      <MessageDialog
+        visible={removingItem !== null}
+        title="Remove item?"
+        message={`Remove "${removingItem?.name ?? ""}" from this list?`}
+        confirmLabel="Remove"
+        destructive
+        busy={updatingItemId !== null}
+        error={removeError}
+        onConfirm={() => {
+          if (removingItem) {
+            void removeItem(removingItem.id);
+          }
+        }}
+        onClose={() => setRemovingItem(null)}
+      />
 
       {loading ? (
         <Text style={styles.subtitle}>Loading list...</Text>
@@ -259,19 +297,7 @@ export default function ListScreen() {
                     <Text style={styles.edit}>Edit</Text>
                   </Pressable>
 
-                  <Pressable disabled={updatingItemId !== null} onPress={() =>
-                      Alert.alert("Remove item?", `Remove "${item.name}" from this list?`,
-                        [
-                          { text: "Cancel", style: "cancel" },
-                          {
-                            text: "Remove",
-                            style: "destructive",
-                            onPress: () => void removeItem(item.id),
-                          },
-                        ]
-                      )
-                    }
-                  >
+                  <Pressable disabled={updatingItemId !== null} onPress={() => { setRemoveError(null); setRemovingItem(item) }}>
                     <Text style={styles.remove}>Remove</Text>
                   </Pressable>
                 </View>

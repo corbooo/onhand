@@ -1,10 +1,13 @@
 import { useState } from "react";
-import { Alert, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
-import { Redirect, Stack } from "expo-router";
+import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { Stack } from "expo-router";
 import * as Linking from "expo-linking";
 import * as WebBrowser from "expo-web-browser";
 
+import MessageDialog from "@/components/MessageDialog";
+
 import { supabase } from "@/lib/supabase";
+
 import { colors } from "@/theme/colors";
 
 export default function SignInScreen() {
@@ -12,10 +15,11 @@ export default function SignInScreen() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
+  const [message, setMessage] = useState<{ title: string; message: string } | null>(null);
 
   async function handleSubmit() {
     if (!email.trim() || !password) {
-      Alert.alert("Missing information", "Enter your email and password.");
+      showMessage("Missing information", "Enter your email and password.");
       return;
     }
 
@@ -33,17 +37,17 @@ export default function SignInScreen() {
           });
 
       if (error) {
-        Alert.alert("Authentication error", error.message);
+        showMessage("Authentication error", error.message);
         return;
       }
 
       if (isSignUp && !data.session) {
-        Alert.alert("Check your email", "Confirm your email to finish signing up.");
+        showMessage("Check your email", "Confirm your email to finish signing up.");
       } else {
-        Alert.alert("Success", "You're signed in!");
+        showMessage("Success", "You're signed in!");
       }
     } catch {
-      Alert.alert("Connection error", "Unable to reach the authentication service.");
+      showMessage("Connection error", "Unable to reach the authentication service.");
     } finally {
       setLoading(false);
     }
@@ -79,13 +83,14 @@ export default function SignInScreen() {
 
       if (sessionError) throw sessionError;
     } catch (error) {
-      Alert.alert(
-        "Google sign-in failed",
-        error instanceof Error ? error.message : "Unknown error"
-      );
+      showMessage("Google sign-in failed", error instanceof Error ? error.message : "Unknown error");
     } finally {
       setLoading(false);
     }
+  }
+
+  function showMessage(title: string, message: string) {
+    setMessage({ title, message })
   }
 
   return (
@@ -116,11 +121,14 @@ export default function SignInScreen() {
         onChangeText={setPassword}
       />
 
-      <Pressable
-        style={[styles.button, loading && { opacity: 0.6 }]}
-        onPress={handleSubmit}
-        disabled={loading}
-      >
+      <MessageDialog
+        visible={message !== null}
+        title={message?.title ?? ""}
+        message={message?.message ?? ""}
+        onClose={() => setMessage(null)}
+      />
+
+      <Pressable style={[styles.button, loading && { opacity: 0.6 }]} onPress={handleSubmit} disabled={loading}>
         <Text style={styles.buttonText}>
           {loading ? "Please wait..." : isSignUp ? "Sign up" : "Sign in"}
         </Text>
@@ -134,9 +142,7 @@ export default function SignInScreen() {
 
       <Pressable onPress={() => setIsSignUp(!isSignUp)}>
         <Text style={styles.switchText}>
-          {isSignUp
-            ? "Already have an account? Sign in"
-            : "Don't have an account? Sign up"}
+          {isSignUp ? "Already have an account? Sign in" : "Don't have an account? Sign up"}
         </Text>
       </Pressable>
     </View>

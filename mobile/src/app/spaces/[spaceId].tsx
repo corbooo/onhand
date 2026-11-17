@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Link, Stack, useLocalSearchParams, useRouter } from "expo-router";
 
@@ -11,6 +11,7 @@ import SharedIcon from "@/assets/icons/shared_space.svg";
 import ContextMenu from "@/components/ContextMenu";
 import EmptyState from "@/components/EmptyState";
 import LoadingIndicator from "@/components/LoadingIndicator";
+import MessageDialog from "@/components/MessageDialog";
 import NameDialog from "@/components/NameDialog";
 
 import { useSpaces } from "@/hooks/useSpaces";
@@ -41,6 +42,9 @@ export default function SpaceDetailScreen() {
   const [creating, setCreating] = useState(false);
   const [loading, setLoading] = useState(true);
   const [editingList, setEditingList] = useState<SpaceList | null>(null);
+  const [deletingList, setDeletingList] = useState<SpaceList | null>(null);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [nameError, setNameError] = useState<string | null>(null);
   const [draftListName, setDraftListName] = useState("");
   const [busyListId, setBusyListId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -78,6 +82,7 @@ export default function SpaceDetailScreen() {
 
     if (userId && !error) {
       setNewListName("");
+      setNameError(null);
       setCreateOpen(true);
     }
   }, [create, router, userId, authLoading, loading, error]);
@@ -88,6 +93,7 @@ export default function SpaceDetailScreen() {
     if (!name || !spaceId || creating) return;
 
     setCreating(true);
+    setNameError(null);
 
     try {
       const newList = await apiPost<SpaceList>(`/spaces/${spaceId}/lists`, { name });
@@ -96,13 +102,14 @@ export default function SpaceDetailScreen() {
       setNewListName("");
       setCreateOpen(false);
     } catch (error) {
-      Alert.alert("Could not create list", error instanceof Error ? error.message : "Unknown error");
+      setNameError(error instanceof Error ? error.message : "Could not create list");
     } finally {
       setCreating(false);
     }
   }
 
   function startRename(list: SpaceList) {
+    setNameError(null);
     setEditingList(list);
     setDraftListName(list.name);
   }
@@ -113,11 +120,12 @@ export default function SpaceDetailScreen() {
     const name = draftListName.trim();
 
     if (!name) {
-      Alert.alert("Invalid name", "List name cannot be blank.");
+      setNameError("List name cannot be blank");
       return;
     }
 
     setBusyListId(editingList.id);
+    setNameError(null);
 
     try {
       const updated = await apiPatch<SpaceList>(`/lists/${editingList.id}`, { name });
@@ -130,7 +138,7 @@ export default function SpaceDetailScreen() {
 
       setEditingList(null);
     } catch (error) {
-      Alert.alert("Could not rename list", error instanceof Error ? error.message : "Unknown error");
+      setNameError(error instanceof Error ? error.message : "Could not rename list");
     } finally {
       setBusyListId(null);
     }
@@ -140,6 +148,7 @@ export default function SpaceDetailScreen() {
     if (busyListId) return;
 
     setBusyListId(listId);
+    setDeleteError(null);
 
     try {
       await apiDelete(`/lists/${listId}`);
@@ -152,23 +161,15 @@ export default function SpaceDetailScreen() {
         setEditingList(null);
       }
     } catch (error) {
-      Alert.alert("Could not delete list", error instanceof Error ? error.message : "Unknown error");
+      setDeleteError(error instanceof Error ? error.message : "Could not delete list");
     } finally {
       setBusyListId(null);
     }
   }
 
   function confirmDeleteList(list: SpaceList) {
-    Alert.alert("Delete list?", `Permanently delete "${list.name}" and all its items?`,
-      [
-        { text: "Cancel", style: "cancel" },
-        {
-          text: "Delete",
-          style: "destructive",
-          onPress: () => void removeList(list.id),
-        },
-      ]
-    );
+    setDeleteError(null);
+    setDeletingList(list);
   }
 
   return (
@@ -218,6 +219,7 @@ export default function SpaceDetailScreen() {
         value={newListName}
         confirmLabel="Create"
         busy={creating}
+        error={nameError}
         onChangeText={setNewListName}
         onConfirm={handleAddList}
         onClose={() => setCreateOpen(false)}
@@ -229,6 +231,7 @@ export default function SpaceDetailScreen() {
         value={draftListName}
         confirmLabel="Save"
         busy={busyListId !== null}
+        error={nameError}
         onChangeText={setDraftListName}
         onConfirm={saveRename}
         onClose={() => setEditingList(null)}
@@ -239,6 +242,18 @@ export default function SpaceDetailScreen() {
         title={menuList?.name ?? ""}
         onClose={() => setMenuList(null)}
         actions={menuList ? [{ label: "Rename", onPress: () => startRename(menuList) }, { label: "Delete", onPress: () => confirmDeleteList(menuList) }] : []}
+      />
+
+      <MessageDialog
+        visible={deletingList !== null}
+        title="Delete list?"
+        message={`"${deletingList?.name}" and all its items will be permanently deleted.`}
+        confirmLabel="Delete"
+        destructive
+        busy={busyListId !== null}
+        error={deleteError}
+        onConfirm={() => {if (deletingList) { void removeList(deletingList.id) }}}
+        onClose={() => setDeletingList(null)}
       />
 
       {authLoading || loading ? (

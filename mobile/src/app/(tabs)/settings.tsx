@@ -1,25 +1,42 @@
+import { useState } from "react";
+import { Pressable, Text, View } from "react-native";
 import { Link } from "expo-router";
-import { Alert, Pressable, Text, View } from "react-native";
+
 import { useAuth } from "@/context/AuthContext";
+
+import MessageDialog from "@/components/MessageDialog";
+
 import { supabase } from "@/lib/supabase";
+
 import { colors } from "@/theme/colors";
 import { sharedStyles } from "@/theme/styles";
-import { apiGet } from "@/lib/api";
 
 export default function SettingsScreen() {
   const { session, loading } = useAuth();
+  const [signOutError, setSignOutError] = useState<string | null>(null);
 
   async function handleSignOut() {
-    const { error } = await supabase.auth.signOut();
+    setSignOutError(null);
 
-    if (error) {
-      Alert.alert("Sign out failed", error.message);
+    try {
+      const { error } = await supabase.auth.signOut();
+
+      if (error) throw error;
+    } catch (error) {
+      setSignOutError(error instanceof Error ? error.message : "Could not sign out");
     }
   }
 
   return (
     <View style={sharedStyles.screen}>
       <Text style={sharedStyles.title}>Settings</Text>
+
+      <MessageDialog
+        visible={signOutError !== null}
+        title="Sign out failed"
+        message={signOutError ?? ""}
+        onClose={() => setSignOutError(null)}
+      />
 
       {loading ? (
         <Text style={{ color: colors.muted, marginTop: 24 }}>

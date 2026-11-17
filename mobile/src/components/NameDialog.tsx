@@ -9,12 +9,13 @@ type NameDialogProps = {
   value: string;
   confirmLabel: string;
   busy?: boolean;
+  error?: string | null;
   onChangeText: (value: string) => void;
   onConfirm: () => void;
   onClose: () => void;
 };
 
-export default function NameDialog({ visible, title, value, confirmLabel, busy = false, onChangeText, onConfirm, onClose }: NameDialogProps) {
+export default function NameDialog({ visible, title, value, confirmLabel, busy = false, error = null, onChangeText, onConfirm, onClose }: NameDialogProps) {
   const canSubmit = value.trim().length > 0 && !busy;
 
   return (
@@ -37,6 +38,10 @@ export default function NameDialog({ visible, title, value, confirmLabel, busy =
             autoFocus
             selectTextOnFocus
           />
+
+          {error && (
+            <Text style={styles.error}>{error}</Text>
+          )}
 
           <View style={styles.actions}>
             <Pressable onPress={onClose} disabled={busy} style={styles.button}>
@@ -94,5 +99,9 @@ const styles = StyleSheet.create({
   cancel: {
     color: colors.muted,
     fontWeight: "600",
+  },
+  error: {
+    fontSize: 14,
+    color: colors.danger,
   },
 });
