@@ -48,17 +48,8 @@ export default function ContextMenu({ visible, title, actions, onClose }: Contex
       <View style={styles.divider} />
 
       {actions.map((action) => (
-        <Pressable
-          key={action.label}
-          style={styles.action}
-          onPress={() => selectAction(action)}
-        >
-          <Text
-            style={[
-              styles.actionText,
-              action.destructive && { color: colors.danger },
-            ]}
-          >
+        <Pressable key={action.label} style={styles.action} onPress={() => selectAction(action)}>
+          <Text style={[styles.actionText, action.destructive && { color: colors.danger }]}>
             {action.label}
           </Text>
         </Pressable>

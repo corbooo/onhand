@@ -37,4 +37,45 @@ export const sharedStyles = StyleSheet.create({
     color: colors.onPrimary,
     fontWeight: "600",
   },
+  subtitle: {
+    fontSize: 14,
+    color: colors.muted,
+  },
+  sectionTitle: {
+    fontSize: 20,
+    fontWeight: "600",
+    color: colors.text,
+  },
+  cardTitle: {
+    fontSize: 18,
+    fontWeight: "600",
+    color: colors.text,
+  },
+  itemTitle: {
+    fontSize: 16,
+    fontWeight: "600",
+    color: colors.text,
+  },
+  divider: {
+    height: 1,
+    backgroundColor: colors.border,
+    marginBottom: 24,
+  },
+  row: {
+    flexDirection: "row",
+    alignItems: "center",
+  },
+  rowBetween: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  actionText: {
+    color: colors.secondary,
+    fontWeight: "600",
+  },
+  dangerText: {
+    color: colors.danger,
+    fontWeight: "600",
+  },
 });

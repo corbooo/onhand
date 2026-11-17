@@ -25,7 +25,7 @@ export default function SpacesScreen() {
   return (
     <SafeAreaView style={sharedStyles.screen}>
       <View style={styles.page}>
-        <View style={styles.header}>
+        <View style={sharedStyles.rowBetween}>
           <Text style={[sharedStyles.title, { color: colors.secondary }]}>Spaces</Text>
 
           <SpacesIcon width={30} height={30} color={colors.secondary} />
@@ -35,7 +35,7 @@ export default function SpacesScreen() {
           <Text style={styles.heroTitle}>Organize your way.</Text>
         </View>
 
-        <View style={styles.divider} />
+        <View style={sharedStyles.divider} />
 
         {authLoading || loading ? (
           <LoadingIndicator />
@@ -48,7 +48,7 @@ export default function SpacesScreen() {
             variant="page"
           />
         ) : error ? (
-          <Text style={styles.subtitle}>{error}</Text>
+          <Text style={[sharedStyles.subtitle, styles.subtitle]}>{error}</Text>
         ) : (
           <View style={styles.workspace}>
             <Text style={styles.sectionLabel}>PERSONAL SPACE</Text>
@@ -59,18 +59,22 @@ export default function SpacesScreen() {
                 asChild
               >
                 <Pressable style={sharedStyles.card}>
-                  <View style={styles.header}>
+                  <View style={sharedStyles.rowBetween}>
                     <PersonalIcon width={36} height={36} color={colors.secondary} />
                     <ForwardIcon width={18} height={18} color={colors.muted} />
                   </View>
 
-                  <Text style={styles.subtitle}>Your private workspace</Text>
+                  <Text style={[sharedStyles.subtitle, styles.subtitle]}>
+                    Your private workspace
+                  </Text>
 
-                  <Text style={styles.explore}>Explore your space</Text>
+                  <Text style={[sharedStyles.actionText, styles.explore]}>Explore your space</Text>
                 </Pressable>
               </Link>
             ) : (
-              <Text style={styles.subtitle}>Your personal space is unavailable.</Text>
+              <Text style={[sharedStyles.subtitle, styles.subtitle]}>
+                Your personal space is unavailable.
+              </Text>
             )}
 
             <View style={styles.sharedSection}>
@@ -97,8 +101,8 @@ export default function SpacesScreen() {
                         <SharedIcon width={32} height={32} color={colors.secondary} />
 
                         <View style={{ flex: 1 }}>
-                          <Text style={styles.cardTitle}>{space.name}</Text>
-                          <Text style={styles.subtitle}>Shared space</Text>
+                          <Text style={sharedStyles.cardTitle}>{space.name}</Text>
+                          <Text style={[sharedStyles.subtitle, styles.subtitle]}>Shared space</Text>
                         </View>
 
                         <ForwardIcon width={16} height={16} color={colors.muted} />
@@ -120,11 +124,6 @@ const styles = StyleSheet.create({
     flex: 1,
     paddingBottom: 90,
   },
-  header: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-  },
   hero: {
     marginTop: 24,
     marginBottom: 24,
@@ -135,21 +134,8 @@ const styles = StyleSheet.create({
     fontWeight: "700",
     color: colors.text,
   },
-  divider: {
-    height: 1,
-    backgroundColor: colors.border,
-    marginBottom: 24,
-  },
   subtitle: {
-    color: colors.muted,
     marginTop: 8,
-  },
-  welcome: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 16,
-    paddingHorizontal: 12,
   },
   workspace: {
     flex: 1,
@@ -161,12 +147,6 @@ const styles = StyleSheet.create({
     letterSpacing: 1.5,
     color: colors.muted,
     marginBottom: 12,
-  },
-  spaceTitle: {
-    fontSize: 22,
-    fontWeight: "700",
-    color: colors.text,
-    marginTop: 16,
   },
   sharedSection: {
     flex: 1,
@@ -184,14 +164,7 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     backgroundColor: colors.surface,
   },
-  cardTitle: {
-    fontSize: 18,
-    fontWeight: "600",
-    color: colors.text,
-  },
   explore: {
-    color: colors.secondary,
-    fontWeight: "600",
     marginTop: 16,
   },
 });

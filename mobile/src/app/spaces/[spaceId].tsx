@@ -200,18 +200,18 @@ export default function SpaceDetailScreen() {
 
         <Text style={sharedStyles.title}>{space?.name ?? "Space"}</Text>
 
-        <Text style={styles.subtitle}>
+        <Text style={[sharedStyles.subtitle, styles.subtitle]}>
           {space?.is_personal ? "Your private workspace" : space ? "Shared workspace" : "Workspace"}
         </Text>
       </View>
 
-      <View style={styles.divider} />
+      <View style={sharedStyles.divider} />
 
-      <View style={styles.sectionHeader}>
-        <Text style={styles.section}>Your resources</Text>
+      <View style={[sharedStyles.rowBetween, styles.sectionHeader]}>
+        <Text style={sharedStyles.sectionTitle}>Your resources</Text>
 
         {!loading && !error && userId && (
-          <Text style={styles.subtitle}>
+          <Text style={[sharedStyles.subtitle, styles.subtitle]}>
             {databaseLists.length} {databaseLists.length === 1 ? "resource" : "resources"}
           </Text>
         )}
@@ -274,11 +274,11 @@ export default function SpaceDetailScreen() {
       {authLoading || loading ? (
         <LoadingIndicator />
       ) : !userId ? (
-        <Link href="/sign-in" style={styles.explore}>
+        <Link href="/sign-in" style={[sharedStyles.actionText, styles.explore]}>
           Sign in to access your workspace.
         </Link>
       ) : error ? (
-        <Text style={styles.subtitle}>{error}</Text>
+        <Text style={[sharedStyles.subtitle, styles.subtitle]}>{error}</Text>
       ) : databaseLists.length === 0 ? (
         <EmptyState
           icon={<ListIcon width={52} height={52} color={colors.primary} />}
@@ -294,13 +294,13 @@ export default function SpaceDetailScreen() {
         >
           {databaseLists.map((list) => (
             <View key={list.id} style={[sharedStyles.card, styles.listCard]}>
-              <View style={styles.listRow}>
+              <View style={[sharedStyles.row, styles.listRow]}>
                 <Link href={{ pathname: "/lists/[listId]", params: { listId: list.id } }} asChild>
-                  <Pressable style={styles.listLink}>
+                  <Pressable style={[sharedStyles.row, styles.listLink]}>
                     <ListIcon width={30} height={30} color={colors.primary} />
 
                     <View style={{ flex: 1 }}>
-                      <Text style={styles.cardTitle}>{list.name}</Text>
+                      <Text style={sharedStyles.itemTitle}>{list.name}</Text>
                     </View>
                   </Pressable>
                 </Link>
@@ -333,25 +333,11 @@ const styles = StyleSheet.create({
     marginTop: 8,
     marginBottom: 24,
   },
-  divider: {
-    height: 1,
-    backgroundColor: colors.border,
-    marginBottom: 24,
-  },
   sectionHeader: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
     marginBottom: 16,
   },
   subtitle: {
-    color: colors.muted,
     marginTop: 6,
-  },
-  section: {
-    fontSize: 20,
-    fontWeight: "600",
-    color: colors.text,
   },
   resources: {
     flex: 1,
@@ -360,23 +346,14 @@ const styles = StyleSheet.create({
     gap: 12,
     paddingBottom: 90,
   },
-  cardTitle: {
-    fontSize: 16,
-    fontWeight: "600",
-    color: colors.text,
-  },
   listCard: {
     padding: 16,
   },
   listRow: {
-    flexDirection: "row",
-    alignItems: "center",
     gap: 12,
   },
   listLink: {
     flex: 1,
-    flexDirection: "row",
-    alignItems: "center",
     gap: 14,
   },
   moreButton: {
@@ -390,8 +367,6 @@ const styles = StyleSheet.create({
     color: colors.muted,
   },
   explore: {
-    color: colors.secondary,
-    fontWeight: "600",
     marginTop: 16,
   },
 });

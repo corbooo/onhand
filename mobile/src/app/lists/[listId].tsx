@@ -220,18 +220,18 @@ export default function ListScreen() {
       />
 
       {loading ? (
-        <Text style={styles.subtitle}>Loading list...</Text>
+        <Text style={[sharedStyles.subtitle, styles.subtitle]}>Loading list...</Text>
       ) : error ? (
-        <Text style={styles.subtitle}>Error: {error}</Text>
+        <Text style={[sharedStyles.subtitle, styles.subtitle]}>Error: {error}</Text>
       ) : !userId ? (
-        <Text style={styles.subtitle}>Sign in to view this list.</Text>
+        <Text style={[sharedStyles.subtitle, styles.subtitle]}>Sign in to view this list.</Text>
       ) : !list ? (
-        <Text style={styles.subtitle}>List not found.</Text>
+        <Text style={[sharedStyles.subtitle, styles.subtitle]}>List not found.</Text>
       ) : (
         <>
           <Text style={sharedStyles.title}>{list.name}</Text>
 
-          <Text style={styles.subtitle}>
+          <Text style={[sharedStyles.subtitle, styles.subtitle]}>
             {list.items.filter((item) => !item.purchased).length} items remaining
           </Text>
 
@@ -272,11 +272,11 @@ export default function ListScreen() {
 
               <View style={{ flexDirection: "row", gap: 20 }}>
                 <Pressable onPress={saveEdit} disabled={updatingItemId !== null}>
-                  <Text style={styles.edit}>Save</Text>
+                  <Text style={[sharedStyles.actionText, styles.edit]}>Save</Text>
                 </Pressable>
 
                 <Pressable onPress={() => setEditing(null)}>
-                  <Text style={styles.remove}>Cancel</Text>
+                  <Text style={[sharedStyles.dangerText, styles.remove]}>Cancel</Text>
                 </Pressable>
               </View>
             </View>
@@ -284,7 +284,7 @@ export default function ListScreen() {
 
           <View style={styles.list}>
             {list.items.length === 0 ? (
-              <Text style={styles.subtitle}>No items yet.</Text>
+              <Text style={[sharedStyles.subtitle, styles.subtitle]}>No items yet.</Text>
             ) : (
               list.items.map((item) => (
                 <View key={item.id} style={styles.item}>
@@ -293,12 +293,12 @@ export default function ListScreen() {
                     onPress={() => togglePurchased(item)}
                     disabled={updatingItemId !== null}
                   >
-                    <Text style={[styles.name, item.purchased && styles.purchased]}>
+                    <Text style={[sharedStyles.itemTitle, item.purchased && styles.purchased]}>
                       {item.name}
                     </Text>
 
                     {(item.purchased || !!item.quantity) && (
-                      <Text style={styles.subtitle}>
+                      <Text style={[sharedStyles.subtitle, styles.subtitle]}>
                         {item.purchased ? "Purchased" : item.quantity}
                       </Text>
                     )}
@@ -307,7 +307,7 @@ export default function ListScreen() {
                     onPress={() => setEditing({ ...item })}
                     disabled={updatingItemId !== null}
                   >
-                    <Text style={styles.edit}>Edit</Text>
+                    <Text style={[sharedStyles.actionText, styles.edit]}>Edit</Text>
                   </Pressable>
 
                   <Pressable
@@ -317,7 +317,7 @@ export default function ListScreen() {
                       setRemovingItem(item);
                     }}
                   >
-                    <Text style={styles.remove}>Remove</Text>
+                    <Text style={[sharedStyles.dangerText, styles.remove]}>Remove</Text>
                   </Pressable>
                 </View>
               ))
@@ -331,7 +331,6 @@ export default function ListScreen() {
 
 const styles = StyleSheet.create({
   subtitle: {
-    color: colors.muted,
     marginTop: 4,
   },
   inputRow: {
@@ -350,23 +349,14 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     backgroundColor: colors.surface,
   },
-  name: {
-    fontSize: 16,
-    fontWeight: "600",
-    color: colors.text,
-  },
   purchased: {
     textDecorationLine: "line-through",
     color: colors.muted,
   },
   edit: {
-    color: colors.secondary,
-    fontWeight: "600",
     marginLeft: 12,
   },
   remove: {
-    color: colors.danger,
-    fontWeight: "600",
     marginLeft: 12,
   },
 });

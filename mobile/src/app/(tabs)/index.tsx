@@ -40,13 +40,15 @@ export default function HomeScreen() {
             Life, <Text style={styles.accent}>within reach.</Text>
           </Text>
 
-          <Text style={[styles.subtitle, { textAlign: "center" }]}>Everything in one place.</Text>
+          <Text style={[sharedStyles.subtitle, { textAlign: "center" }]}>
+            Everything in one place.
+          </Text>
         </View>
 
-        <View style={styles.divider} />
+        <View style={sharedStyles.divider} />
 
-        <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>Your spaces</Text>
+        <View style={[sharedStyles.rowBetween, styles.sectionHeader]}>
+          <Text style={sharedStyles.sectionTitle}>Your spaces</Text>
 
           <Link href="/(tabs)/spaces" style={styles.viewAll}>
             View all
@@ -56,7 +58,7 @@ export default function HomeScreen() {
         {loading ? (
           <LoadingIndicator />
         ) : error ? (
-          <Text style={styles.subtitle}>{error}</Text>
+          <Text style={sharedStyles.subtitle}>{error}</Text>
         ) : !userId ? (
           <EmptyState
             icon={<PersonalIcon width={48} height={48} color={colors.secondary} />}
@@ -89,14 +91,14 @@ export default function HomeScreen() {
                       previewSpaces.length === 1 && { width: "100%" },
                     ])}
                   >
-                    <View style={styles.cardHeader}>
+                    <View style={[sharedStyles.rowBetween, styles.cardHeader]}>
                       <Icon width={32} height={32} color={colors.secondary} />
                       <ForwardIcon width={16} height={16} color={colors.muted} />
                     </View>
 
-                    <Text style={styles.cardTitle}>{space.name}</Text>
+                    <Text style={sharedStyles.cardTitle}>{space.name}</Text>
 
-                    <Text style={styles.subtitle}>
+                    <Text style={sharedStyles.subtitle}>
                       {space.is_personal ? "Private space" : "Shared space"}
                     </Text>
                   </Pressable>
@@ -149,25 +151,8 @@ const styles = StyleSheet.create({
   accent: {
     color: colors.primary,
   },
-  subtitle: {
-    fontSize: 14,
-    color: colors.muted,
-  },
-  divider: {
-    height: 1,
-    backgroundColor: colors.border,
-    marginBottom: 24,
-  },
   sectionHeader: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
     marginBottom: 14,
-  },
-  sectionTitle: {
-    fontSize: 20,
-    fontWeight: "600",
-    color: colors.text,
   },
   viewAll: {
     color: colors.secondary,
@@ -184,14 +169,6 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   cardHeader: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
     marginBottom: 12,
-  },
-  cardTitle: {
-    fontSize: 18,
-    fontWeight: "600",
-    color: colors.text,
   },
 });

@@ -12,7 +12,7 @@ type DialogFrameProps = {
   compact?: boolean;
   onClose: () => void;
   onDismiss?: () => void;
-}
+};
 
 export function DialogFrame({
   visible,
@@ -34,22 +34,16 @@ export function DialogFrame({
       }}
     >
       <View style={styles.overlay}>
-        <Pressable 
-        style={StyleSheet.absoluteFill}
-        onPress={onClose}
-        disabled={busy}
-        />
+        <Pressable style={StyleSheet.absoluteFill} onPress={onClose} disabled={busy} />
 
         <View style={[styles.panel, compact && styles.compactPanel]}>
-          <Text style={[styles.title, compact && styles.compactTitle]}>
-            {title}
-          </Text>
+          <Text style={[styles.title, compact && styles.compactTitle]}>{title}</Text>
 
           {children}
         </View>
       </View>
     </Modal>
-  )
+  );
 }
 
 type DialogProps = {
@@ -80,23 +74,14 @@ export default function Dialog({
   const disabled = busy || confirmDisabled;
 
   return (
-    <DialogFrame
-      visible={visible}
-      title={title}
-      busy={busy}
-      onClose={onClose}
-    >
+    <DialogFrame visible={visible} title={title} busy={busy} onClose={onClose}>
       {children}
 
       {error && <Text style={styles.error}>{error}</Text>}
 
       <View style={styles.actions}>
         {onConfirm && (
-          <Pressable
-            style={styles.button}
-            onPress={onClose}
-            disabled={busy}
-          >
+          <Pressable style={styles.button} onPress={onClose} disabled={busy}>
             <Text style={styles.cancel}>Cancel</Text>
           </Pressable>
         )}

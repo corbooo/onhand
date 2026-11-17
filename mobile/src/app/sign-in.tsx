@@ -9,6 +9,7 @@ import MessageDialog from "@/components/MessageDialog";
 import { supabase } from "@/lib/supabase";
 
 import { colors } from "@/theme/colors";
+import { sharedStyles } from "@/theme/styles";
 
 export default function SignInScreen() {
   const [isSignUp, setIsSignUp] = useState(false);
@@ -97,13 +98,15 @@ export default function SignInScreen() {
   }
 
   return (
-    <View style={styles.container}>
+    <View style={[sharedStyles.screen, styles.container]}>
       <Stack.Screen options={{ title: "Account" }} />
 
-      <Text style={styles.title}>{isSignUp ? "Create an account" : "Welcome back."}</Text>
+      <Text style={[sharedStyles.title, styles.title]}>
+        {isSignUp ? "Create an account" : "Welcome back."}
+      </Text>
 
       <TextInput
-        style={styles.input}
+        style={[sharedStyles.input, styles.input]}
         placeholder="Email"
         placeholderTextColor={colors.muted}
         keyboardType="email-address"
@@ -114,7 +117,7 @@ export default function SignInScreen() {
       />
 
       <TextInput
-        style={styles.input}
+        style={[sharedStyles.input, styles.input]}
         placeholder="Password"
         placeholderTextColor={colors.muted}
         secureTextEntry
@@ -130,11 +133,11 @@ export default function SignInScreen() {
       />
 
       <Pressable
-        style={[styles.button, loading && { opacity: 0.6 }]}
+        style={[[sharedStyles.primaryButton, styles.button], loading && { opacity: 0.6 }]}
         onPress={handleSubmit}
         disabled={loading}
       >
-        <Text style={styles.buttonText}>
+        <Text style={[sharedStyles.primaryButtonText, styles.buttonText]}>
           {loading ? "Please wait..." : isSignUp ? "Sign up" : "Sign in"}
         </Text>
       </Pressable>
@@ -154,34 +157,23 @@ export default function SignInScreen() {
 
 const styles = StyleSheet.create({
   container: {
-    flex: 1,
     justifyContent: "center",
-    padding: 24,
     gap: 16,
-    backgroundColor: colors.background,
   },
   title: {
-    fontSize: 30,
-    fontWeight: "700",
-    color: colors.text,
     marginBottom: 12,
   },
   input: {
+    flex: 0,
     padding: 14,
-    backgroundColor: colors.surface,
-    borderColor: colors.border,
-    borderWidth: 1,
     borderRadius: 10,
-    color: colors.text,
   },
   button: {
     padding: 16,
     alignItems: "center",
-    backgroundColor: colors.primary,
     borderRadius: 10,
   },
   buttonText: {
-    color: colors.onPrimary,
     fontWeight: "700",
   },
   switchText: {
