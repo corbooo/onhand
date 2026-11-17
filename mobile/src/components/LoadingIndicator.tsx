@@ -22,7 +22,7 @@ export default function LoadingIndicator() {
   }, [progress]);
 
   return (
-    <View style={styles.container} accessibilityLabel="Loading" accessible>
+    <View style={styles.container} accessible>
       {[colors.primary, colors.secondary, colors.primary].map((color, index) => {
         const start = index * 0.15;
 

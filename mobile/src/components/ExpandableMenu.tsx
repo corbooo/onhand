@@ -74,7 +74,7 @@ export default function ExpandableMenu({ onAdd }: ExpandableMenuProps) {
 
               return (
                 <Animated.View key={destination.id} pointerEvents={expanded || active ? "auto" : "none"} style={[styles.navigationItem, { opacity: active ? 1 : inactiveOpacity, transform: [{ translateX }] }]}>
-                  <Pressable style={styles.button} accessibilityRole="button" accessibilityLabel={destination.id} onPress={() => { setExpanded(false); router.navigate(destination.path); }}>
+                  <Pressable style={styles.button} onPress={() => { setExpanded(false); router.navigate(destination.path); }}>
                     <Icon width={23} height={23} color={active ? destination.color : colors.muted} />
                   </Pressable>
                 </Animated.View>
@@ -82,7 +82,7 @@ export default function ExpandableMenu({ onAdd }: ExpandableMenuProps) {
             })}
           </Animated.View>
 
-          <Pressable style={styles.button} accessibilityRole="button" accessibilityLabel={expanded ? "Close navigation" : "Open navigation"} accessibilityState={{ expanded }} onPress={() => setExpanded((value) => !value)}>
+          <Pressable style={styles.button} onPress={() => setExpanded((value) => !value)}>
             <MenuIcon width={23} height={23} color={colors.text} />
           </Pressable>
 
@@ -92,7 +92,7 @@ export default function ExpandableMenu({ onAdd }: ExpandableMenuProps) {
         </View>
 
         {canAdd && (
-          <Pressable style={styles.addBubble} accessibilityRole="button" accessibilityLabel="Add" onPress={() => { setExpanded(false); onAdd(); }}>
+          <Pressable style={styles.addBubble} onPress={() => { setExpanded(false); onAdd() }}>
             <AddIcon width={24} height={24} color={colors.primary} />
           </Pressable>
         )}

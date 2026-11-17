@@ -18,7 +18,6 @@ export default function AddMenu({ options, enabledOptions, onSelect }: AddMenuPr
             key={option}
             style={[styles.option, !enabled && { opacity: 0.4 }]}
             disabled={!enabled}
-            accessibilityRole="button"
             onPress={() => onSelect(option)}
           >
             <Text style={styles.optionText}>{option}</Text>

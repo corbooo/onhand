@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
+import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Link, Stack, useLocalSearchParams, useRouter } from "expo-router";
 
@@ -8,6 +8,7 @@ import ListIcon from "@/assets/icons/list.svg";
 import PersonalIcon from "@/assets/icons/personal_space.svg";
 import SharedIcon from "@/assets/icons/shared_space.svg";
 
+import ContextMenu from "@/components/ContextMenu";
 import EmptyState from "@/components/EmptyState";
 import LoadingIndicator from "@/components/LoadingIndicator";
 import NameDialog from "@/components/NameDialog";
@@ -43,6 +44,7 @@ export default function SpaceDetailScreen() {
   const [draftListName, setDraftListName] = useState("");
   const [busyListId, setBusyListId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [menuList, setMenuList] = useState<SpaceList | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -173,18 +175,7 @@ export default function SpaceDetailScreen() {
     <SafeAreaView style={sharedStyles.screen}>
       <Stack.Screen options={{ headerShown: false }} />
 
-      <Pressable
-        style={styles.backButton}
-        accessibilityRole="button"
-        accessibilityLabel="Go back"
-        onPress={() => {
-          if (router.canGoBack()) {
-            router.back();
-          } else {
-            router.replace("/(tabs)/spaces");
-          }
-        }}
-      >
+      <Pressable style={styles.backButton} onPress={() => { if (router.canGoBack()) { router.back(); } else { router.replace("/(tabs)/spaces") }}}>
         <View style={{ transform: [{ rotate: "180deg" }] }}>
           <ForwardIcon width={20} height={20} color={colors.muted} />
         </View>
@@ -243,6 +234,13 @@ export default function SpaceDetailScreen() {
         onClose={() => setEditingList(null)}
       />
 
+      <ContextMenu 
+        visible={menuList !== null}
+        title={menuList?.name ?? ""}
+        onClose={() => setMenuList(null)}
+        actions={menuList ? [{ label: "Rename", onPress: () => startRename(menuList) }, { label: "Delete", onPress: () => confirmDeleteList(menuList) }] : []}
+      />
+
       {authLoading || loading ? (
         <LoadingIndicator />
       ) : !userId ? (
@@ -259,30 +257,27 @@ export default function SpaceDetailScreen() {
           onPress={() => router.setParams({ create: "list" })}
         />
       ) : (
-        databaseLists.map((list) => (
-          <View key={list.id} style={[sharedStyles.card, styles.listCard]}>
-            <View style={styles.listRow}>
-              <Link href={{ pathname: "/lists/[listId]", params: { listId: list.id },}} asChild>
-                <Pressable style={styles.listLink}>
-                  <ListIcon width={30} height={30} color={colors.primary} />
+        <ScrollView style={styles.resources} contentContainerStyle={styles.resourceContent} showsVerticalScrollIndicator={false}>
+          {databaseLists.map((list) => (
+            <View key={list.id} style={[sharedStyles.card, styles.listCard]}>
+              <View style={styles.listRow}>
+                <Link href={{ pathname: "/lists/[listId]", params: { listId: list.id },}} asChild>
+                  <Pressable style={styles.listLink}>
+                    <ListIcon width={30} height={30} color={colors.primary} />
 
-                  <View style={{ flex: 1 }}>
-                    <Text style={styles.cardTitle}>{list.name}</Text>
-                    <Text style={styles.subtitle}>Shopping List</Text>
-                  </View>
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.cardTitle}>{list.name}</Text>
+                    </View>
+                  </Pressable>
+                </Link>
+
+                <Pressable style={styles.moreButton} onPress={() => setMenuList(list)} disabled={busyListId !== null} >
+                  <Text style={styles.moreIcon}>⋮</Text>
                 </Pressable>
-              </Link>
-
-              <Pressable onPress={() => startRename(list)} disabled={busyListId !== null}>
-                <Text style={styles.renameAction}>Rename</Text>
-              </Pressable>
-
-              <Pressable onPress={() => confirmDeleteList(list)} disabled={busyListId !== null}>
-                <Text style={styles.deleteAction}>Delete</Text>
-              </Pressable>
+              </View>
             </View>
-          </View>
-        ))
+          ))}
+        </ScrollView>
       )}
     </SafeAreaView>
   );
@@ -320,13 +315,20 @@ const styles = StyleSheet.create({
     fontWeight: "600",
     color: colors.text,
   },
+  resources: {
+    flex: 1,
+  },
+  resourceContent: {
+    gap: 12,
+    paddingBottom: 90,
+  },
   cardTitle: {
     fontSize: 16,
     fontWeight: "600",
     color: colors.text,
   },
   listCard: {
-    marginTop: 12,
+    padding: 16,
   },
   listRow: {
     flexDirection: "row",
@@ -339,13 +341,15 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 14,
   },
-  renameAction: {
-    color: colors.secondary,
-    fontWeight: "600",
+  moreButton: {
+    width: 40,
+    height: 44,
+    alignItems: "center",
+    justifyContent: "center",
   },
-  deleteAction: {
-    color: colors.danger,
-    fontWeight: "600",
+  moreIcon: {
+    fontSize: 24,
+    color: colors.muted,
   },
   explore: {
     color: colors.secondary,

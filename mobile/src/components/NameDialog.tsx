@@ -22,7 +22,7 @@ export default function NameDialog({ visible, title, value, confirmLabel, busy =
       <View style={styles.overlay}>
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} disabled={busy} accessible={false} />
 
-        <View style={styles.panel} accessibilityViewIsModal>
+        <View style={styles.panel}>
           <Text style={styles.title}>{title}</Text>
 
           <TextInput

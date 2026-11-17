@@ -18,7 +18,7 @@ export default function EmptyState({ icon, title, hint, onPress, variant = "card
       <Text style={styles.title}>{title}</Text>
 
       {onPress ? (
-        <Pressable onPress={onPress} accessibilityRole="button">
+        <Pressable onPress={onPress}>
           <Text style={styles.hint}>{hint}</Text>
         </Pressable>
       ) : (

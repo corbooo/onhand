@@ -92,7 +92,7 @@ export default function RootLayout() {
             <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { opacity: fade }]}>
               <BlurView blurTarget={blurTarget} blurMethod="dimezisBlurViewSdk31Plus" intensity={10} tint="dark" style={StyleSheet.absoluteFill} />
 
-              <View style={[StyleSheet.absoluteFill,{ backgroundColor: colors.overlay }]} />
+              <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.overlay }]} />
             </Animated.View>
 
             <Pressable style={StyleSheet.absoluteFill} onPress={() => closeAddMenu()} />
