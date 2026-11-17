@@ -7,6 +7,7 @@ import ForwardIcon from "@/assets/icons/forward.svg";
 import ListIcon from "@/assets/icons/list.svg";
 import PersonalIcon from "@/assets/icons/personal_space.svg";
 import SharedIcon from "@/assets/icons/shared_space.svg";
+import SortIcon from "@/assets/icons/sort.svg";
 
 import ContextMenu from "@/components/ContextMenu";
 import EmptyState from "@/components/EmptyState";
@@ -26,6 +27,8 @@ type SpaceList = {
   space_id: string;
   name: string;
 };
+
+type SortOrder = "default" | "asc" | "desc";
 
 export default function SpaceDetailScreen() {
   const { spaceId, create } = useLocalSearchParams<{ spaceId: string; create?: string }>();
@@ -49,6 +52,20 @@ export default function SpaceDetailScreen() {
   const [busyListId, setBusyListId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [menuList, setMenuList] = useState<SpaceList | null>(null);
+  const [sortOrder, setSortOrder] = useState<SortOrder>("default");
+  const [sortOpen, setSortOpen] = useState(false);
+
+  const sortedLists = [...databaseLists].sort((a, b) => {
+    if (sortOrder === "asc") {
+      return a.name.localeCompare(b.name);
+    }
+
+    if (sortOrder === "desc") {
+      return b.name.localeCompare(a.name);
+    }
+
+    return 0;
+  })
 
   useEffect(() => {
     let active = true;
@@ -215,6 +232,10 @@ export default function SpaceDetailScreen() {
             {databaseLists.length} {databaseLists.length === 1 ? "resource" : "resources"}
           </Text>
         )}
+
+        <Pressable onPress={() => setSortOpen(true)}>
+          <SortIcon width={24} height={24} color={colors.muted} />
+        </Pressable>
       </View>
 
       <NameDialog
@@ -255,6 +276,17 @@ export default function SpaceDetailScreen() {
         }
       />
 
+      <ContextMenu 
+        visible={sortOpen}
+        title="Sort resources"
+        onClose={() => setSortOpen(false)}
+        actions={[
+          { label: "Default", onPress: () => setSortOrder("default")},
+          { label: "Name: A-Z", onPress: () => setSortOrder("asc")},
+          { label: "Name: Z-A", onPress: () => setSortOrder("desc")},
+        ]}
+      />
+
       <MessageDialog
         visible={deletingList !== null}
         title="Delete list?"
@@ -292,11 +324,11 @@ export default function SpaceDetailScreen() {
           contentContainerStyle={styles.resourceContent}
           showsVerticalScrollIndicator={false}
         >
-          {databaseLists.map((list) => (
+          {sortedLists.map((list) => (
             <View key={list.id} style={[sharedStyles.card, styles.listCard]}>
               <View style={[sharedStyles.row, styles.listRow]}>
                 <Link href={{ pathname: "/lists/[listId]", params: { listId: list.id } }} asChild>
-                  <Pressable style={[sharedStyles.row, styles.listLink]}>
+                  <Pressable style={StyleSheet.flatten([sharedStyles.row, styles.listLink])}>
                     <ListIcon width={30} height={30} color={colors.primary} />
 
                     <View style={{ flex: 1 }}>
