@@ -9,7 +9,7 @@ import PersonalIcon from "@/assets/icons/personal_space.svg";
 import SharedIcon from "@/assets/icons/shared_space.svg";
 import SortIcon from "@/assets/icons/sort.svg";
 
-import ContextMenu from "@/components/ContextMenu";
+import DropdownMenu from "@/components/DropdownMenu";
 import EmptyState from "@/components/EmptyState";
 import LoadingIndicator from "@/components/LoadingIndicator";
 import MessageDialog from "@/components/MessageDialog";
@@ -51,9 +51,7 @@ export default function SpaceDetailScreen() {
   const [draftListName, setDraftListName] = useState("");
   const [busyListId, setBusyListId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [menuList, setMenuList] = useState<SpaceList | null>(null);
   const [sortOrder, setSortOrder] = useState<SortOrder>("default");
-  const [sortOpen, setSortOpen] = useState(false);
 
   const sortedLists = [...databaseLists].sort((a, b) => {
     if (sortOrder === "asc") {
@@ -65,7 +63,7 @@ export default function SpaceDetailScreen() {
     }
 
     return 0;
-  })
+  });
 
   useEffect(() => {
     let active = true;
@@ -177,6 +175,7 @@ export default function SpaceDetailScreen() {
       await apiDelete(`/lists/${listId}`);
 
       setDatabaseLists((current) => current.filter((list) => list.id !== listId));
+      setDeletingList(null);
 
       if (editingList?.id === listId) {
         setEditingList(null);
@@ -233,9 +232,14 @@ export default function SpaceDetailScreen() {
           </Text>
         )}
 
-        <Pressable onPress={() => setSortOpen(true)}>
-          <SortIcon width={24} height={24} color={colors.muted} />
-        </Pressable>
+        <DropdownMenu
+          trigger={<SortIcon width={24} height={24} color={colors.muted} />}
+          actions={[
+            { label: "Default", onPress: () => setSortOrder("default") },
+            { label: "Name: A-Z", onPress: () => setSortOrder("asc") },
+            { label: "Name: Z-A", onPress: () => setSortOrder("desc") },
+          ]}
+        />
       </View>
 
       <NameDialog
@@ -260,31 +264,6 @@ export default function SpaceDetailScreen() {
         onChangeText={setDraftListName}
         onConfirm={saveRename}
         onClose={() => setEditingList(null)}
-      />
-
-      <ContextMenu
-        visible={menuList !== null}
-        title={menuList?.name ?? ""}
-        onClose={() => setMenuList(null)}
-        actions={
-          menuList
-            ? [
-                { label: "Rename", onPress: () => startRename(menuList) },
-                { label: "Delete", onPress: () => confirmDeleteList(menuList) },
-              ]
-            : []
-        }
-      />
-
-      <ContextMenu 
-        visible={sortOpen}
-        title="Sort resources"
-        onClose={() => setSortOpen(false)}
-        actions={[
-          { label: "Default", onPress: () => setSortOrder("default")},
-          { label: "Name: A-Z", onPress: () => setSortOrder("asc")},
-          { label: "Name: Z-A", onPress: () => setSortOrder("desc")},
-        ]}
       />
 
       <MessageDialog
@@ -337,13 +316,17 @@ export default function SpaceDetailScreen() {
                   </Pressable>
                 </Link>
 
-                <Pressable
-                  style={styles.moreButton}
-                  onPress={() => setMenuList(list)}
-                  disabled={busyListId !== null}
-                >
-                  <Text style={styles.moreIcon}>⋮</Text>
-                </Pressable>
+                <DropdownMenu
+                  trigger={<Text style={styles.moreIcon}>⋮</Text>}
+                  actions={[
+                    { label: "Rename", onPress: () => startRename(list) },
+                    {
+                      label: "Delete",
+                      onPress: () => confirmDeleteList(list),
+                      destructive: true,
+                    },
+                  ]}
+                />
               </View>
             </View>
           ))}
@@ -387,12 +370,6 @@ const styles = StyleSheet.create({
   listLink: {
     flex: 1,
     gap: 14,
-  },
-  moreButton: {
-    width: 40,
-    height: 44,
-    alignItems: "center",
-    justifyContent: "center",
   },
   moreIcon: {
     fontSize: 24,
