@@ -9,26 +9,15 @@ type DialogFrameProps = {
   title: string;
   children: ReactNode;
   busy?: boolean;
-  compact?: boolean;
   onClose: () => void;
-  onDismiss?: () => void;
 };
 
-export function DialogFrame({
-  visible,
-  title,
-  children,
-  busy = false,
-  compact = false,
-  onClose,
-  onDismiss,
-}: DialogFrameProps) {
+export function DialogFrame({ visible, title, children, busy = false, onClose }: DialogFrameProps) {
   return (
     <Modal
       visible={visible}
       transparent
       animationType="fade"
-      onDismiss={onDismiss}
       onRequestClose={() => {
         if (!busy) onClose();
       }}
@@ -36,8 +25,8 @@ export function DialogFrame({
       <View style={styles.overlay}>
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} disabled={busy} />
 
-        <View style={[styles.panel, compact && styles.compactPanel]}>
-          <Text style={[styles.title, compact && styles.compactTitle]}>{title}</Text>
+        <View style={styles.panel}>
+          <Text style={styles.title}>{title}</Text>
 
           {children}
         </View>
@@ -144,16 +133,6 @@ const styles = StyleSheet.create({
   },
   cancel: {
     color: colors.muted,
-    fontWeight: "600",
-  },
-  compactPanel: {
-    maxWidth: 300,
-    padding: 20,
-    gap: 8,
-    borderRadius: 16,
-  },
-  compactTitle: {
-    fontSize: 18,
     fontWeight: "600",
   },
 });

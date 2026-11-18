@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Stack, useLocalSearchParams } from "expo-router";
 
-import MessageDialog from "@/components/MessageDialog";
+import MessageDialog from "@/components/dialogs/MessageDialog";
 
 import { useAuth } from "@/context/AuthContext";
 

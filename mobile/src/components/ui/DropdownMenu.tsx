@@ -1,6 +1,14 @@
 import { useRef, useState } from "react";
 import type { ReactNode } from "react";
-import { Modal, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import {
+  Modal,
+  Platform,
+  Pressable,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+} from "react-native";
 
 import { colors } from "@/theme/colors";
 
@@ -13,6 +21,7 @@ type MenuAction = {
 type DropdownMenuProps = {
   trigger: ReactNode;
   actions: MenuAction[];
+  disabled?: boolean;
 };
 
 type Anchor = {
@@ -27,7 +36,7 @@ const ACTION_HEIGHT = 44;
 const SCREEN_MARGIN = 12;
 const MENU_GAP = 6;
 
-export default function DropdownMenu({ trigger, actions }: DropdownMenuProps) {
+export default function DropdownMenu({ trigger, actions, disabled = false }: DropdownMenuProps) {
   const triggerRef = useRef<React.ComponentRef<typeof View>>(null);
   const pendingAction = useRef<(() => void) | null>(null);
   const [anchor, setAnchor] = useState<Anchor | null>(null);
@@ -37,7 +46,12 @@ export default function DropdownMenu({ trigger, actions }: DropdownMenuProps) {
   const menuWidth = Math.min(MENU_WIDTH, width - SCREEN_MARGIN * 2);
   const menuHeight = actions.length * ACTION_HEIGHT + 14;
 
-  const left = anchor ? Math.max(SCREEN_MARGIN, Math.min(anchor.x + anchor.width - menuWidth, width - menuWidth - SCREEN_MARGIN)) : 0;
+  const left = anchor
+    ? Math.max(
+        SCREEN_MARGIN,
+        Math.min(anchor.x + anchor.width - menuWidth, width - menuWidth - SCREEN_MARGIN),
+      )
+    : 0;
 
   const top = anchor
     ? anchor.y + anchor.height + MENU_GAP + menuHeight <= height - SCREEN_MARGIN
@@ -69,7 +83,9 @@ export default function DropdownMenu({ trigger, actions }: DropdownMenuProps) {
 
   return (
     <View ref={triggerRef} collapsable={false}>
-      <Pressable style={styles.trigger} onPress={openMenu}>{trigger}</Pressable>
+      <Pressable style={styles.trigger} onPress={openMenu} disabled={disabled}>
+        {trigger}
+      </Pressable>
 
       <Modal
         visible={anchor !== null}

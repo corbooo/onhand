@@ -4,7 +4,7 @@ import { Stack } from "expo-router";
 import * as Linking from "expo-linking";
 import * as WebBrowser from "expo-web-browser";
 
-import MessageDialog from "@/components/MessageDialog";
+import MessageDialog from "@/components/dialogs/MessageDialog";
 
 import { supabase } from "@/lib/supabase";
 

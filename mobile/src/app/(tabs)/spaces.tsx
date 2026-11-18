@@ -7,8 +7,8 @@ import SharedIcon from "@/assets/icons/shared_space.svg";
 import SpacesIcon from "@/assets/icons/spaces.svg";
 import PersonalIcon from "@/assets/icons/personal_space.svg";
 
-import EmptyState from "@/components/EmptyState";
-import LoadingIndicator from "@/components/LoadingIndicator";
+import EmptyState from "@/components/ui/EmptyState";
+import LoadingIndicator from "@/components/ui/LoadingIndicator";
 
 import { useSpaces } from "@/hooks/useSpaces";
 

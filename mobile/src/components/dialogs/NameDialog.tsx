@@ -1,6 +1,6 @@
 import { TextInput } from "react-native";
 
-import Dialog from "@/components/Dialog";
+import Dialog from "@/components/dialogs/Dialog";
 
 import { colors } from "@/theme/colors";
 import { sharedStyles } from "@/theme/styles";

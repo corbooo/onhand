@@ -8,8 +8,8 @@ import PersonalIcon from "@/assets/icons/personal_space.svg";
 import SharedIcon from "@/assets/icons/shared_space.svg";
 import OnHandWordmark from "@/assets/images/wordmark.svg";
 
-import EmptyState from "@/components/EmptyState";
-import LoadingIndicator from "@/components/LoadingIndicator";
+import EmptyState from "@/components/ui/EmptyState";
+import LoadingIndicator from "@/components/ui/LoadingIndicator";
 
 import { useSpaces } from "@/hooks/useSpaces";
 import { colors } from "@/theme/colors";

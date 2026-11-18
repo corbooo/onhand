@@ -5,8 +5,8 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { BlurTargetView, BlurView } from "expo-blur";
 import { Stack, usePathname, useRouter } from "expo-router";
 
-import AddMenu from "@/components/AddMenu";
-import ExpandableMenu from "@/components/ExpandableMenu";
+import AddMenu from "@/components/navigation/AddMenu";
+import ExpandableMenu from "@/components/navigation/ExpandableMenu";
 
 import { AuthProvider } from "@/context/AuthContext";
 
