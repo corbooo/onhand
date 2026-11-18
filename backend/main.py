@@ -36,7 +36,7 @@ class ListItemResponse(BaseModel):
     id: UUID
     name: str
     quantity: str
-    purchased: bool
+    checked: bool
 
 class ListDetailResponse(ListResponse):
     space_name: str
@@ -52,7 +52,7 @@ class ListItemCreateRequest(BaseModel):
 class ListItemUpdate(BaseModel):
     name: str | None = Field(default=None, min_length=1, max_length=100)
     quantity: str | None = Field(default=None, max_length=100)
-    purchased: bool | None = None
+    checked: bool | None = None
 
 @app.get("/health")
 def health():
@@ -148,7 +148,7 @@ def rename_list(list_id: UUID, data: ListUpdate, user_id: UUID = Depends(get_cur
             return updated_list
 
 @app.delete("/lists/{list_id}", status_code=204)
-def delete_shopping_list(list_id: UUID, user_id: UUID = Depends(get_current_user_id),):
+def delete_list(list_id: UUID, user_id: UUID = Depends(get_current_user_id),):
     with get_connection() as conn:
         with conn.cursor() as cursor:
             cursor.execute("""
@@ -183,13 +183,13 @@ def get_list_detail( list_id: UUID, user_id: UUID = Depends(get_current_user_id)
                 WHERE l.id = %s AND s.owner_id = %s;
             """, (list_id, user_id))
 
-            shopping_list = cursor.fetchone()
+            list_record = cursor.fetchone()
 
-            if shopping_list is None:
+            if list_record is None:
                 raise HTTPException(status_code=404, detail="List not found")
 
             cursor.execute("""
-                SELECT id, name, quantity, purchased
+                SELECT id, name, quantity, checked
                 FROM public.list_items
                 WHERE list_id = %s
                 ORDER BY created_at, id;
@@ -197,7 +197,7 @@ def get_list_detail( list_id: UUID, user_id: UUID = Depends(get_current_user_id)
 
             items = cursor.fetchall()
 
-            return {**shopping_list, "items": items}
+            return {**list_record, "items": items}
 
 @app.post("/lists/{list_id}/items", response_model=ListItemResponse)
 def create_list_item(list_id: UUID, data: ListItemCreateRequest, user_id: UUID = Depends(get_current_user_id)):
@@ -214,7 +214,7 @@ def create_list_item(list_id: UUID, data: ListItemCreateRequest, user_id: UUID =
                 FROM public.lists AS l
                 JOIN public.spaces AS s ON l.space_id = s.id
                 WHERE l.id = %s AND s.owner_id = %s
-                RETURNING id, name, quantity, purchased;
+                RETURNING id, name, quantity, checked;
             """, (name, data.quantity.strip(), list_id, user_id))
 
             new_item = cursor.fetchone()
@@ -226,7 +226,7 @@ def create_list_item(list_id: UUID, data: ListItemCreateRequest, user_id: UUID =
 
 @app.patch("/lists/{list_id}/items/{item_id}", response_model=ListItemResponse)
 def update_list_item(list_id: UUID, item_id: UUID, data: ListItemUpdate, user_id: UUID = Depends(get_current_user_id)):
-    if (data.name is None and data.quantity is None and data.purchased is None):
+    if (data.name is None and data.quantity is None and data.checked is None):
         raise HTTPException(status_code=422, detail="No fields to update")
 
     name = data.name.strip() if data.name is not None else None
@@ -241,15 +241,15 @@ def update_list_item(list_id: UUID, item_id: UUID, data: ListItemUpdate, user_id
                 UPDATE public.list_items AS i
                 SET name = COALESCE(%s, i.name),
                     quantity = COALESCE(%s, i.quantity),
-                    purchased = COALESCE(%s, i.purchased)
+                    checked = COALESCE(%s, i.checked)
                 FROM public.lists AS l
                 JOIN public.spaces AS s ON l.space_id = s.id
                 WHERE i.id = %s
                     AND i.list_id = l.id
                     AND l.id = %s
                     AND s.owner_id = %s
-                RETURNING i.id, i.name, i.quantity, i.purchased;
-            """, (name, quantity, data.purchased, item_id, list_id, user_id))
+                RETURNING i.id, i.name, i.quantity, i.checked;
+            """, (name, quantity, data.checked, item_id, list_id, user_id))
 
             updated_item = cursor.fetchone()
 

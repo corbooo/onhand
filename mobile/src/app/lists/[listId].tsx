@@ -21,11 +21,11 @@ import { apiGet, apiPost, apiPatch, apiDelete } from "@/lib/api";
 import { colors } from "@/theme/colors";
 import { sharedStyles } from "@/theme/styles";
 
-type ShoppingItem = {
+type ListItem = {
   id: string;
   name: string;
   quantity: string;
-  purchased: boolean;
+  checked: boolean;
 };
 
 type ListDetail = {
@@ -33,7 +33,7 @@ type ListDetail = {
   space_id: string;
   space_name: string;
   name: string;
-  items: ShoppingItem[];
+  items: ListItem[];
 };
 
 export default function ListScreen() {
@@ -51,20 +51,21 @@ export default function ListScreen() {
   const [adding, setAdding] = useState(false);
   const [addError, setAddError] = useState<string | null>(null);
 
-  const [editing, setEditing] = useState<ShoppingItem | null>(null);
+  const [editing, setEditing] = useState<ListItem | null>(null);
   const [updatingItemId, setUpdatingItemId] = useState<string | null>(null);
   const [editError, setEditError] = useState<string | null>(null);
 
-  const [removingItem, setRemovingItem] = useState<ShoppingItem | null>(null);
+  const [removingItem, setRemovingItem] = useState<ListItem | null>(null);
   const [removeError, setRemoveError] = useState<string | null>(null);
 
   const [message, setMessage] = useState<{ title: string; message: string } | null>(null);
 
+  const [completedExpanded, setCompletedExpanded] = useState(true);
+
   const userId = session?.user.id;
 
-  const [purchasedExpanded, setPurchasedExpanded] = useState(true);
-  const activeItems = list?.items.filter((item) => !item.purchased) ?? [];
-  const purchased = list?.items.filter((item) => item.purchased) ?? [];
+  const activeItems = list?.items.filter((item) => !item.checked) ?? [];
+  const completedItems = list?.items.filter((item) => item.checked) ?? [];
 
   useEffect(() => {
     if (create !== "item" || authLoading || loading) return;
@@ -125,7 +126,7 @@ export default function ListScreen() {
     setAddError(null);
 
     try {
-      const newItem = await apiPost<ShoppingItem>(`/lists/${list.id}/items`, {
+      const newItem = await apiPost<ListItem>(`/lists/${list.id}/items`, {
         name,
         quantity: newItemQuantity.trim(),
       });
@@ -142,14 +143,14 @@ export default function ListScreen() {
     }
   }
 
-  async function togglePurchased(item: ShoppingItem) {
+  async function toggleChecked(item: ListItem) {
     if (!list || updatingItemId) return;
 
     setUpdatingItemId(item.id);
 
     try {
-      const updated = await apiPatch<ShoppingItem>(`/lists/${list.id}/items/${item.id}`, {
-        purchased: !item.purchased,
+      const updated = await apiPatch<ListItem>(`/lists/${list.id}/items/${item.id}`, {
+        checked: !item.checked,
       });
 
       setList((current) =>
@@ -211,7 +212,7 @@ export default function ListScreen() {
     setEditError(null);
 
     try {
-      const updated = await apiPatch<ShoppingItem>(`/lists/${list.id}/items/${editing.id}`, {
+      const updated = await apiPatch<ListItem>(`/lists/${list.id}/items/${editing.id}`, {
         name,
         quantity: editing.quantity.trim(),
       });
@@ -324,7 +325,9 @@ export default function ListScreen() {
 
             <View style={styles.headerInfo}>
               <Text style={styles.spaceLabel}>{list.space_name}</Text>
-              <Text style={styles.listTitle} numberOfLines={2}>{list.name}</Text>
+              <Text style={styles.listTitle} numberOfLines={2}>
+                {list.name}
+              </Text>
 
               <Text style={sharedStyles.subtitle}>
                 {list.items.length} {list.items.length === 1 ? "item" : "items"}
@@ -365,10 +368,10 @@ export default function ListScreen() {
                     key={item.id}
                     name={item.name}
                     quantity={item.quantity}
-                    purchased={item.purchased}
+                    checked={item.checked}
                     divider={index > 0}
                     disabled={updatingItemId !== null}
-                    onToggle={() => togglePurchased(item)}
+                    onToggle={() => toggleChecked(item)}
                     onEdit={() => {
                       setEditError(null);
                       setEditing({ ...item });

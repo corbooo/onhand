@@ -10,18 +10,18 @@ import { sharedStyles } from "@/theme/styles";
 type ListItemRowProps = {
   name: string;
   quantity: string;
-  purchased: boolean;
+  checked: boolean;
   divider?: boolean;
   disabled?: boolean;
   onToggle: () => void;
   onEdit: () => void;
   onRemove: () => void;
-}
+};
 
 export default function ListItemRow({
   name,
   quantity,
-  purchased,
+  checked,
   divider = false,
   disabled = false,
   onToggle,
@@ -30,28 +30,16 @@ export default function ListItemRow({
 }: ListItemRowProps) {
   return (
     <View style={[sharedStyles.row, styles.item, divider && styles.itemDivider]}>
-      <Pressable
-        style={styles.checkButton}
-        onPress={onToggle}
-        disabled={disabled}
-      >
-        <View style={[styles.checkCircle, purchased && styles.purchasedCircle]}>
-          {purchased && (
-            <CheckmarkIcon width={12} height={12} color={colors.background} />
-          )}
+      <Pressable style={styles.checkButton} onPress={onToggle} disabled={disabled}>
+        <View style={[styles.checkCircle, checked && styles.checkedCircle]}>
+          {checked && <CheckmarkIcon width={12} height={12} color={colors.background} />}
         </View>
       </Pressable>
 
       <View style={{ flex: 1 }}>
-        <Text style={[styles.itemTitle, purchased && styles.purchased]}>
-          {name}
-        </Text>
+        <Text style={[styles.itemTitle, checked && styles.checked]}>{name}</Text>
 
-        {!!quantity && (
-          <Text style={[sharedStyles.subtitle, styles.subtitle]}>
-            {quantity}
-          </Text>
-        )}
+        {!!quantity && <Text style={[sharedStyles.subtitle, styles.subtitle]}>{quantity}</Text>}
       </View>
 
       <DropdownMenu
@@ -84,7 +72,7 @@ const styles = StyleSheet.create({
   subtitle: {
     marginTop: 4,
   },
-  purchased: {
+  checked: {
     textDecorationLine: "line-through",
     color: colors.muted,
   },
@@ -107,7 +95,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  purchasedCircle: {
+  checkedCircle: {
     backgroundColor: colors.secondary,
     borderColor: colors.secondary,
   },
