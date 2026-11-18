@@ -1,8 +1,13 @@
 import { useEffect, useState } from "react";
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Stack, useLocalSearchParams } from "expo-router";
+import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 
+import ForwardIcon from "@/assets/icons/forward.svg";
+import ListIcon from "@/assets/icons/list.svg";
+
+import DropdownMenu from "@/components/ui/DropdownMenu";
+import LoadingIndicator from "@/components/ui/LoadingIndicator";
 import MessageDialog from "@/components/dialogs/MessageDialog";
 
 import { useAuth } from "@/context/AuthContext";
@@ -28,6 +33,7 @@ type ListDetail = {
 
 export default function ListScreen() {
   const { listId } = useLocalSearchParams<{ listId: string }>();
+  const router = useRouter();
   const { session, loading: authLoading } = useAuth();
   const userId = session?.user.id;
 
@@ -194,7 +200,22 @@ export default function ListScreen() {
 
   return (
     <SafeAreaView style={sharedStyles.screen}>
-      <Stack.Screen options={{ title: list?.name ?? "Shopping List" }} />
+      <Stack.Screen options={{ headerShown: false }} />
+
+      <Pressable
+        style={styles.backButton}
+        onPress={() => {
+          if (router.canGoBack()) {
+            router.back();
+          } else {
+            router.replace("/(tabs)/spaces");
+          }
+        }}
+      >
+        <View style={{ transform: [{ rotate: "180deg" }] }}>
+          <ForwardIcon width={20} height={20} color={colors.muted} />
+        </View>
+      </Pressable>
 
       <MessageDialog
         visible={message !== null}
@@ -220,7 +241,7 @@ export default function ListScreen() {
       />
 
       {loading ? (
-        <Text style={[sharedStyles.subtitle, styles.subtitle]}>Loading list...</Text>
+        <LoadingIndicator />
       ) : error ? (
         <Text style={[sharedStyles.subtitle, styles.subtitle]}>Error: {error}</Text>
       ) : !userId ? (
@@ -229,11 +250,19 @@ export default function ListScreen() {
         <Text style={[sharedStyles.subtitle, styles.subtitle]}>List not found.</Text>
       ) : (
         <>
-          <Text style={sharedStyles.title}>{list.name}</Text>
+          <View style={styles.header}>
+            <ListIcon width={48} height={48} color={colors.primary} />
 
-          <Text style={[sharedStyles.subtitle, styles.subtitle]}>
-            {list.items.filter((item) => !item.purchased).length} items remaining
-          </Text>
+            <Text style={sharedStyles.title}>{list.name}</Text>
+
+            <Text style={sharedStyles.subtitle}>
+              {list.items.length} {list.items.length === 1 ? "item" : "items"}
+            </Text>
+          </View>
+
+          <View style={sharedStyles.divider} />
+
+          <Text style={sharedStyles.sectionTitle}>Items</Text>
 
           <View style={styles.inputRow}>
             <TextInput
@@ -272,11 +301,11 @@ export default function ListScreen() {
 
               <View style={{ flexDirection: "row", gap: 20 }}>
                 <Pressable onPress={saveEdit} disabled={updatingItemId !== null}>
-                  <Text style={[sharedStyles.actionText, styles.edit]}>Save</Text>
+                  <Text style={sharedStyles.actionText}>Save</Text>
                 </Pressable>
 
                 <Pressable onPress={() => setEditing(null)}>
-                  <Text style={[sharedStyles.dangerText, styles.remove]}>Cancel</Text>
+                  <Text style={sharedStyles.dangerText}>Cancel</Text>
                 </Pressable>
               </View>
             </View>
@@ -287,7 +316,7 @@ export default function ListScreen() {
               <Text style={[sharedStyles.subtitle, styles.subtitle]}>No items yet.</Text>
             ) : (
               list.items.map((item) => (
-                <View key={item.id} style={styles.item}>
+                <View key={item.id} style={[sharedStyles.card, sharedStyles.row, styles.item]}>
                   <Pressable
                     style={{ flex: 1 }}
                     onPress={() => togglePurchased(item)}
@@ -299,26 +328,29 @@ export default function ListScreen() {
 
                     {(item.purchased || !!item.quantity) && (
                       <Text style={[sharedStyles.subtitle, styles.subtitle]}>
-                        {item.purchased ? "Purchased" : item.quantity}
+                        {item.purchased ? "Completed" : item.quantity}
                       </Text>
                     )}
                   </Pressable>
-                  <Pressable
-                    onPress={() => setEditing({ ...item })}
-                    disabled={updatingItemId !== null}
-                  >
-                    <Text style={[sharedStyles.actionText, styles.edit]}>Edit</Text>
-                  </Pressable>
 
-                  <Pressable
+                  <DropdownMenu
+                    trigger={<Text style={styles.moreIcon}>⋮</Text>}
                     disabled={updatingItemId !== null}
-                    onPress={() => {
-                      setRemoveError(null);
-                      setRemovingItem(item);
-                    }}
-                  >
-                    <Text style={[sharedStyles.dangerText, styles.remove]}>Remove</Text>
-                  </Pressable>
+                    actions={[
+                      {
+                        label: "Edit",
+                        onPress: () => setEditing({ ...item }),
+                      },
+                      {
+                        label: "Remove",
+                        destructive: true,
+                        onPress: () => {
+                          setRemoveError(null);
+                          setRemovingItem(item);
+                        },
+                      },
+                    ]}
+                  />
                 </View>
               ))
             )}
@@ -330,6 +362,17 @@ export default function ListScreen() {
 }
 
 const styles = StyleSheet.create({
+  backButton: {
+    width: 40,
+    height: 40,
+    alignItems: "flex-start",
+    justifyContent: "center",
+  },
+  header: {
+    gap: 12,
+    marginTop: 8,
+    marginBottom: 24,
+  },
   subtitle: {
     marginTop: 4,
   },
@@ -343,20 +386,15 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   item: {
-    flexDirection: "row",
-    alignItems: "center",
     padding: 16,
-    borderRadius: 16,
-    backgroundColor: colors.surface,
+    gap: 12,
   },
   purchased: {
     textDecorationLine: "line-through",
     color: colors.muted,
   },
-  edit: {
-    marginLeft: 12,
-  },
-  remove: {
-    marginLeft: 12,
+  moreIcon: {
+    fontSize: 24,
+    color: colors.muted,
   },
 });
