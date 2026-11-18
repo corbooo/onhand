@@ -17,4 +17,5 @@ def get_connection():
         password=os.environ["DB_PASSWORD"],
         sslmode="require",
         row_factory=dict_row,
+        connect_timeout=5,
     )

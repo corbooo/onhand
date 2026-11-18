@@ -39,6 +39,7 @@ class ListItemResponse(BaseModel):
     purchased: bool
 
 class ListDetailResponse(ListResponse):
+    space_name: str
     items: list[ListItemResponse]
 
 class ListCreateRequest(BaseModel):
@@ -176,7 +177,7 @@ def get_list_detail( list_id: UUID, user_id: UUID = Depends(get_current_user_id)
     with get_connection() as conn:
         with conn.cursor() as cursor:
             cursor.execute("""
-                SELECT l.id, l.space_id, l.name
+                SELECT l.id, l.space_id, l.name, s.name AS space_name
                 FROM public.lists AS l
                 JOIN public.spaces AS s ON l.space_id = s.id
                 WHERE l.id = %s AND s.owner_id = %s;

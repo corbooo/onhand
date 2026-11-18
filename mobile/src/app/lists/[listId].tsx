@@ -1,12 +1,14 @@
 import { useEffect, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 
 import ForwardIcon from "@/assets/icons/forward.svg";
 import ListIcon from "@/assets/icons/list.svg";
 
+import CheckmarkIcon from "@/assets/icons/checkmark.svg";
 import DropdownMenu from "@/components/ui/DropdownMenu";
+import EmptyState from "@/components/ui/EmptyState";
 import ItemDialog from "@/components/dialogs/ItemDialog";
 import LoadingIndicator from "@/components/ui/LoadingIndicator";
 import MessageDialog from "@/components/dialogs/MessageDialog";
@@ -28,6 +30,7 @@ type ShoppingItem = {
 type ListDetail = {
   id: string;
   space_id: string;
+  space_name: string;
   name: string;
   items: ShoppingItem[];
 };
@@ -64,10 +67,7 @@ export default function ListScreen() {
     router.setParams({ create: "" });
 
     if (userId && list && !error) {
-      setNewItemName("");
-      setNewItemQuantity("");
-      setAddError(null);
-      setCreateOpen(true);
+      openCreateDialog();
     }
   }, [create, router, authLoading, loading, userId, list, error]);
 
@@ -103,6 +103,13 @@ export default function ListScreen() {
       active = false;
     };
   }, [listId, userId, authLoading]);
+
+  function openCreateDialog() {
+    setNewItemName("");
+    setNewItemQuantity("");
+    setAddError(null);
+    setCreateOpen(true);
+  }
 
   async function addItem() {
     const name = newItemName.trim();
@@ -308,66 +315,102 @@ export default function ListScreen() {
       ) : (
         <>
           <View style={styles.header}>
-            <ListIcon width={48} height={48} color={colors.primary} />
+            <ListIcon width={54} height={54} color={colors.primary} />
 
-            <Text style={sharedStyles.title}>{list.name}</Text>
+            <View style={styles.headerInfo}>
+              <Text style={styles.spaceLabel}>{list.space_name}</Text>
+              <Text style={styles.listTitle} numberOfLines={2}>{list.name}</Text>
 
-            <Text style={sharedStyles.subtitle}>
-              {list.items.length} {list.items.length === 1 ? "item" : "items"}
-            </Text>
+              <Text style={sharedStyles.subtitle}>
+                {list.items.length} {list.items.length === 1 ? "item" : "items"}
+              </Text>
+            </View>
+
+            <View style={{ width: 54 }} />
           </View>
 
           <View style={sharedStyles.divider} />
 
-          <Text style={sharedStyles.sectionTitle}>Items</Text>
-
-          <View style={styles.list}>
-            {list.items.length === 0 ? (
-              <Text style={[sharedStyles.subtitle, styles.subtitle]}>No items yet.</Text>
-            ) : (
-              list.items.map((item) => (
-                <View key={item.id} style={[sharedStyles.card, sharedStyles.row, styles.item]}>
-                  <Pressable
-                    style={{ flex: 1 }}
-                    onPress={() => togglePurchased(item)}
-                    disabled={updatingItemId !== null}
-                  >
-                    <Text style={[sharedStyles.itemTitle, item.purchased && styles.purchased]}>
-                      {item.name}
-                    </Text>
-
-                    {(item.purchased || !!item.quantity) && (
-                      <Text style={[sharedStyles.subtitle, styles.subtitle]}>
-                        {item.purchased ? "Completed" : item.quantity}
-                      </Text>
-                    )}
-                  </Pressable>
-
-                  <DropdownMenu
-                    trigger={<Text style={styles.moreIcon}>⋮</Text>}
-                    disabled={updatingItemId !== null}
-                    actions={[
-                      {
-                        label: "Edit",
-                        onPress: () => {
-                          setEditError(null);
-                          setEditing({ ...item });
-                        },
-                      },
-                      {
-                        label: "Remove",
-                        destructive: true,
-                        onPress: () => {
-                          setRemoveError(null);
-                          setRemovingItem(item);
-                        },
-                      },
-                    ]}
-                  />
-                </View>
-              ))
-            )}
+          <View style={styles.sectionHeader}>
+            <Pressable
+              style={[sharedStyles.primaryButton, styles.addButton]}
+              onPress={() => openCreateDialog()}
+              disabled={adding || updatingItemId !== null}
+            >
+              <Text style={sharedStyles.primaryButtonText}>+ Add item</Text>
+            </Pressable>
           </View>
+
+          {list.items.length === 0 ? (
+            <EmptyState
+              icon={<ListIcon width={52} height={52} color={colors.primary} />}
+              title="Nothing here yet"
+              hint="Add your first item"
+              onPress={openCreateDialog}
+            />
+          ) : (
+            <ScrollView
+              style={styles.list}
+              contentContainerStyle={styles.listContent}
+              showsVerticalScrollIndicator={false}
+            >
+              <View style={styles.itemGroup}>
+                {list.items.map((item, index) => (
+                  <View 
+                    key={item.id}
+                    style={[sharedStyles.row, styles.item, index > 0 && styles.itemDivider]}
+                    >
+
+                    <Pressable
+                      style={styles.checkButton}
+                      onPress={() => togglePurchased(item)}
+                      disabled={updatingItemId !== null}
+                    >
+                      <View style={[styles.checkCircle, item.purchased && styles.checkedCircle]}>
+                        {item.purchased && (
+                          <CheckmarkIcon width={12} height={12} color={colors.background} />
+                        )}
+                      </View>
+                    </Pressable>
+
+                    <View style={{ flex: 1 }}>
+                      <Text style={[styles.itemTitle, item.purchased && styles.purchased]}>
+                        {item.name}
+                      </Text>
+
+                      {!!item.quantity && (
+                        <Text style={[sharedStyles.subtitle, styles.subtitle]}>
+                          {item.quantity}
+                        </Text>
+                      )}
+                    </View>
+
+                    <DropdownMenu
+                      trigger={<Text style={styles.moreIcon}>⋮</Text>}
+                      disabled={updatingItemId !== null}
+                      actions={[
+                        {
+                          label: "Edit",
+                          onPress: () => {
+                            setEditError(null);
+                            setEditing({ ...item });
+                          },
+                        },
+                        {
+                          label: "Remove",
+                          destructive: true,
+                          onPress: () => {
+                            setRemoveError(null);
+                            setRemovingItem(item);
+                          },
+                        },
+                      ]}
+                    />
+                  </View>
+                ))}
+              </View>
+            </ScrollView>
+          )}
         </>
       )}
     </SafeAreaView>
@@ -382,20 +425,71 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   header: {
+    flexDirection: "row",
+    alignItems: "center",
     gap: 12,
     marginTop: 8,
     marginBottom: 24,
   },
+  headerInfo: {
+    flex: 1,
+    alignItems: "center",
+    gap: 8,
+  },
+  spaceLabel: {
+    fontSize: 13,
+    fontWeight: "600",
+    color: colors.secondary,
+    textTransform: "uppercase",
+    letterSpacing: 1,
+    textAlign: "center",
+  },
+  sectionHeader: {
+    flexDirection: "row",
+    justifyContent: "flex-end",
+    alignItems: "center",
+    gap: 12,
+    marginBottom: 16,
+  },
+  listTitle: {
+    fontSize: 40,
+    fontWeight: "700",
+    color: colors.text,
+    textAlign: "center",
+  },
   subtitle: {
     marginTop: 4,
   },
+  addButton: {
+    paddingVertical: 10,
+    paddingHorizontal: 14,
+  },
   list: {
-    marginTop: 28,
+    flex: 1,
+  },
+  listContent: {
     gap: 12,
+    paddingBottom: 90,
+  },
+  itemTitle: {
+    fontSize: 18,
+    fontWeight: "600",
+    color: colors.text,
   },
   item: {
-    padding: 16,
-    gap: 12,
+    minHeight: 64,
+    paddingVertical: 8,
+    gap: 8,
+  },
+  itemGroup: {
+    backgroundColor: colors.surface,
+    borderRadius: 16,
+    paddingHorizontal: 16,
+    paddingVertical: 4,
+  },
+  itemDivider: {
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
   },
   purchased: {
     textDecorationLine: "line-through",
@@ -404,5 +498,24 @@ const styles = StyleSheet.create({
   moreIcon: {
     fontSize: 24,
     color: colors.muted,
+  },
+  checkButton: {
+    width: 40,
+    height: 44,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  checkCircle: {
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    borderWidth: 1.5,
+    borderColor: colors.muted,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  checkedCircle: {
+    backgroundColor: colors.secondary,
+    borderColor: colors.secondary,
   },
 });
