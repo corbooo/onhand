@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { colors } from "@/theme/colors";
 
 type EmptyStateProps = {
-  icon: ReactNode;
+  icon?: ReactNode;
   title: string;
   hint: string;
   onPress?: () => void;

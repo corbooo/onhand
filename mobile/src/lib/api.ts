@@ -45,6 +45,6 @@ export function apiPatch<T>(path: string, body: object): Promise<T> {
   return apiRequest<T>(path, "PATCH", body);
 }
 
-export function apiDelete<T>(path: string): Promise<void> {
-  return apiRequest<void>(path, "DELETE");
+export function apiDelete<T>(path: string): Promise<T> {
+  return apiRequest<T>(path, "DELETE");
 }

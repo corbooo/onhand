@@ -58,14 +58,23 @@ export default function ListScreen() {
   const [removingItem, setRemovingItem] = useState<ListItem | null>(null);
   const [removeError, setRemoveError] = useState<string | null>(null);
 
+  const [removeCheckedOpen, setRemoveCheckedOpen] = useState(false);
+  const [removingChecked, setRemovingChecked] = useState(false);
+  const [removeCheckedError, setRemoveCheckedError] = useState<string | null>(null);
+
   const [message, setMessage] = useState<{ title: string; message: string } | null>(null);
 
-  const [completedExpanded, setCompletedExpanded] = useState(true);
+  const [checkedExpanded, setCheckedExpanded] = useState(true);
 
   const userId = session?.user.id;
 
   const activeItems = list?.items.filter((item) => !item.checked) ?? [];
-  const completedItems = list?.items.filter((item) => item.checked) ?? [];
+  const checkedItems = list?.items.filter((item) => item.checked) ?? [];
+
+  const totalItems = list?.items.length ?? 0;
+  const checkedCount = checkedItems.length;
+
+  const checkedProgress = totalItems > 0 ? checkedCount / totalItems : 0;
 
   useEffect(() => {
     if (create !== "item" || authLoading || loading) return;
@@ -198,6 +207,36 @@ export default function ListScreen() {
     }
   }
 
+  async function removeCheckedItems() {
+    if (!list || removingChecked || updatingItemId !== null || adding) return;
+
+    setRemovingChecked(true);
+    setRemoveCheckedError(null);
+
+    try {
+      const deleteIds = await apiDelete<string[]>(`/lists/${list.id}/items/checked`);
+
+      const deleted = new Set(deleteIds);
+
+      setList((current) =>
+        current?.id === list.id
+          ? {
+              ...current,
+              items: current.items.filter((items) => !deleted.has(items.id)),
+            }
+          : current,
+      );
+
+      setRemoveCheckedOpen(false);
+    } catch (error) {
+      setRemoveCheckedError(
+        error instanceof Error ? error.message : "Could no remove checked items",
+      );
+    } finally {
+      setRemovingChecked(false);
+    }
+  }
+
   async function saveEdit() {
     if (!list || !editing || updatingItemId) return;
 
@@ -236,6 +275,28 @@ export default function ListScreen() {
 
   function showMessage(title: string, message: string) {
     setMessage({ title, message });
+  }
+
+  function renderItem(item: ListItem, index: number) {
+    return (
+      <ListItemRow
+        key={item.id}
+        name={item.name}
+        quantity={item.quantity}
+        checked={item.checked}
+        divider={index > 0}
+        disabled={updatingItemId !== null || removingChecked}
+        onToggle={() => toggleChecked(item)}
+        onEdit={() => {
+          setEditError(null);
+          setEditing({ ...item });
+        }}
+        onRemove={() => {
+          setRemoveError(null);
+          setRemovingItem(item);
+        }}
+      />
+    );
   }
 
   return (
@@ -280,6 +341,18 @@ export default function ListScreen() {
         onClose={() => setRemovingItem(null)}
       />
 
+      <MessageDialog
+        visible={removeCheckedOpen}
+        title="Remove checked items?"
+        message="All checked items will be removed from this list."
+        confirmLabel="Remove"
+        destructive
+        busy={removingChecked}
+        error={removeCheckedError}
+        onConfirm={removeCheckedItems}
+        onClose={() => setRemoveCheckedOpen(false)}
+      />
+
       <ItemDialog
         visible={createOpen}
         title="Add item"
@@ -321,7 +394,7 @@ export default function ListScreen() {
       ) : (
         <>
           <View style={styles.header}>
-            <ListIcon width={54} height={54} color={colors.primary} />
+            <ListIcon width={40} height={40} color={colors.primary} />
 
             <View style={styles.headerInfo}>
               <Text style={styles.spaceLabel}>{list.space_name}</Text>
@@ -330,12 +403,18 @@ export default function ListScreen() {
               </Text>
 
               <Text style={sharedStyles.subtitle}>
-                {list.items.length} {list.items.length === 1 ? "item" : "items"}
+                {totalItems === 0 ? "0 items" : `${checkedCount} of ${totalItems} checked off`}
               </Text>
             </View>
 
-            <View style={{ width: 54 }} />
+            <View style={{ width: 40 }} />
           </View>
+
+          {totalItems > 0 && (
+            <View style={styles.progressTrack}>
+              <View style={[styles.progressFill, { width: `${checkedProgress * 100}%` }]} />
+            </View>
+          )}
 
           <View style={sharedStyles.divider} />
 
@@ -343,7 +422,7 @@ export default function ListScreen() {
             <Pressable
               style={[sharedStyles.primaryButton, styles.addButton]}
               onPress={() => openCreateDialog()}
-              disabled={adding || updatingItemId !== null}
+              disabled={adding || updatingItemId !== null || removingChecked}
             >
               <Text style={sharedStyles.primaryButtonText}>+ Add item</Text>
             </Pressable>
@@ -351,7 +430,6 @@ export default function ListScreen() {
 
           {list.items.length === 0 ? (
             <EmptyState
-              icon={<ListIcon width={52} height={52} color={colors.primary} />}
               title="Nothing here yet"
               hint="Add your first item"
               onPress={openCreateDialog}
@@ -362,27 +440,54 @@ export default function ListScreen() {
               contentContainerStyle={styles.listContent}
               showsVerticalScrollIndicator={false}
             >
-              <View style={styles.itemGroup}>
-                {list.items.map((item, index) => (
-                  <ListItemRow
-                    key={item.id}
-                    name={item.name}
-                    quantity={item.quantity}
-                    checked={item.checked}
-                    divider={index > 0}
-                    disabled={updatingItemId !== null}
-                    onToggle={() => toggleChecked(item)}
-                    onEdit={() => {
-                      setEditError(null);
-                      setEditing({ ...item });
-                    }}
-                    onRemove={() => {
-                      setRemoveError(null);
-                      setRemovingItem(item);
-                    }}
-                  />
-                ))}
-              </View>
+              {activeItems.length > 0 ? (
+                <View style={styles.itemGroup}>{activeItems.map(renderItem)}</View>
+              ) : (
+                <View style={styles.allChecked}>
+                  <CheckmarkIcon width={24} height={24} color={colors.secondary} />
+                  <Text style={sharedStyles.subtitle}>No remaining items.</Text>
+                </View>
+              )}
+
+              {checkedItems.length > 0 && (
+                <>
+                  <View style={styles.checkedHeader}>
+                    <Pressable
+                      style={styles.checkedToggle}
+                      onPress={() => setCheckedExpanded((current) => !current)}
+                    >
+                      <View
+                        style={{
+                          transform: [{ rotate: checkedExpanded ? "90deg" : "0deg" }],
+                        }}
+                      >
+                        <ForwardIcon width={16} height={16} color={colors.muted} />
+                      </View>
+
+                      <Text style={styles.checkedTitle}>Checked ({checkedItems.length})</Text>
+                    </Pressable>
+
+                    <DropdownMenu
+                      trigger={<Text style={styles.moreIcon}>⋮</Text>}
+                      disabled={removingChecked || updatingItemId !== null || adding}
+                      actions={[
+                        {
+                          label: "Remove checked items",
+                          destructive: true,
+                          onPress: () => {
+                            setRemoveCheckedError(null);
+                            setRemoveCheckedOpen(true);
+                          },
+                        },
+                      ]}
+                    />
+                  </View>
+
+                  {checkedExpanded && (
+                    <View style={styles.itemGroup}>{checkedItems.map(renderItem)}</View>
+                  )}
+                </>
+              )}
             </ScrollView>
           )}
         </>
@@ -425,6 +530,18 @@ const styles = StyleSheet.create({
     gap: 12,
     marginBottom: 16,
   },
+  progressTrack: {
+    height: 5,
+    backgroundColor: colors.border,
+    borderRadius: 3,
+    overflow: "hidden",
+    marginBottom: 16,
+  },
+  progressFill: {
+    height: "100%",
+    backgroundColor: colors.secondary,
+    borderRadius: 3,
+  },
   listTitle: {
     fontSize: 40,
     fontWeight: "700",
@@ -450,5 +567,31 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     paddingHorizontal: 16,
     paddingVertical: 4,
+  },
+  checkedHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginTop: 12,
+  },
+  checkedToggle: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    minHeight: 44,
+  },
+  moreIcon: {
+    fontSize: 24,
+    color: colors.muted,
+  },
+  checkedTitle: {
+    fontSize: 16,
+    fontWeight: "600",
+    color: colors.muted,
+  },
+  allChecked: {
+    alignItems: "center",
+    paddingVertical: 24,
+    gap: 8,
   },
 });

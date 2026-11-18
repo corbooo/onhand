@@ -258,6 +258,33 @@ def update_list_item(list_id: UUID, item_id: UUID, data: ListItemUpdate, user_id
 
             return updated_item
 
+@app.delete("/lists/{list_id}/items/checked", response_model=list[UUID])
+def delete_checked_items(list_id: UUID, user_id: UUID = Depends(get_current_user_id)):
+    with get_connection() as conn:
+        with conn.cursor() as cursor:
+            cursor.execute("""
+                SELECT l.id
+                FROM public.lists AS l
+                JOIN public.spaces AS s ON l.space_id = s.id
+                WHERE l.id = %s AND s.owner_id = %s
+            """, (list_id, user_id))
+
+            if cursor.fetchone() is None:
+                raise HTTPException(status_code=404, detail="List not found")
+
+            cursor.execute("""
+                DELETE FROM public.list_items AS i
+                USING public.lists as l, public.spaces as s
+                WHERE i.list_id = l.id
+                    AND l.space_id = s.id
+                    AND l.id = %s
+                    AND s.owner_id = %s
+                    AND i.checked = true
+                RETURNING i.id
+            """, (list_id, user_id))
+
+            return [row["id"] for row in cursor.fetchall()]
+
 @app.delete("/lists/{list_id}/items/{item_id}", status_code=204)
 def delete_list_item(list_id: UUID, item_id: UUID, user_id: UUID = Depends(get_current_user_id)):
     with get_connection() as conn:
