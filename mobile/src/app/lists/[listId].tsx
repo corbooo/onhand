@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 
@@ -7,6 +7,7 @@ import ForwardIcon from "@/assets/icons/forward.svg";
 import ListIcon from "@/assets/icons/list.svg";
 
 import DropdownMenu from "@/components/ui/DropdownMenu";
+import ItemDialog from "@/components/dialogs/ItemDialog";
 import LoadingIndicator from "@/components/ui/LoadingIndicator";
 import MessageDialog from "@/components/dialogs/MessageDialog";
 
@@ -32,7 +33,7 @@ type ListDetail = {
 };
 
 export default function ListScreen() {
-  const { listId } = useLocalSearchParams<{ listId: string }>();
+  const { listId, create } = useLocalSearchParams<{ listId: string; create?: string }>();
   const router = useRouter();
   const { session, loading: authLoading } = useAuth();
 
@@ -40,11 +41,15 @@ export default function ListScreen() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
+  const [createOpen, setCreateOpen] = useState(false);
   const [newItemName, setNewItemName] = useState("");
+  const [newItemQuantity, setNewItemQuantity] = useState("");
   const [adding, setAdding] = useState(false);
+  const [addError, setAddError] = useState<string | null>(null);
 
   const [editing, setEditing] = useState<ShoppingItem | null>(null);
   const [updatingItemId, setUpdatingItemId] = useState<string | null>(null);
+  const [editError, setEditError] = useState<string | null>(null);
 
   const [removingItem, setRemovingItem] = useState<ShoppingItem | null>(null);
   const [removeError, setRemoveError] = useState<string | null>(null);
@@ -52,6 +57,19 @@ export default function ListScreen() {
   const [message, setMessage] = useState<{ title: string; message: string } | null>(null);
 
   const userId = session?.user.id;
+
+  useEffect(() => {
+    if (create !== "item" || authLoading || loading) return;
+
+    router.setParams({ create: "" });
+
+    if (userId && list && !error) {
+      setNewItemName("");
+      setNewItemQuantity("");
+      setAddError(null);
+      setCreateOpen(true);
+    }
+  }, [create, router, authLoading, loading, userId, list, error]);
 
   useEffect(() => {
     let active = true;
@@ -92,17 +110,21 @@ export default function ListScreen() {
     if (!name || !list || adding) return;
 
     setAdding(true);
+    setAddError(null);
 
     try {
-      const newItem = await apiPost<ShoppingItem>(`/lists/${list.id}/items`, { name });
+      const newItem = await apiPost<ShoppingItem>(`/lists/${list.id}/items`, {
+        name,
+        quantity: newItemQuantity.trim(),
+      });
 
       setList((current) =>
         current ? { ...current, items: [...current.items, newItem] } : current,
       );
 
-      setNewItemName("");
-    } catch (err) {
-      showMessage("Could not add item", err instanceof Error ? err.message : "Unknown error");
+      setCreateOpen(false);
+    } catch (error) {
+      setAddError(error instanceof Error ? error.message : "Could not add item");
     } finally {
       setAdding(false);
     }
@@ -142,6 +164,7 @@ export default function ListScreen() {
     if (!list || updatingItemId) return;
 
     setUpdatingItemId(itemId);
+    setRemoveError(null);
 
     try {
       await apiDelete(`/lists/${list.id}/items/${itemId}`);
@@ -160,7 +183,6 @@ export default function ListScreen() {
     } finally {
       setUpdatingItemId(null);
     }
-    setRemoveError(null);
   }
 
   async function saveEdit() {
@@ -169,11 +191,12 @@ export default function ListScreen() {
     const name = editing.name.trim();
 
     if (!name) {
-      showMessage("Invalid name", "Item name cannot be blank.");
+      setEditError("Item name cannot be blank");
       return;
     }
 
     setUpdatingItemId(editing.id);
+    setEditError(null);
 
     try {
       const updated = await apiPatch<ShoppingItem>(`/lists/${list.id}/items/${editing.id}`, {
@@ -192,7 +215,7 @@ export default function ListScreen() {
 
       setEditing(null);
     } catch (error) {
-      showMessage("Could not save item", error instanceof Error ? error.message : "Unknown error");
+      setEditError(error instanceof Error ? error.message : "Could not save item");
     } finally {
       setUpdatingItemId(null);
     }
@@ -244,6 +267,36 @@ export default function ListScreen() {
         onClose={() => setRemovingItem(null)}
       />
 
+      <ItemDialog
+        visible={createOpen}
+        title="Add item"
+        name={newItemName}
+        quantity={newItemQuantity}
+        confirmLabel="Add"
+        busy={adding}
+        error={addError}
+        onChangeName={setNewItemName}
+        onChangeQuantity={setNewItemQuantity}
+        onConfirm={addItem}
+        onClose={() => setCreateOpen(false)}
+      />
+
+      <ItemDialog
+        visible={editing !== null}
+        title="Edit item"
+        name={editing?.name ?? ""}
+        quantity={editing?.quantity ?? ""}
+        confirmLabel="Save"
+        busy={updatingItemId !== null}
+        error={editError}
+        onChangeName={(name) => setEditing((current) => (current ? { ...current, name } : null))}
+        onChangeQuantity={(quantity) =>
+          setEditing((current) => (current ? { ...current, quantity } : null))
+        }
+        onConfirm={saveEdit}
+        onClose={() => setEditing(null)}
+      />
+
       {loading ? (
         <LoadingIndicator />
       ) : error ? (
@@ -267,53 +320,6 @@ export default function ListScreen() {
           <View style={sharedStyles.divider} />
 
           <Text style={sharedStyles.sectionTitle}>Items</Text>
-
-          <View style={styles.inputRow}>
-            <TextInput
-              style={sharedStyles.input}
-              placeholder="Add an item..."
-              placeholderTextColor={colors.muted}
-              value={newItemName}
-              onChangeText={setNewItemName}
-              onSubmitEditing={addItem}
-            />
-
-            <Pressable style={sharedStyles.primaryButton} onPress={addItem} disabled={adding}>
-              <Text style={sharedStyles.primaryButtonText}>{adding ? "Adding..." : "Add"}</Text>
-            </Pressable>
-          </View>
-
-          {editing && (
-            <View style={{ marginTop: 16, gap: 12 }}>
-              <View style={styles.inputRow}>
-                <TextInput
-                  style={sharedStyles.input}
-                  value={editing.name}
-                  onChangeText={(name) => setEditing({ ...editing, name })}
-                  placeholder="Item name"
-                  placeholderTextColor={colors.muted}
-                />
-
-                <TextInput
-                  style={sharedStyles.input}
-                  value={editing.quantity}
-                  onChangeText={(quantity) => setEditing({ ...editing, quantity })}
-                  placeholder="Quantity (optional)"
-                  placeholderTextColor={colors.muted}
-                />
-              </View>
-
-              <View style={{ flexDirection: "row", gap: 20 }}>
-                <Pressable onPress={saveEdit} disabled={updatingItemId !== null}>
-                  <Text style={sharedStyles.actionText}>Save</Text>
-                </Pressable>
-
-                <Pressable onPress={() => setEditing(null)}>
-                  <Text style={sharedStyles.dangerText}>Cancel</Text>
-                </Pressable>
-              </View>
-            </View>
-          )}
 
           <View style={styles.list}>
             {list.items.length === 0 ? (
@@ -343,7 +349,10 @@ export default function ListScreen() {
                     actions={[
                       {
                         label: "Edit",
-                        onPress: () => setEditing({ ...item }),
+                        onPress: () => {
+                          setEditError(null);
+                          setEditing({ ...item });
+                        },
                       },
                       {
                         label: "Remove",
@@ -379,11 +388,6 @@ const styles = StyleSheet.create({
   },
   subtitle: {
     marginTop: 4,
-  },
-  inputRow: {
-    flexDirection: "row",
-    gap: 8,
-    marginTop: 24,
   },
   list: {
     marginTop: 28,

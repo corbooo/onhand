@@ -54,7 +54,7 @@ export default function SpaceDetailScreen() {
   const [sortOrder, setSortOrder] = useState<SortOrder>("default");
 
   const space = spaces.find((item) => item.id === spaceId);
-  const SpaceIcon = space?.is_personal ? PersonalIcon : SharedIcon; 
+  const SpaceIcon = space?.is_personal ? PersonalIcon : SharedIcon;
 
   const sortedLists = [...databaseLists].sort((a, b) => {
     if (sortOrder === "asc") {

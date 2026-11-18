@@ -76,6 +76,10 @@ export default function RootLayout() {
       closeAddMenu(() => {
         router.setParams({ create: "list" });
       });
+    } else if (option === "Add Item" && pathname.startsWith("/lists/")) {
+      closeAddMenu(() => {
+        router.setParams({ create: "item" });
+      });
     }
   }
 
@@ -127,7 +131,13 @@ export default function RootLayout() {
             >
               <AddMenu
                 options={options}
-                enabledOptions={pathname.startsWith("/spaces/") ? ["New List"] : []}
+                enabledOptions={
+                  pathname.startsWith("/spaces/")
+                    ? ["New List"]
+                    : pathname.startsWith("/lists/")
+                      ? ["Add Item"]
+                      : []
+                }
                 onSelect={handleAddOption}
               />
             </Animated.View>
