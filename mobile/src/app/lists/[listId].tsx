@@ -10,6 +10,7 @@ import CheckmarkIcon from "@/assets/icons/checkmark.svg";
 import DropdownMenu from "@/components/ui/DropdownMenu";
 import EmptyState from "@/components/ui/EmptyState";
 import ItemDialog from "@/components/dialogs/ItemDialog";
+import ListItemRow from "@/components/lists/ListItemRow";
 import LoadingIndicator from "@/components/ui/LoadingIndicator";
 import MessageDialog from "@/components/dialogs/MessageDialog";
 
@@ -60,6 +61,10 @@ export default function ListScreen() {
   const [message, setMessage] = useState<{ title: string; message: string } | null>(null);
 
   const userId = session?.user.id;
+
+  const [purchasedExpanded, setPurchasedExpanded] = useState(true);
+  const activeItems = list?.items.filter((item) => !item.purchased) ?? [];
+  const purchased = list?.items.filter((item) => item.purchased) ?? [];
 
   useEffect(() => {
     if (create !== "item" || authLoading || loading) return;
@@ -356,57 +361,23 @@ export default function ListScreen() {
             >
               <View style={styles.itemGroup}>
                 {list.items.map((item, index) => (
-                  <View 
+                  <ListItemRow
                     key={item.id}
-                    style={[sharedStyles.row, styles.item, index > 0 && styles.itemDivider]}
-                    >
-
-                    <Pressable
-                      style={styles.checkButton}
-                      onPress={() => togglePurchased(item)}
-                      disabled={updatingItemId !== null}
-                    >
-                      <View style={[styles.checkCircle, item.purchased && styles.checkedCircle]}>
-                        {item.purchased && (
-                          <CheckmarkIcon width={12} height={12} color={colors.background} />
-                        )}
-                      </View>
-                    </Pressable>
-
-                    <View style={{ flex: 1 }}>
-                      <Text style={[styles.itemTitle, item.purchased && styles.purchased]}>
-                        {item.name}
-                      </Text>
-
-                      {!!item.quantity && (
-                        <Text style={[sharedStyles.subtitle, styles.subtitle]}>
-                          {item.quantity}
-                        </Text>
-                      )}
-                    </View>
-
-                    <DropdownMenu
-                      trigger={<Text style={styles.moreIcon}>⋮</Text>}
-                      disabled={updatingItemId !== null}
-                      actions={[
-                        {
-                          label: "Edit",
-                          onPress: () => {
-                            setEditError(null);
-                            setEditing({ ...item });
-                          },
-                        },
-                        {
-                          label: "Remove",
-                          destructive: true,
-                          onPress: () => {
-                            setRemoveError(null);
-                            setRemovingItem(item);
-                          },
-                        },
-                      ]}
-                    />
-                  </View>
+                    name={item.name}
+                    quantity={item.quantity}
+                    purchased={item.purchased}
+                    divider={index > 0}
+                    disabled={updatingItemId !== null}
+                    onToggle={() => togglePurchased(item)}
+                    onEdit={() => {
+                      setEditError(null);
+                      setEditing({ ...item });
+                    }}
+                    onRemove={() => {
+                      setRemoveError(null);
+                      setRemovingItem(item);
+                    }}
+                  />
                 ))}
               </View>
             </ScrollView>
@@ -471,51 +442,10 @@ const styles = StyleSheet.create({
     gap: 12,
     paddingBottom: 90,
   },
-  itemTitle: {
-    fontSize: 18,
-    fontWeight: "600",
-    color: colors.text,
-  },
-  item: {
-    minHeight: 64,
-    paddingVertical: 8,
-    gap: 8,
-  },
   itemGroup: {
     backgroundColor: colors.surface,
     borderRadius: 16,
     paddingHorizontal: 16,
     paddingVertical: 4,
-  },
-  itemDivider: {
-    borderTopWidth: 1,
-    borderTopColor: colors.border,
-  },
-  purchased: {
-    textDecorationLine: "line-through",
-    color: colors.muted,
-  },
-  moreIcon: {
-    fontSize: 24,
-    color: colors.muted,
-  },
-  checkButton: {
-    width: 40,
-    height: 44,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  checkCircle: {
-    width: 20,
-    height: 20,
-    borderRadius: 10,
-    borderWidth: 1.5,
-    borderColor: colors.muted,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  checkedCircle: {
-    backgroundColor: colors.secondary,
-    borderColor: colors.secondary,
   },
 });
