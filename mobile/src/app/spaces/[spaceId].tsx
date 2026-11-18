@@ -32,26 +32,29 @@ type SortOrder = "default" | "asc" | "desc";
 
 export default function SpaceDetailScreen() {
   const { spaceId, create } = useLocalSearchParams<{ spaceId: string; create?: string }>();
-  const [createOpen, setCreateOpen] = useState(false);
-  const [newListName, setNewListName] = useState("");
-
-  const { spaces, userId, authLoading } = useSpaces();
   const router = useRouter();
-
-  const space = spaces.find((item) => item.id === spaceId);
-  const SpaceIcon = space?.is_personal ? PersonalIcon : SharedIcon;
+  const { spaces, userId, authLoading } = useSpaces();
 
   const [databaseLists, setDatabaseLists] = useState<SpaceList[]>([]);
-  const [creating, setCreating] = useState(false);
   const [loading, setLoading] = useState(true);
-  const [editingList, setEditingList] = useState<SpaceList | null>(null);
-  const [deletingList, setDeletingList] = useState<SpaceList | null>(null);
-  const [deleteError, setDeleteError] = useState<string | null>(null);
-  const [nameError, setNameError] = useState<string | null>(null);
-  const [draftListName, setDraftListName] = useState("");
-  const [busyListId, setBusyListId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  const [createOpen, setCreateOpen] = useState(false);
+  const [newListName, setNewListName] = useState("");
+  const [creating, setCreating] = useState(false);
+
+  const [editingList, setEditingList] = useState<SpaceList | null>(null);
+  const [draftListName, setDraftListName] = useState("");
+  const [deletingList, setDeletingList] = useState<SpaceList | null>(null);
+  const [busyListId, setBusyListId] = useState<string | null>(null);
+
+  const [nameError, setNameError] = useState<string | null>(null);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+
   const [sortOrder, setSortOrder] = useState<SortOrder>("default");
+
+  const space = spaces.find((item) => item.id === spaceId);
+  const SpaceIcon = space?.is_personal ? PersonalIcon : SharedIcon; 
 
   const sortedLists = [...databaseLists].sort((a, b) => {
     if (sortOrder === "asc") {

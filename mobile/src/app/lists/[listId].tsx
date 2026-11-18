@@ -35,19 +35,23 @@ export default function ListScreen() {
   const { listId } = useLocalSearchParams<{ listId: string }>();
   const router = useRouter();
   const { session, loading: authLoading } = useAuth();
-  const userId = session?.user.id;
 
   const [list, setList] = useState<ListDetail | null>(null);
-  const [newItemName, setNewItemName] = useState("");
   const [loading, setLoading] = useState(true);
-  const [adding, setAdding] = useState(false);
-  const [updatingItemId, setUpdatingItemId] = useState<string | null>(null);
-  const [editing, setEditing] = useState<ShoppingItem | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  const [newItemName, setNewItemName] = useState("");
+  const [adding, setAdding] = useState(false);
+
+  const [editing, setEditing] = useState<ShoppingItem | null>(null);
+  const [updatingItemId, setUpdatingItemId] = useState<string | null>(null);
+
   const [removingItem, setRemovingItem] = useState<ShoppingItem | null>(null);
   const [removeError, setRemoveError] = useState<string | null>(null);
 
   const [message, setMessage] = useState<{ title: string; message: string } | null>(null);
+
+  const userId = session?.user.id;
 
   useEffect(() => {
     let active = true;

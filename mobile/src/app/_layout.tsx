@@ -13,13 +13,15 @@ import { AuthProvider } from "@/context/AuthContext";
 import { colors } from "@/theme/colors";
 
 export default function RootLayout() {
-  const [addOpen, setAddOpen] = useState(false);
-  const blurTarget = useRef<ComponentRef<typeof View>>(null);
   const pathname = usePathname();
   const router = useRouter();
   const insets = useSafeAreaInsets();
+
+  const blurTarget = useRef<ComponentRef<typeof View>>(null);
   const fade = useRef(new Animated.Value(0)).current;
   const rise = useRef(new Animated.Value(24)).current;
+
+  const [addOpen, setAddOpen] = useState(false);
 
   const options = pathname.startsWith("/lists/")
     ? ["Add Item"]

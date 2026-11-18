@@ -13,11 +13,12 @@ type Space = {
 
 export function useSpaces() {
   const { session, loading: authLoading } = useAuth();
-  const userId = session?.user.id;
 
   const [spaces, setSpaces] = useState<Space[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+
+  const userId = session?.user.id;
 
   useFocusEffect(
     useCallback(() => {

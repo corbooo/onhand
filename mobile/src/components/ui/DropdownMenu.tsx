@@ -37,11 +37,12 @@ const SCREEN_MARGIN = 12;
 const MENU_GAP = 6;
 
 export default function DropdownMenu({ trigger, actions, disabled = false }: DropdownMenuProps) {
+  const { width, height } = useWindowDimensions();
+
   const triggerRef = useRef<React.ComponentRef<typeof View>>(null);
   const pendingAction = useRef<(() => void) | null>(null);
-  const [anchor, setAnchor] = useState<Anchor | null>(null);
 
-  const { width, height } = useWindowDimensions();
+  const [anchor, setAnchor] = useState<Anchor | null>(null);
 
   const menuWidth = Math.min(MENU_WIDTH, width - SCREEN_MARGIN * 2);
   const menuHeight = actions.length * ACTION_HEIGHT + 14;

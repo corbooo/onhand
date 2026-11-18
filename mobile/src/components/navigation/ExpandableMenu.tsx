@@ -26,12 +26,13 @@ const destinations = [
 ] as const;
 
 export default function ExpandableMenu({ onAdd }: ExpandableMenuProps) {
-  const [expanded, setExpanded] = useState(false);
-  const progress = useRef(new Animated.Value(0)).current;
-
   const pathname = usePathname();
   const router = useRouter();
   const insets = useSafeAreaInsets();
+
+  const progress = useRef(new Animated.Value(0)).current;
+
+  const [expanded, setExpanded] = useState(false);
 
   const current = destinations.find((destination) => destination.path === pathname);
   const canAdd =

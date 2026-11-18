@@ -16,9 +16,10 @@ import { colors } from "@/theme/colors";
 import { sharedStyles } from "@/theme/styles";
 
 export default function HomeScreen() {
-  const { spaces, loading, error, userId } = useSpaces();
-  const previewSpaces = spaces.slice(0, 4);
   const router = useRouter();
+  const { spaces, loading, error, userId } = useSpaces();
+
+  const previewSpaces = spaces.slice(0, 4);
 
   return (
     <SafeAreaView style={sharedStyles.screen}>
