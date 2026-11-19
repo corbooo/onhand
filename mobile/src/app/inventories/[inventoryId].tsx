@@ -10,10 +10,11 @@ import InventoryItemRow from "@/components/inventories/InventoryItemRow";
 import InventoryItemDialog from "@/components/dialogs/InventoryItemDialog";
 import type { InventoryItemDraft } from "@/components/dialogs/InventoryItemDialog";
 import LoadingIndicator from "@/components/ui/LoadingIndicator";
+import MessageDialog from "@/components/dialogs/MessageDialog";
 
 import { useAuth } from "@/context/AuthContext";
 
-import { apiGet, apiPatch, apiPost } from "@/lib/api";
+import { apiGet, apiPatch, apiPost, apiDelete } from "@/lib/api";
 
 import { colors } from "@/theme/colors";
 import { sharedStyles } from "@/theme/styles";
@@ -63,6 +64,10 @@ export default function InventoryScreen() {
   const [draft, setDraft] = useState<InventoryItemDraft>(emptyDraft);
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+
+  const [removingItem, setRemovingItem] = useState<InventoryItem | null>(null);
+  const [removing, setRemoving] = useState(false);
+  const [removeError, setRemoveError] = useState<string | null>(null);
 
   const userId = session?.user.id;
 
@@ -119,7 +124,7 @@ export default function InventoryScreen() {
   }
 
   async function saveItem() {
-    if (!inventory || !editor || saving) return;
+    if (!inventory || !editor || saving || removing) return;
 
     const name = draft.name.trim();
     const unit = draft.unit.trim() || null;
@@ -187,6 +192,37 @@ export default function InventoryScreen() {
     }
   }
 
+  function openRemoveDialog(item: InventoryItem) {
+    setRemoveError(null);
+    setRemovingItem(item);
+  }
+
+  async function removeItem() {
+    if (!inventory || !removingItem || removing || saving) return;
+
+    setRemoving(true);
+    setRemoveError(null);
+
+    try {
+      await apiDelete(`/inventories/${inventory.id}/items/${removingItem.id}`);
+
+      setInventory((current) =>
+        current?.id === inventory.id
+          ? {
+              ...current,
+              items: current.items.filter((item) => item.id !== removingItem.id),
+            }
+          : current,
+      );
+
+      setRemovingItem(null);
+    } catch (error) {
+      setRemoveError(error instanceof Error ? error.message : "Could not remove item");
+    } finally {
+      setRemoving(false);
+    }
+  }
+
   return (
     <SafeAreaView style={sharedStyles.screen}>
       <Stack.Screen options={{ title: inventory?.name ?? "Inventory" }} />
@@ -201,6 +237,18 @@ export default function InventoryScreen() {
         onChange={setDraft}
         onConfirm={saveItem}
         onClose={() => setEditor(null)}
+      />
+
+      <MessageDialog
+        visible={removingItem !== null}
+        title="Remove item?"
+        message={`Remove "${removingItem?.name ?? ""}" from this inventory?`}
+        confirmLabel="Remove"
+        destructive
+        busy={removing}
+        error={removeError}
+        onConfirm={removeItem}
+        onClose={() => setRemovingItem(null)}
       />
 
       {loading ? (
@@ -229,7 +277,7 @@ export default function InventoryScreen() {
             <Pressable
               style={[sharedStyles.primaryButton, styles.addButton]}
               onPress={openCreateDialog}
-              disabled={saving}
+              disabled={saving || removing}
             >
               <Text style={sharedStyles.primaryButtonText}>+ Add item</Text>
             </Pressable>
@@ -256,8 +304,9 @@ export default function InventoryScreen() {
                     unit={item.unit}
                     lowStock={isLowStock(item)}
                     divider={index > 0}
-                    disabled={saving}
+                    disabled={saving || removing}
                     onEdit={() => openEditDialog(item)}
+                    onRemove={() => openRemoveDialog(item)}
                   />
                 ))}
               </View>

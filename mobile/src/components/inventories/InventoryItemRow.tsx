@@ -13,6 +13,7 @@ type InventoryItemRowProps = {
   divider?: boolean;
   disabled?: boolean;
   onEdit: () => void;
+  onRemove: () => void;
 };
 
 export default function InventoryItemRow({
@@ -23,6 +24,7 @@ export default function InventoryItemRow({
   divider = false,
   disabled = false,
   onEdit,
+  onRemove,
 }: InventoryItemRowProps) {
   return (
     <View style={[sharedStyles.row, styles.item, divider && styles.itemDivider]}>
@@ -39,7 +41,13 @@ export default function InventoryItemRow({
 
       {lowStock && <Text style={styles.lowStock}>Low stock</Text>}
 
-      <DropdownMenu disabled={disabled} actions={[{ label: "Edit", onPress: onEdit }]} />
+      <DropdownMenu
+        disabled={disabled}
+        actions={[
+          { label: "Edit", onPress: onEdit },
+          { label: "Remove", onPress: onRemove, destructive: true },
+        ]}
+      />
     </View>
   );
 }
