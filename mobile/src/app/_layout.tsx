@@ -80,6 +80,10 @@ export default function RootLayout() {
       closeAddMenu(() => {
         router.setParams({ create: "item" });
       });
+    } else if (option === "New Inventory" && pathname.startsWith("/spaces")) {
+      closeAddMenu(() => {
+        router.setParams({ create: "inventory" });
+      });
     }
   }
 
@@ -133,7 +137,7 @@ export default function RootLayout() {
                 options={options}
                 enabledOptions={
                   pathname.startsWith("/spaces/")
-                    ? ["New List"]
+                    ? ["New List", "New Inventory"]
                     : pathname.startsWith("/lists/")
                       ? ["Add Item"]
                       : []

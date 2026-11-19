@@ -105,9 +105,9 @@ export default function ListScreen() {
       .then((data) => {
         if (active) setList(data);
       })
-      .catch((err) => {
+      .catch((error) => {
         if (active) {
-          setError(err instanceof Error ? err.message : "Could not load list");
+          setError(error instanceof Error ? error.message : "Could not load list");
         }
       })
       .finally(() => {

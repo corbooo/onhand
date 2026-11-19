@@ -341,15 +341,25 @@ export default function SpaceDetailScreen() {
           contentContainerStyle={styles.resourceContent}
           showsVerticalScrollIndicator={false}
         >
-          {sortedResources.map((list) => (
-            <View key={list.id} style={[sharedStyles.card, styles.listCard]}>
+          {sortedResources.map((resource) => (
+            <View key={resource.id} style={[sharedStyles.card, styles.listCard]}>
               <View style={[sharedStyles.row, styles.listRow]}>
-                <Link href={{ pathname: "/lists/[listId]", params: { listId: list.id } }} asChild>
+                <Link
+                  href={
+                    resource.type === "list"
+                      ? { pathname: "/lists/[listId]", params: { listId: resource.id } }
+                      : {
+                          pathname: "/inventories/[inventoryId]",
+                          params: { inventoryId: resource.id },
+                        }
+                  }
+                  asChild
+                >
                   <Pressable style={StyleSheet.flatten([sharedStyles.row, styles.listLink])}>
                     <ListIcon width={30} height={30} color={colors.primary} />
 
                     <View style={{ flex: 1 }}>
-                      <Text style={sharedStyles.itemTitle}>{list.name}</Text>
+                      <Text style={sharedStyles.itemTitle}>{resource.name}</Text>
                     </View>
                   </Pressable>
                 </Link>
@@ -357,10 +367,10 @@ export default function SpaceDetailScreen() {
                 <DropdownMenu
                   trigger={<Text style={styles.moreIcon}>⋮</Text>}
                   actions={[
-                    { label: "Rename", onPress: () => startRename(list) },
+                    { label: "Rename", onPress: () => startRename(resource) },
                     {
                       label: "Delete",
-                      onPress: () => confirmDeleteResource(list),
+                      onPress: () => confirmDeleteResource(resource),
                       destructive: true,
                     },
                   ]}
