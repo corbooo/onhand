@@ -22,31 +22,42 @@ import { apiGet, apiPost, apiPatch, apiDelete } from "@/lib/api";
 import { colors } from "@/theme/colors";
 import { sharedStyles } from "@/theme/styles";
 
-type SpaceList = {
+type ResourceType = "list" | "inventory";
+
+type ResourceResponse = {
   id: string;
   space_id: string;
   name: string;
 };
 
+type SpaceResource = ResourceResponse & {
+  type: ResourceType;
+};
+
 type SortOrder = "default" | "asc" | "desc";
+
+const resourcePaths = {
+  list: "lists",
+  inventory: "inventories",
+} as const;
 
 export default function SpaceDetailScreen() {
   const { spaceId, create } = useLocalSearchParams<{ spaceId: string; create?: string }>();
   const router = useRouter();
   const { spaces, userId, authLoading } = useSpaces();
 
-  const [databaseLists, setDatabaseLists] = useState<SpaceList[]>([]);
+  const [resources, setResources] = useState<SpaceResource[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const [createOpen, setCreateOpen] = useState(false);
-  const [newListName, setNewListName] = useState("");
+  const [createType, setCreateType] = useState<ResourceType | null>(null);
+  const [newResourceName, setNewResourceName] = useState("");
   const [creating, setCreating] = useState(false);
 
-  const [editingList, setEditingList] = useState<SpaceList | null>(null);
-  const [draftListName, setDraftListName] = useState("");
-  const [deletingList, setDeletingList] = useState<SpaceList | null>(null);
-  const [busyListId, setBusyListId] = useState<string | null>(null);
+  const [editingResource, setEditingResource] = useState<SpaceResource | null>(null);
+  const [draftResourceName, setDraftResourceName] = useState("");
+  const [deletingResource, setDeletingResource] = useState<SpaceResource | null>(null);
+  const [busyResourceId, setBusyResourceId] = useState<string | null>(null);
 
   const [nameError, setNameError] = useState<string | null>(null);
   const [deleteError, setDeleteError] = useState<string | null>(null);
@@ -56,7 +67,7 @@ export default function SpaceDetailScreen() {
   const space = spaces.find((item) => item.id === spaceId);
   const SpaceIcon = space?.is_personal ? PersonalIcon : SharedIcon;
 
-  const sortedLists = [...databaseLists].sort((a, b) => {
+  const sortedResources = [...resources].sort((a, b) => {
     if (sortOrder === "asc") {
       return a.name.localeCompare(b.name);
     }
@@ -71,7 +82,7 @@ export default function SpaceDetailScreen() {
   useEffect(() => {
     let active = true;
 
-    setDatabaseLists([]);
+    setResources([]);
     setError(null);
 
     if (authLoading) return;
@@ -83,13 +94,27 @@ export default function SpaceDetailScreen() {
 
     setLoading(true);
 
-    apiGet<SpaceList[]>(`/spaces/${spaceId}/lists`)
-      .then((data) => {
-        if (active) setDatabaseLists(data);
+    Promise.all([
+      apiGet<ResourceResponse[]>(`/spaces/${spaceId}/lists`),
+      apiGet<ResourceResponse[]>(`/spaces/${spaceId}/inventories`),
+    ])
+      .then(([lists, inventories]) => {
+        if (active) {
+          setResources([
+            ...lists.map((list): SpaceResource => ({
+              ...list,
+              type: "list",
+            })),
+            ...inventories.map((inventory): SpaceResource => ({
+              ...inventory,
+              type: "inventory",
+            })),
+          ]);
+        }
       })
       .catch((error) => {
         if (active) {
-          setError(error instanceof Error ? error.message : "Could not load lists");
+          setError(error instanceof Error ? error.message : "Could not load resources");
         }
       })
       .finally(() => {
@@ -102,97 +127,107 @@ export default function SpaceDetailScreen() {
   }, [spaceId, userId, authLoading]);
 
   useEffect(() => {
-    if (create !== "list" || authLoading || loading) return;
+    if ((create !== "list" && create !== "inventory") || authLoading || loading) return;
 
     router.setParams({ create: "" });
 
     if (userId && !error) {
-      setNewListName("");
+      setNewResourceName("");
       setNameError(null);
-      setCreateOpen(true);
+      setCreateType(create);
     }
   }, [create, router, userId, authLoading, loading, error]);
 
-  async function handleAddList() {
-    const name = newListName.trim();
+  async function handleAddResource() {
+    const name = newResourceName.trim();
 
-    if (!name || !spaceId || creating) return;
+    if (!name || !spaceId || !createType || creating) return;
 
     setCreating(true);
     setNameError(null);
 
     try {
-      const newList = await apiPost<SpaceList>(`/spaces/${spaceId}/lists`, { name });
+      const newResource = await apiPost<ResourceResponse>(
+        `/spaces/${spaceId}/${resourcePaths[createType]}`,
+        { name },
+      );
 
-      setDatabaseLists((current) => [...current, newList]);
-      setNewListName("");
-      setCreateOpen(false);
+      setResources((current) => [...current, { ...newResource, type: createType }]);
+
+      setNewResourceName("");
+      setCreateType(null);
     } catch (error) {
-      setNameError(error instanceof Error ? error.message : "Could not create list");
+      setNameError(error instanceof Error ? error.message : "Could not create resource");
     } finally {
       setCreating(false);
     }
   }
 
-  function startRename(list: SpaceList) {
+  function startRename(resource: SpaceResource) {
     setNameError(null);
-    setEditingList(list);
-    setDraftListName(list.name);
+    setEditingResource(resource);
+    setDraftResourceName(resource.name);
   }
 
   async function saveRename() {
-    if (!editingList || busyListId) return;
+    if (!editingResource || busyResourceId) return;
 
-    const name = draftListName.trim();
+    const name = draftResourceName.trim();
 
     if (!name) {
-      setNameError("List name cannot be blank");
+      setNameError("Name cannot be blank");
       return;
     }
 
-    setBusyListId(editingList.id);
+    setBusyResourceId(editingResource.id);
     setNameError(null);
 
     try {
-      const updated = await apiPatch<SpaceList>(`/lists/${editingList.id}`, { name });
-
-      setDatabaseLists((current) =>
-        current.map((list) => (list.id === updated.id ? updated : list)),
+      const updated = await apiPatch<ResourceResponse>(
+        `/${resourcePaths[editingResource.type]}/${editingResource.id}`,
+        { name },
       );
 
-      setEditingList(null);
+      setResources((current) =>
+        current.map((resource) =>
+          resource.id === updated.id && resource.type === editingResource.type
+            ? { ...resource, ...updated }
+            : resource,
+        ),
+      );
+
+      setEditingResource(null);
     } catch (error) {
-      setNameError(error instanceof Error ? error.message : "Could not rename list");
+      setNameError(error instanceof Error ? error.message : "Could not rename resource");
     } finally {
-      setBusyListId(null);
+      setBusyResourceId(null);
     }
   }
 
-  async function removeList(listId: string) {
-    if (busyListId) return;
+  async function removeResource(resource: SpaceResource) {
+    if (busyResourceId) return;
 
-    setBusyListId(listId);
+    setBusyResourceId(resource.id);
     setDeleteError(null);
 
     try {
-      await apiDelete(`/lists/${listId}`);
+      await apiDelete(`/${resourcePaths[resource.type]}/${resource.id}`);
 
-      setDatabaseLists((current) => current.filter((list) => list.id !== listId));
-      setDeletingList(null);
+      setResources((current) =>
+        current.filter((item) => item.id !== resource.id || item.type !== resource.type),
+      );
 
-      if (editingList?.id === listId) {
-        setEditingList(null);
-      }
+      setDeletingResource(null);
     } catch (error) {
-      setDeleteError(error instanceof Error ? error.message : "Could not delete list");
+      setDeleteError(error instanceof Error ? error.message : "Could not delete resource");
     } finally {
-      setBusyListId(null);
+      setBusyResourceId(null);
     }
   }
 
-  function confirmDeleteList(list: SpaceList) {
+  function confirmDeleteResource(resource: SpaceResource) {
     setDeleteError(null);
-    setDeletingList(list);
+    setDeletingResource(resource);
   }
 
   return (
@@ -231,7 +266,7 @@ export default function SpaceDetailScreen() {
 
         {!loading && !error && userId && (
           <Text style={[sharedStyles.subtitle, styles.subtitle]}>
-            {databaseLists.length} {databaseLists.length === 1 ? "resource" : "resources"}
+            {resources.length} {resources.length === 1 ? "resource" : "resources"}
           </Text>
         )}
 
@@ -246,43 +281,43 @@ export default function SpaceDetailScreen() {
       </View>
 
       <NameDialog
-        visible={createOpen}
-        title="New list"
-        value={newListName}
+        visible={createType !== null}
+        title={`New ${createType ?? "resource"}`}
+        value={newResourceName}
         confirmLabel="Create"
         busy={creating}
         error={nameError}
-        onChangeText={setNewListName}
-        onConfirm={handleAddList}
-        onClose={() => setCreateOpen(false)}
+        onChangeText={setNewResourceName}
+        onConfirm={handleAddResource}
+        onClose={() => setCreateType(null)}
       />
 
       <NameDialog
-        visible={editingList !== null}
-        title="Rename list"
-        value={draftListName}
+        visible={editingResource !== null}
+        title={`Rename ${editingResource?.type ?? "resource"}`}
+        value={draftResourceName}
         confirmLabel="Save"
-        busy={busyListId !== null}
+        busy={busyResourceId !== null}
         error={nameError}
-        onChangeText={setDraftListName}
+        onChangeText={setDraftResourceName}
         onConfirm={saveRename}
-        onClose={() => setEditingList(null)}
+        onClose={() => setEditingResource(null)}
       />
 
       <MessageDialog
-        visible={deletingList !== null}
-        title="Delete list?"
-        message={`"${deletingList?.name}" and all its items will be permanently deleted.`}
+        visible={deletingResource !== null}
+        title={`Delete ${deletingResource?.type ?? "resource"}?`}
+        message={`"${deletingResource?.name}" and all its items will be permanently deleted.`}
         confirmLabel="Delete"
         destructive
-        busy={busyListId !== null}
+        busy={busyResourceId !== null}
         error={deleteError}
         onConfirm={() => {
-          if (deletingList) {
-            void removeList(deletingList.id);
+          if (deletingResource) {
+            void removeResource(deletingResource);
           }
         }}
-        onClose={() => setDeletingList(null)}
+        onClose={() => setDeletingResource(null)}
       />
 
       {authLoading || loading ? (
@@ -293,7 +328,7 @@ export default function SpaceDetailScreen() {
         </Link>
       ) : error ? (
         <Text style={[sharedStyles.subtitle, styles.subtitle]}>{error}</Text>
-      ) : databaseLists.length === 0 ? (
+      ) : resources.length === 0 ? (
         <EmptyState
           icon={<ListIcon width={52} height={52} color={colors.primary} />}
           title="Nothing here yet"
@@ -306,7 +341,7 @@ export default function SpaceDetailScreen() {
           contentContainerStyle={styles.resourceContent}
           showsVerticalScrollIndicator={false}
         >
-          {sortedLists.map((list) => (
+          {sortedResources.map((list) => (
             <View key={list.id} style={[sharedStyles.card, styles.listCard]}>
               <View style={[sharedStyles.row, styles.listRow]}>
                 <Link href={{ pathname: "/lists/[listId]", params: { listId: list.id } }} asChild>
@@ -325,11 +360,11 @@ export default function SpaceDetailScreen() {
                     { label: "Rename", onPress: () => startRename(list) },
                     {
                       label: "Delete",
-                      onPress: () => confirmDeleteList(list),
+                      onPress: () => confirmDeleteResource(list),
                       destructive: true,
                     },
                   ]}
-                  disabled={busyListId !== null}
+                  disabled={busyResourceId !== null}
                 />
               </View>
             </View>
