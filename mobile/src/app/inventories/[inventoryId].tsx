@@ -13,7 +13,7 @@ import LoadingIndicator from "@/components/ui/LoadingIndicator";
 
 import { useAuth } from "@/context/AuthContext";
 
-import { apiGet, apiPost } from "@/lib/api";
+import { apiGet, apiPatch, apiPost } from "@/lib/api";
 
 import { colors } from "@/theme/colors";
 import { sharedStyles } from "@/theme/styles";
@@ -33,6 +33,8 @@ type InventoryDetail = {
   name: string;
   items: InventoryItem[];
 };
+
+type ItemEditor = { mode: "create" } | { mode: "edit"; itemId: string };
 
 const emptyDraft: InventoryItemDraft = {
   name: "",
@@ -57,10 +59,10 @@ export default function InventoryScreen() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const [createOpen, setCreateOpen] = useState(false);
+  const [editor, setEditor] = useState<ItemEditor | null>(null);
   const [draft, setDraft] = useState<InventoryItemDraft>(emptyDraft);
-  const [adding, setAdding] = useState(false);
-  const [addError, setAddError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
 
   const userId = session?.user.id;
 
@@ -100,59 +102,88 @@ export default function InventoryScreen() {
 
   function openCreateDialog() {
     setDraft(emptyDraft);
-    setAddError(null);
-    setCreateOpen(true);
+    setFormError(null);
+    setEditor({ mode: "create" });
   }
 
-  async function addItem() {
-    if (!inventory || adding) return;
+  function openEditDialog(item: InventoryItem) {
+    setDraft({
+      name: item.name,
+      quantity: item.quantity?.toString() ?? "",
+      unit: item.unit ?? "",
+      lowStockThreshold: item.low_stock_threshold?.toString() ?? "",
+    });
+
+    setFormError(null);
+    setEditor({ mode: "edit", itemId: item.id });
+  }
+
+  async function saveItem() {
+    if (!inventory || !editor || saving) return;
 
     const name = draft.name.trim();
     const unit = draft.unit.trim() || null;
 
     const quantity = draft.quantity.trim() ? Number(draft.quantity) : null;
+
     const threshold = draft.lowStockThreshold.trim() ? Number(draft.lowStockThreshold) : null;
 
     if (!name) {
-      setAddError("Item name cannot be blank");
+      setFormError("Item name cannot be blank");
       return;
     }
 
     if (quantity !== null && (!Number.isFinite(quantity) || quantity < 0)) {
-      setAddError("Enter a valid quantity");
+      setFormError("Enter a valid quantity");
       return;
     }
 
     if (threshold !== null && (!Number.isFinite(threshold) || threshold < 0)) {
-      setAddError("Enter a valid low-stock threshold");
+      setFormError("Enter a valid low-stock threshold");
       return;
     }
 
     if (threshold !== null && quantity === null) {
-      setAddError("A low-stock threshold requires a quantity");
+      setFormError("A low-stock threshold requires a quantity");
       return;
     }
 
-    setAdding(true);
-    setAddError(null);
+    const payload = {
+      name,
+      quantity,
+      unit,
+      low_stock_threshold: threshold,
+    };
+
+    setSaving(true);
+    setFormError(null);
 
     try {
-      const newItem = await apiPost<InventoryItem>(`/inventories/${inventory.id}/items`, {
-        name,
-        quantity,
-        unit,
-        low_stock_threshold: threshold,
-      });
+      const savedItem =
+        editor.mode === "create"
+          ? await apiPost<InventoryItem>(`/inventories/${inventory.id}/items`, payload)
+          : await apiPatch<InventoryItem>(
+              `/inventories/${inventory.id}/items/${editor.itemId}`,
+              payload,
+            );
 
       setInventory((current) =>
-        current?.id === inventory.id ? { ...current, items: [...current.items, newItem] } : current,
+        current?.id === inventory.id
+          ? {
+              ...current,
+              items:
+                editor.mode === "create"
+                  ? [...current.items, savedItem]
+                  : current.items.map((item) => (item.id === savedItem.id ? savedItem : item)),
+            }
+          : current,
       );
 
-      setCreateOpen(false);
+      setEditor(null);
     } catch (error) {
-      setAddError(error instanceof Error ? error.message : "Could not add item");
+      setFormError(error instanceof Error ? error.message : "Could not save item");
     } finally {
-      setAdding(false);
+      setSaving(false);
     }
   }
 
@@ -161,15 +192,15 @@ export default function InventoryScreen() {
       <Stack.Screen options={{ title: inventory?.name ?? "Inventory" }} />
 
       <InventoryItemDialog
-        visible={createOpen}
-        title="Add item"
+        visible={editor !== null}
+        title={editor?.mode === "edit" ? "Edit item" : "Add item"}
         draft={draft}
-        confirmLabel="Add"
-        busy={adding}
-        error={addError}
+        confirmLabel={editor?.mode === "edit" ? "Save" : "Add"}
+        busy={saving}
+        error={formError}
         onChange={setDraft}
-        onConfirm={addItem}
-        onClose={() => setCreateOpen(false)}
+        onConfirm={saveItem}
+        onClose={() => setEditor(null)}
       />
 
       {loading ? (
@@ -198,7 +229,7 @@ export default function InventoryScreen() {
             <Pressable
               style={[sharedStyles.primaryButton, styles.addButton]}
               onPress={openCreateDialog}
-              disabled={adding}
+              disabled={saving}
             >
               <Text style={sharedStyles.primaryButtonText}>+ Add item</Text>
             </Pressable>
@@ -225,6 +256,8 @@ export default function InventoryScreen() {
                     unit={item.unit}
                     lowStock={isLowStock(item)}
                     divider={index > 0}
+                    disabled={saving}
+                    onEdit={() => openEditDialog(item)}
                   />
                 ))}
               </View>

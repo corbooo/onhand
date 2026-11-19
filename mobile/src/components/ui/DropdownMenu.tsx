@@ -10,6 +10,8 @@ import {
   View,
 } from "react-native";
 
+import MoreIcon from "@/assets/icons/more.svg";
+
 import { colors } from "@/theme/colors";
 
 type MenuAction = {
@@ -19,7 +21,7 @@ type MenuAction = {
 };
 
 type DropdownMenuProps = {
-  trigger: ReactNode;
+  trigger?: ReactNode;
   actions: MenuAction[];
   disabled?: boolean;
 };
@@ -36,7 +38,11 @@ const ACTION_HEIGHT = 44;
 const SCREEN_MARGIN = 12;
 const MENU_GAP = 6;
 
-export default function DropdownMenu({ trigger, actions, disabled = false }: DropdownMenuProps) {
+export default function DropdownMenu({
+  trigger = <MoreIcon width={24} height={24} color={colors.muted} />,
+  actions,
+  disabled = false,
+}: DropdownMenuProps) {
   const { width, height } = useWindowDimensions();
 
   const triggerRef = useRef<React.ComponentRef<typeof View>>(null);

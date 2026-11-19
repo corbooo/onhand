@@ -365,7 +365,6 @@ export default function SpaceDetailScreen() {
                 </Link>
 
                 <DropdownMenu
-                  trigger={<Text style={styles.moreIcon}>⋮</Text>}
                   actions={[
                     { label: "Rename", onPress: () => startRename(resource) },
                     {
@@ -419,10 +418,6 @@ const styles = StyleSheet.create({
   listLink: {
     flex: 1,
     gap: 14,
-  },
-  moreIcon: {
-    fontSize: 24,
-    color: colors.muted,
   },
   explore: {
     marginTop: 16,

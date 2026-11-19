@@ -43,7 +43,6 @@ export default function ListItemRow({
       </View>
 
       <DropdownMenu
-        trigger={<Text style={styles.moreIcon}>⋮</Text>}
         disabled={disabled}
         actions={[
           { label: "Edit", onPress: onEdit },
@@ -74,10 +73,6 @@ const styles = StyleSheet.create({
   },
   checked: {
     textDecorationLine: "line-through",
-    color: colors.muted,
-  },
-  moreIcon: {
-    fontSize: 24,
     color: colors.muted,
   },
   checkButton: {

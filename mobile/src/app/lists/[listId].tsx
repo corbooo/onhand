@@ -16,7 +16,7 @@ import MessageDialog from "@/components/dialogs/MessageDialog";
 
 import { useAuth } from "@/context/AuthContext";
 
-import { apiGet, apiPost, apiPatch, apiDelete } from "@/lib/api";
+import { apiGet, apiPatch, apiPost, apiDelete } from "@/lib/api";
 
 import { colors } from "@/theme/colors";
 import { sharedStyles } from "@/theme/styles";
@@ -468,7 +468,6 @@ export default function ListScreen() {
                     </Pressable>
 
                     <DropdownMenu
-                      trigger={<Text style={styles.moreIcon}>⋮</Text>}
                       disabled={removingChecked || updatingItemId !== null || adding}
                       actions={[
                         {
@@ -579,10 +578,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 8,
     minHeight: 44,
-  },
-  moreIcon: {
-    fontSize: 24,
-    color: colors.muted,
   },
   checkedTitle: {
     fontSize: 16,

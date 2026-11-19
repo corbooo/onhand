@@ -1,5 +1,7 @@
 import { StyleSheet, Text, View } from "react-native";
 
+import DropdownMenu from "@/components/ui/DropdownMenu";
+
 import { colors } from "@/theme/colors";
 import { sharedStyles } from "@/theme/styles";
 
@@ -9,6 +11,8 @@ type InventoryItemRowProps = {
   unit: string | null;
   lowStock: boolean;
   divider?: boolean;
+  disabled?: boolean;
+  onEdit: () => void;
 };
 
 export default function InventoryItemRow({
@@ -17,6 +21,8 @@ export default function InventoryItemRow({
   unit,
   lowStock,
   divider = false,
+  disabled = false,
+  onEdit,
 }: InventoryItemRowProps) {
   return (
     <View style={[sharedStyles.row, styles.item, divider && styles.itemDivider]}>
@@ -32,6 +38,8 @@ export default function InventoryItemRow({
       </View>
 
       {lowStock && <Text style={styles.lowStock}>Low stock</Text>}
+
+      <DropdownMenu disabled={disabled} actions={[{ label: "Edit", onPress: onEdit }]} />
     </View>
   );
 }
