@@ -54,6 +54,40 @@ class ListItemUpdate(BaseModel):
     quantity: str | None = Field(default=None, max_length=100)
     checked: bool | None = None
 
+class InventoryResponse(BaseModel):
+    id: UUID
+    space_id: UUID
+    name: str
+
+class InventoryCreateRequest(BaseModel):
+    name: str = Field(min_length=1, max_length=100)
+
+class InventoryUpdate(BaseModel):
+    name: str = Field(min_length=1, max_length=100)
+
+class InventoryItemResponse(BaseModel):
+    id: UUID
+    name: str
+    quantity: float | None
+    unit: str | None
+    low_stock_threshold: float | None
+
+class InventoryDetailResponse(InventoryResponse):
+    space_name: str
+    items: list[InventoryItemResponse]
+
+class InventoryItemCreateRequest(BaseModel):
+    name: str = Field(min_length=1, max_length=100)
+    quantity: float | None = Field(default=None, ge=0, allow_inf_nan=False)
+    unit: str | None = Field(default=None, max_length=50)
+    low_stock_threshold: float | None = Field(default=None, ge=0, allow_inf_nan=False)
+
+class InventoryItemUpdate(BaseModel):
+    name: str | None = Field(default=None, min_length=1, max_length=100)
+    quantity: float | None = Field(default=None, ge=0, allow_inf_nan=False)
+    unit: str | None = Field(default=None, max_length=50)
+    low_stock_threshold: float | None = Field(default=None, ge=0, allow_inf_nan=False)
+
 @app.get("/health")
 def health():
     return {"status": "ok"}
@@ -299,6 +333,227 @@ def delete_list_item(list_id: UUID, item_id: UUID, user_id: UUID = Depends(get_c
                     AND s.owner_id = %s
                 RETURNING i.id;
             """, (item_id, list_id, user_id))
+
+            if cursor.fetchone() is None:
+                raise HTTPException(status_code=404, detail="Item not found")
+
+@app.get("/spaces/{space_id}/inventories", response_model=list[InventoryResponse])
+def get_space_inventories(space_id: UUID, user_id: UUID = Depends(get_current_user_id)):
+    with get_connection() as conn:
+        with conn.cursor() as cursor:
+            cursor.execute("""
+                SELECT id
+                FROM public.spaces
+                WHERE id = %s AND owner_id = %s;
+            """, (space_id, user_id))
+
+            if cursor.fetchone() is None:
+                raise HTTPException(status_code=404, detail="Space not found")
+
+            cursor.execute("""
+                SELECT id, space_id, name
+                FROM public.inventories
+                WHERE space_id = %s
+                ORDER BY created_at, id;
+            """, (space_id,))
+
+            return cursor.fetchall()
+
+@app.post("/spaces/{space_id}/inventories", response_model=InventoryResponse, status_code=201)
+def create_space_inventory(space_id: UUID, data: InventoryCreateRequest, user_id: UUID = Depends(get_current_user_id)):
+    name = data.name.strip()
+
+    if not name:
+        raise HTTPException(status_code=422, detail="Name cannot be blank")
+
+    with get_connection() as conn:
+        with conn.cursor() as cursor:
+            cursor.execute("""
+                INSERT INTO public.inventories (space_id, name)
+                SELECT id, %s
+                FROM public.spaces
+                WHERE id = %s AND owner_id = %s
+                RETURNING id, space_id, name;
+            """, (name, space_id, user_id))
+
+            new_inventory = cursor.fetchone()
+
+            if new_inventory is None:
+                raise HTTPException(status_code=404, detail="Space not found")
+
+            return new_inventory
+
+@app.get("/inventories/{inventory_id}", response_model=InventoryDetailResponse)
+def get_inventory_detail(inventory_id: UUID, user_id: UUID = Depends(get_current_user_id)):
+    with get_connection() as conn:
+        with conn.cursor() as cursor:
+            cursor.execute("""
+                SELECT i.id, i.space_id, i.name, s.name AS space_name
+                FROM public.inventories AS i
+                JOIN public.spaces AS s ON i.space_id = s.id
+                WHERE i.id = %s AND s.owner_id = %s;
+            """, (inventory_id, user_id))
+
+            inventory = cursor.fetchone()
+
+            if inventory is None:
+                raise HTTPException(status_code=404, detail="Inventory not found")
+
+            cursor.execute("""
+                SELECT id, name, quantity, unit, low_stock_threshold
+                FROM public.inventory_items
+                WHERE inventory_id = %s
+                ORDER BY created_at, id;
+            """, (inventory_id,))
+
+            return {**inventory, "items": cursor.fetchall()}
+
+@app.patch("/inventories/{inventory_id}", response_model=InventoryResponse)
+def rename_inventory(inventory_id: UUID, data: InventoryUpdate, user_id: UUID = Depends(get_current_user_id)):
+    name = data.name.strip()
+
+    if not name:
+        raise HTTPException(status_code=422, detail="Name cannot be blank")
+
+    with get_connection() as conn:
+        with conn.cursor() as cursor:
+            cursor.execute("""
+                UPDATE public.inventories AS i
+                SET name = %s
+                FROM public.spaces AS s
+                WHERE i.id = %s
+                    AND i.space_id = s.id
+                    AND s.owner_id = %s
+                RETURNING i.id, i.space_id, i.name
+            """, (name, inventory_id, user_id))
+
+            updated_inventory = cursor.fetchone()
+
+            if updated_inventory is None:
+                raise HTTPException(status_code=404, detail="Inventory not found")
+
+            return updated_inventory
+
+@app.delete("/inventories/{inventory_id}", status_code=204)
+def delete_inventory(inventory_id: UUID, user_id: UUID = Depends(get_current_user_id)):
+    with get_connection() as conn:
+        with conn.cursor() as cursor:
+            cursor.execute("""
+                SELECT i.id
+                FROM public.inventories AS i
+                JOIN public.spaces AS s ON i.space_id = s.id
+                WHERE i.id = %s AND s.owner_id = %s
+                FOR UPDATE OF i;
+            """, (inventory_id, user_id))
+
+            if cursor.fetchone() is None:
+                raise HTTPException(status_code=404, detail="Inventory not found")
+
+            cursor.execute("""
+                DELETE FROM public.inventory_items
+                WHERE inventory_id = %s;
+            """, (inventory_id,))
+
+            cursor.execute("""
+                DELETE FROM public.inventories
+                WHERE id = %s;
+            """, (inventory_id,))
+
+@app.post("/inventories/{inventory_id}/items", response_model=InventoryItemResponse, status_code=201)
+def create_inventory_item(inventory_id: UUID, data: InventoryItemCreateRequest, user_id: UUID = Depends(get_current_user_id)):
+    name = data.name.strip()
+    unit = data.unit.strip() or None if data.unit is not None else None
+
+    if not name:
+        raise HTTPException(status_code=422, detail="Name cannot be blank")
+
+    if data.low_stock_threshold is not None and data.quantity is None:
+        raise HTTPException(status_code=422, detail="A low-stock threshold requires a quantity")
+
+    with get_connection() as conn:
+        with conn.cursor() as cursor:
+            cursor.execute("""
+                INSERT INTO public.inventory_items
+                    (inventory_id, name, quantity, unit, low_stock_threshold)
+                SELECT i.id, %s, %s, %s, %s
+                FROM public.inventories AS i
+                JOIN public.spaces AS s ON i.space_id = s.id
+                WHERE i.id = %s AND s.owner_id = %s
+                RETURNING id, name, quantity, unit, low_stock_threshold;
+            """, (name, data.quantity, unit, data.low_stock_threshold, inventory_id, user_id))
+
+            new_item = cursor.fetchone()
+
+            if new_item is None:
+                raise HTTPException(status_code=404, detail="Inventory not found")
+
+            return new_item
+
+@app.patch("/inventories/{inventory_id}/items/{item_id}", response_model=InventoryItemResponse)
+def update_inventory_item(inventory_id: UUID, item_id: UUID, data: InventoryItemUpdate, user_id: UUID = Depends(get_current_user_id)):
+    changes = data.model_dump(exclude_unset=True)
+
+    if not changes:
+        raise HTTPException(status_code=422, detail="No fields to update")
+
+    if "name" in changes:
+        changes["name"] = (changes["name"] or "").strip()
+
+        if not changes["name"]:
+            raise HTTPException(status_code=422, detail="Name cannot be blank")
+
+    if "unit" in changes:
+        changes["unit"] = (changes["unit"] or "").strip() or None
+
+    with get_connection() as conn:
+        with conn.cursor() as cursor:
+            cursor.execute("""
+                SELECT it.id, it.name, it.quantity, it.unit, it.low_stock_threshold
+                FROM public.inventory_items AS it
+                JOIN public.inventories AS i ON it.inventory_id = i.id
+                JOIN public.spaces AS s ON i.space_id = s.id
+                WHERE it.id = %s
+                    AND i.id = %s
+                    AND s.owner_id = %s
+                FOR UPDATE OF it;
+            """, (item_id, inventory_id, user_id))
+
+            current = cursor.fetchone()
+
+            if current is None:
+                raise HTTPException(status_code=404, detail="Item not found")
+
+            current.update(changes)
+
+            if current["low_stock_threshold"] is not None and current["quantity"] is None:
+                raise HTTPException(status_code=422, detail="A low-stock threshold requires a quantity")
+
+            cursor.execute("""
+                UPDATE public.inventory_items
+                SET name = %s,
+                    quantity = %s,
+                    unit = %s,
+                    low_stock_threshold = %s
+                WHERE id = %s AND inventory_id = %s
+                RETURNING id, name, quantity, unit, low_stock_threshold;
+            """, (current["name"], current["quantity"], current["unit"], current["low_stock_threshold"], item_id, inventory_id))
+
+            return cursor.fetchone()
+
+@app.delete("/inventories/{inventory_id}/items/{item_id}", status_code=204)
+def delete_inventory_item(inventory_id: UUID, item_id: UUID, user_id: UUID = Depends(get_current_user_id)):
+    with get_connection() as conn:
+        with conn.cursor() as cursor:
+            cursor.execute("""
+                DELETE FROM public.inventory_items AS it
+                USING public.inventories AS i, public.spaces AS s
+                WHERE it.id = %s
+                    AND it.inventory_id = i.id
+                    AND i.id = %s
+                    AND i.space_id = s.id
+                    AND s.owner_id = %s
+                RETURNING it.id;
+            """, (item_id, inventory_id, user_id))
 
             if cursor.fetchone() is None:
                 raise HTTPException(status_code=404, detail="Item not found")
