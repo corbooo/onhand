@@ -24,16 +24,22 @@ type InventoryItemDialogProps = {
   onClose: () => void;
 };
 
-const fields = [
-  { key: "name", label: "Item name", numeric: false, maxLength: 100 },
-  { key: "quantity", label: "Quantity (optional)", numeric: true, maxLength: 50 },
-  { key: "unit", label: "Unit (optional)", numeric: false, maxLength: 50 },
-  {
-    key: "lowStockThreshold",
-    label: "Low-stock threshold (optional)",
-    numeric: true,
-    maxLength: 50,
-  },
+const fieldRows = [
+  [
+    { key: "name", label: "Item name", numeric: false, maxLength: 100 },
+  ],
+  [
+    { key: "quantity", label: "Quantity", numeric: true, maxLength: 50 },
+    { key: "unit", label: "Unit", numeric: false, maxLength: 50 },
+  ],
+  [
+    {
+      key: "lowStockThreshold",
+      label: "Low-stock threshold",
+      numeric: true,
+      maxLength: 50,
+    },
+  ],
 ] as const;
 
 export default function InventoryItemDialog({
@@ -58,22 +64,48 @@ export default function InventoryItemDialog({
       onConfirm={onConfirm}
       onClose={onClose}
     >
-      {fields.map((field) => (
-        <View key={field.key} style={{ gap: 8 }}>
-          <Text style={sharedStyles.subtitle}>{field.label}</Text>
+      <View style={{ gap: 12 }}>
+        {fieldRows.map((row, index) => (
+          <View key={row[0].key} style={{ gap: 8 }}>
+            {index === 1 && (
+              <>
+                <View style={{ height: 1, backgroundColor: colors.border }} />
+                <Text style={sharedStyles.subtitle}>
+                  Stock details (optional)
+                </Text>
+              </>
+            )}
 
-          <TextInput
-            style={[sharedStyles.input, { flex: 0 }]}
-            placeholderTextColor={colors.muted}
-            value={draft[field.key]}
-            onChangeText={(value) => onChange({ ...draft, [field.key]: value })}
-            keyboardType={field.numeric ? "decimal-pad" : "default"}
-            editable={!busy}
-            maxLength={field.maxLength}
-            autoFocus={field.key === "name"}
-          />
-        </View>
-      ))}
+            <View style={{ flexDirection: "row", gap: 12 }}>
+              {row.map((field) => (
+                <View key={field.key} style={{ flex: 1, minWidth: 0, gap: 6 }}>
+                  <Text
+                    style={
+                      field.key === "name"
+                        ? sharedStyles.itemTitle
+                        : sharedStyles.subtitle
+                    }
+                  >
+                    {field.label}
+                  </Text>
+
+                  <TextInput
+                    style={[sharedStyles.input, { flex: 0 }]}
+                    value={draft[field.key]}
+                    onChangeText={(value) =>
+                      onChange({ ...draft, [field.key]: value })
+                    }
+                    keyboardType={field.numeric ? "decimal-pad" : "default"}
+                    editable={!busy}
+                    maxLength={field.maxLength}
+                    autoFocus={field.key === "name"}
+                  />
+                </View>
+              ))}
+            </View>
+          </View>
+        ))}
+      </View>
     </Dialog>
   );
 }

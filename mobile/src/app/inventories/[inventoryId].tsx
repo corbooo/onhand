@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Stack, useLocalSearchParams } from "expo-router";
+import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 
+import ForwardIcon from "@/assets/icons/forward.svg";
 import InventoryIcon from "@/assets/icons/inventory.svg";
 
 import EmptyState from "@/components/ui/EmptyState";
@@ -54,6 +55,7 @@ function isLowStock(item: InventoryItem): boolean {
 
 export default function InventoryScreen() {
   const { inventoryId } = useLocalSearchParams<{ inventoryId: string }>();
+  const router = useRouter();
   const { session, loading: authLoading } = useAuth();
 
   const [inventory, setInventory] = useState<InventoryDetail | null>(null);
@@ -225,7 +227,22 @@ export default function InventoryScreen() {
 
   return (
     <SafeAreaView style={sharedStyles.screen}>
-      <Stack.Screen options={{ title: inventory?.name ?? "Inventory" }} />
+      <Stack.Screen options={{ headerShown: false }} />
+
+      <Pressable 
+        style={styles.backButton}
+        onPress={() => {
+            if (router.canGoBack()) {
+                router.back();
+            } else {
+                router.replace("/(tabs)/spaces");
+            }
+        }}
+      >
+        <View style={{ transform: [{ rotate: "180deg" }]}}>
+            <ForwardIcon width={20} height={20} color={colors.muted} />
+        </View>
+      </Pressable>
 
       <InventoryItemDialog
         visible={editor !== null}
@@ -261,15 +278,21 @@ export default function InventoryScreen() {
         <Text style={sharedStyles.subtitle}>Inventory not found.</Text>
       ) : (
         <>
-          <Text style={sharedStyles.subtitle}>{inventory.space_name}</Text>
-          <Text style={sharedStyles.title}>{inventory.name}</Text>
+          <View style={styles.header}>
+            <View style={styles.iconContainer}>
+              <InventoryIcon width={36} height={36} color={colors.secondary} />
+            </View>
 
-          <Text style={sharedStyles.subtitle}>
-            {totalItems} {totalItems === 1 ? "item" : "items"}
-            {lowStockCount > 0 && (
-              <Text style={{ color: colors.danger }}>{` · ${lowStockCount} low stock`}</Text>
-            )}
-          </Text>
+            <Text style={styles.spaceLabel}>{inventory.space_name} / Inventory</Text>
+            <Text style={styles.inventoryTitle}>{inventory.name}</Text>
+
+            <Text style={sharedStyles.subtitle}>
+              {totalItems} {totalItems === 1 ? "item" : "items"}
+              {lowStockCount > 0 && (
+                <Text style={{ color: colors.danger }}>{` · ${lowStockCount} low stock`}</Text>
+              )}
+            </Text>
+          </View>
 
           <View style={sharedStyles.divider} />
 
@@ -324,6 +347,40 @@ const styles = StyleSheet.create({
     justifyContent: "flex-end",
     alignItems: "center",
     marginBottom: 16,
+  },
+  backButton: {
+    width: 40,
+    height: 40,
+    alignItems: "flex-start",
+    justifyContent: "center",
+  },
+  header: {
+    gap: 8,
+    marginTop: 8,
+    marginBottom: 24,
+  },
+  iconContainer: {
+    width: 60,
+    height: 60,
+    borderRadius: 16,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.borderCool,
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 8,
+  },
+  spaceLabel: {
+    fontSize: 13,
+    fontWeight: "600",
+    color: colors.secondary,
+    textTransform: "uppercase",
+    letterSpacing: 1,
+  },
+  inventoryTitle: {
+    fontSize: 36,
+    fontWeight: "700",
+    color: colors.text,
   },
   addButton: {
     paddingVertical: 10,

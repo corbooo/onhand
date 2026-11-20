@@ -54,9 +54,9 @@ export default function InventoryItemRow({
 
 const styles = StyleSheet.create({
   item: {
-    minHeight: 64,
-    paddingVertical: 8,
-    gap: 8,
+    minHeight: 76,
+    paddingVertical: 12,
+    gap: 12,
   },
   itemDivider: {
     borderTopWidth: 1,
@@ -68,7 +68,7 @@ const styles = StyleSheet.create({
     color: colors.text,
   },
   subtitle: {
-    marginTop: 4,
+    marginTop: 6,
   },
   lowStock: {
     color: colors.danger,

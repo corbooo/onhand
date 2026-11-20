@@ -4,6 +4,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Link, Stack, useLocalSearchParams, useRouter } from "expo-router";
 
 import ForwardIcon from "@/assets/icons/forward.svg";
+import InventoryIcon from "@/assets/icons/inventory.svg";
 import ListIcon from "@/assets/icons/list.svg";
 import PersonalIcon from "@/assets/icons/personal_space.svg";
 import SharedIcon from "@/assets/icons/shared_space.svg";
@@ -342,8 +343,8 @@ export default function SpaceDetailScreen() {
           showsVerticalScrollIndicator={false}
         >
           {sortedResources.map((resource) => (
-            <View key={resource.id} style={[sharedStyles.card, styles.listCard]}>
-              <View style={[sharedStyles.row, styles.listRow]}>
+            <View key={resource.id} style={[sharedStyles.card, styles.resourceCard]}>
+              <View style={[sharedStyles.row, styles.resourceRow]}>
                 <Link
                   href={
                     resource.type === "list"
@@ -355,8 +356,13 @@ export default function SpaceDetailScreen() {
                   }
                   asChild
                 >
-                  <Pressable style={StyleSheet.flatten([sharedStyles.row, styles.listLink])}>
-                    <ListIcon width={30} height={30} color={colors.primary} />
+                  <Pressable style={StyleSheet.flatten([sharedStyles.row, styles.resourceLink])}>
+                    {resource.type === "list" ? (
+                      <ListIcon width={26} height={26} color={colors.primary} />
+                    ) : (
+                      <InventoryIcon width={26} height={26} color={colors.secondary} />
+                    )}
+                    
 
                     <View style={{ flex: 1 }}>
                       <Text style={sharedStyles.itemTitle}>{resource.name}</Text>
@@ -409,13 +415,13 @@ const styles = StyleSheet.create({
     gap: 12,
     paddingBottom: 90,
   },
-  listCard: {
+  resourceCard: {
     padding: 16,
   },
-  listRow: {
+  resourceRow: {
     gap: 12,
   },
-  listLink: {
+  resourceLink: {
     flex: 1,
     gap: 14,
   },
