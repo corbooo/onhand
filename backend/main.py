@@ -88,6 +88,9 @@ class InventoryItemUpdate(BaseModel):
     unit: str | None = Field(default=None, max_length=50)
     low_stock_threshold: float | None = Field(default=None, ge=0, allow_inf_nan=False)
 
+class InventoryItemReorder(BaseModel):
+    item_ids: list[UUID]
+
 @app.get("/health")
 def health():
     return {"status": "ok"}
@@ -512,6 +515,35 @@ def create_inventory_item(inventory_id: UUID, data: InventoryItemCreateRequest, 
             """, (inventory_id, name, data.quantity, unit, data.low_stock_threshold, inventory_id))
 
             return cursor.fetchone()
+
+@app.patch("/inventories/{inventory_id}/items/reorder", status_code=204)
+def reorder_inventory_items(inventory_id: UUID, data: InventoryItemReorder, user_id: UUID = Depends(get_current_user_id)):
+    if len(data.item_ids) != len(set(data.item_ids)):
+        raise HTTPException(status_code=422, detail="Duplicate item IDs")
+
+    with get_connection() as conn:
+        with conn.cursor() as cursor:
+            lock_owned_inventory(cursor, inventory_id, user_id)
+
+            cursor.execute("""
+                SELECT id
+                FROM public.inventory_items
+                WHERE inventory_id = %s;
+            """, (inventory_id,))
+
+            existing_ids = {row["id"] for row in cursor.fetchall()}
+
+            if existing_ids != set(data.item_ids):
+                raise HTTPException(status_code=409, detail="Inventory items have changed. Refresh and try again.")
+
+            cursor.execute("""
+                UPDATE public.inventory_items AS item
+                SET position = ordered.new_position - 1
+                FROM unnest(%s::uuid[]) WITH ORDINALITY
+                    AS ordered(id, new_position)
+                WHERE item.id = ordered.id
+                    AND item.inventory_id = %s;
+            """, (data.item_ids, inventory_id))
 
 @app.patch("/inventories/{inventory_id}/items/{item_id}", response_model=InventoryItemResponse)
 def update_inventory_item(inventory_id: UUID, item_id: UUID, data: InventoryItemUpdate, user_id: UUID = Depends(get_current_user_id)):
