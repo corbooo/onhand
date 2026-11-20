@@ -383,6 +383,18 @@ def create_space_inventory(space_id: UUID, data: InventoryCreateRequest, user_id
 
             return new_inventory
 
+def lock_owned_inventory(cursor, inventory_id: UUID, user_id: UUID):
+    cursor.execute("""
+        SELECT i.id
+        FROM public.inventories AS i
+        JOIN public.spaces AS s ON i.space_id = s.id
+        WHERE i.id = %s AND s.owner_id = %s
+        FOR UPDATE OF i;
+    """, [inventory_id, user_id])
+
+    if cursor.fetchone() is None:
+        raise HTTPException(status_code=404, detail="Inventory not found")
+
 @app.get("/inventories/{inventory_id}", response_model=InventoryDetailResponse)
 def get_inventory_detail(inventory_id: UUID, user_id: UUID = Depends(get_current_user_id)):
     with get_connection() as conn:
@@ -403,7 +415,7 @@ def get_inventory_detail(inventory_id: UUID, user_id: UUID = Depends(get_current
                 SELECT id, name, quantity, unit, low_stock_threshold
                 FROM public.inventory_items
                 WHERE inventory_id = %s
-                ORDER BY created_at, id;
+                ORDER BY position NULLS LAST, created_at, id;
             """, (inventory_id,))
 
             return {**inventory, "items": cursor.fetchall()}
@@ -438,16 +450,7 @@ def rename_inventory(inventory_id: UUID, data: InventoryUpdate, user_id: UUID = 
 def delete_inventory(inventory_id: UUID, user_id: UUID = Depends(get_current_user_id)):
     with get_connection() as conn:
         with conn.cursor() as cursor:
-            cursor.execute("""
-                SELECT i.id
-                FROM public.inventories AS i
-                JOIN public.spaces AS s ON i.space_id = s.id
-                WHERE i.id = %s AND s.owner_id = %s
-                FOR UPDATE OF i;
-            """, (inventory_id, user_id))
-
-            if cursor.fetchone() is None:
-                raise HTTPException(status_code=404, detail="Inventory not found")
+            lock_owned_inventory(cursor, inventory_id, user_id)
 
             cursor.execute("""
                 DELETE FROM public.inventory_items
@@ -472,22 +475,43 @@ def create_inventory_item(inventory_id: UUID, data: InventoryItemCreateRequest, 
 
     with get_connection() as conn:
         with conn.cursor() as cursor:
+            lock_owned_inventory(cursor, inventory_id, user_id)
+
+            cursor.execute("""
+                WITH pending_items AS (
+                    SELECT id,
+                        (
+                            SELECT COALESCE(MAX(position), -1)
+                            FROM public.inventory_items
+                            WHERE inventory_id = %s
+                        ) + ROW_NUMBER() OVER (
+                            ORDER BY created_at, id
+                        ) AS new_position
+                    FROM public.inventory_items
+                    WHERE inventory_id = %s
+                        AND position IS NULL
+                )
+                UPDATE public.inventory_items AS item
+                SET position = pending_items.new_position
+                FROM pending_items
+                WHERE item.id = pending_items.id;
+            """, [inventory_id, inventory_id])
+
             cursor.execute("""
                 INSERT INTO public.inventory_items
-                    (inventory_id, name, quantity, unit, low_stock_threshold)
-                SELECT i.id, %s, %s, %s, %s
-                FROM public.inventories AS i
-                JOIN public.spaces AS s ON i.space_id = s.id
-                WHERE i.id = %s AND s.owner_id = %s
+                    (inventory_id, name, quantity, unit, low_stock_threshold, position)
+                VALUES (
+                    %s, %s, %s, %s, %s,
+                    (
+                        SELECT COALESCE(MAX(position), -1) + 1
+                        FROM public.inventory_items
+                        WHERE inventory_id = %s
+                    )
+                )
                 RETURNING id, name, quantity, unit, low_stock_threshold;
-            """, (name, data.quantity, unit, data.low_stock_threshold, inventory_id, user_id))
+            """, (inventory_id, name, data.quantity, unit, data.low_stock_threshold, inventory_id))
 
-            new_item = cursor.fetchone()
-
-            if new_item is None:
-                raise HTTPException(status_code=404, detail="Inventory not found")
-
-            return new_item
+            return cursor.fetchone()
 
 @app.patch("/inventories/{inventory_id}/items/{item_id}", response_model=InventoryItemResponse)
 def update_inventory_item(inventory_id: UUID, item_id: UUID, data: InventoryItemUpdate, user_id: UUID = Depends(get_current_user_id)):
@@ -544,16 +568,13 @@ def update_inventory_item(inventory_id: UUID, item_id: UUID, data: InventoryItem
 def delete_inventory_item(inventory_id: UUID, item_id: UUID, user_id: UUID = Depends(get_current_user_id)):
     with get_connection() as conn:
         with conn.cursor() as cursor:
+            lock_owned_inventory(cursor, inventory_id, user_id)
+
             cursor.execute("""
-                DELETE FROM public.inventory_items AS it
-                USING public.inventories AS i, public.spaces AS s
-                WHERE it.id = %s
-                    AND it.inventory_id = i.id
-                    AND i.id = %s
-                    AND i.space_id = s.id
-                    AND s.owner_id = %s
-                RETURNING it.id;
-            """, (item_id, inventory_id, user_id))
+                DELETE FROM public.inventory_items
+                WHERE id = %s AND inventory_id = %s
+                RETURNING id;
+            """, (item_id, inventory_id))
 
             if cursor.fetchone() is None:
                 raise HTTPException(status_code=404, detail="Item not found")
