@@ -3,18 +3,43 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Link } from "expo-router";
 
-import PersonalIcon from "@/assets/icons/personal_space.svg";
+import AccountIcon from "@/assets/icons/account.svg";
+import InventoryIcon from "@/assets/icons/inventory.svg";
+import ListIcon from "@/assets/icons/list.svg";
+import LogoutIcon from "@/assets/icons/logout.svg";
 import SettingsIcon from "@/assets/icons/settings.svg";
+import SharedIcon from "@/assets/icons/shared_space.svg";
+import CMLogo from "@/assets/images/CM_Logo.svg";
+import OnHandWordmark from "@/assets/images/wordmark.svg";
 
-import LoadingIndicator from "@/components/ui/LoadingIndicator";
 import MessageDialog from "@/components/dialogs/MessageDialog";
+import LoadingIndicator from "@/components/ui/LoadingIndicator";
 
 import { useAuth } from "@/context/AuthContext";
-
 import { supabase } from "@/lib/supabase";
-
 import { colors } from "@/theme/colors";
 import { sharedStyles } from "@/theme/styles";
+
+const features = [
+  {
+    Icon: ListIcon,
+    color: colors.primary,
+    title: "Plan with purpose",
+    description: "Create lists for whatever life has in store.",
+  },
+  {
+    Icon: InventoryIcon,
+    color: colors.secondary,
+    title: "Know what you have",
+    description: "Organize collections, track quantities, and know when stock runs low.",
+  },
+  {
+    Icon: SharedIcon,
+    color: colors.secondary,
+    title: "Stay connected",
+    description: "Shared Spaces and collaborative organization are planned for the future.",
+  },
+];
 
 export default function SettingsScreen() {
   const { session, loading } = useAuth();
@@ -46,11 +71,8 @@ export default function SettingsScreen() {
     <SafeAreaView style={sharedStyles.screen}>
       <View style={sharedStyles.rowBetween}>
         <Text style={sharedStyles.title}>Settings</Text>
-
         <SettingsIcon width={30} height={30} color={colors.text} />
       </View>
-
-      <Text style={styles.heroTitle}>Make onhand yours.</Text>
 
       <View style={sharedStyles.divider} />
 
@@ -78,16 +100,17 @@ export default function SettingsScreen() {
           <View style={[sharedStyles.card, styles.card]}>
             <View style={[sharedStyles.row, styles.accountRow]}>
               <View style={styles.accountIcon}>
-                <PersonalIcon width={28} height={28} color={colors.secondary} />
+                <AccountIcon width={26} height={26} color={colors.secondary} />
               </View>
 
               <View style={styles.accountInfo}>
                 <Text style={sharedStyles.cardTitle}>
                   {session ? "Personal account" : "Not signed in"}
                 </Text>
-
                 <Text style={sharedStyles.subtitle}>
-                  {session?.user.email ?? "Sign in to access your workspace"}
+                  {session
+                    ? (session.user.email ?? "Signed in")
+                    : "Sign in to access your workspace"}
                 </Text>
               </View>
             </View>
@@ -96,7 +119,7 @@ export default function SettingsScreen() {
 
             {session ? (
               <Pressable
-                style={styles.action}
+                style={[sharedStyles.rowBetween, styles.action]}
                 disabled={signingOut}
                 onPress={() => {
                   setSignOutError(null);
@@ -104,10 +127,11 @@ export default function SettingsScreen() {
                 }}
               >
                 <Text style={sharedStyles.dangerText}>Sign out</Text>
+                <LogoutIcon width={20} height={20} color={colors.danger} />
               </Pressable>
             ) : (
-              <Link href="/sign-in" asChild>
-                <Pressable style={styles.action}>
+              <Link href="/sign-in" push asChild>
+                <Pressable style={[sharedStyles.rowBetween, styles.action]}>
                   <Text style={sharedStyles.actionText}>Sign in or create account</Text>
                 </Pressable>
               </Link>
@@ -115,12 +139,32 @@ export default function SettingsScreen() {
           </View>
         )}
 
-        <Text style={styles.sectionLabel}>About</Text>
+        <Text style={styles.sectionLabel}>About onhand</Text>
 
         <View style={[sharedStyles.card, styles.card]}>
-          <Text style={styles.brand}>onhand</Text>
+          <View style={styles.brand}>
+            <OnHandWordmark width="100%" height={64} />
+            <Text style={styles.tagline}>Everything in its place.</Text>
+          </View>
 
-          <Text style={sharedStyles.subtitle}>Everything in its place.</Text>
+          <Text style={styles.description}>
+            Your lists, inventories, and everyday essentials - together in one connected workspace.
+            Onhand is built to help you spend less time organizing the little things.
+          </Text>
+
+          <View style={styles.cardDivider} />
+
+          {features.map(({ Icon, color, title, description }) => (
+            <View key={title} style={styles.featureRow}>
+              <Icon width={26} height={26} color={color} />
+              <View style={styles.featureInfo}>
+                <Text style={sharedStyles.itemTitle}>{title}</Text>
+                <Text style={[sharedStyles.subtitle, styles.featureDescription]}>
+                  {description}
+                </Text>
+              </View>
+            </View>
+          ))}
 
           <View style={styles.cardDivider} />
 
@@ -129,21 +173,22 @@ export default function SettingsScreen() {
             <Text style={sharedStyles.subtitle}>Development</Text>
           </View>
         </View>
+
+        <View style={styles.footer}>
+          <CMLogo width={44} height={44} />
+          <Text style={styles.copyright}>Designed and developed by Corbin Moseman</Text>
+          <Text style={styles.copyright}>© {new Date().getFullYear()} Corbin Moseman</Text>
+        </View>
       </ScrollView>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  heroTitle: {
-    fontSize: 24,
-    fontWeight: "700",
-    color: colors.text,
-    marginVertical: 24,
-  },
   content: {
+    flexGrow: 1,
     gap: 12,
-    paddingBottom: 90,
+    paddingBottom: 104,
   },
   sectionLabel: {
     fontSize: 12,
@@ -178,11 +223,46 @@ const styles = StyleSheet.create({
   },
   action: {
     minHeight: 44,
-    justifyContent: "center",
   },
   brand: {
-    fontSize: 28,
-    fontWeight: "700",
-    color: colors.primary,
+    width: "100%",
+    maxWidth: 220,
+    alignSelf: "center",
+    alignItems: "center",
+    gap: 8,
+  },
+  tagline: {
+    color: colors.text,
+    fontSize: 15,
+    fontWeight: "600",
+    textAlign: "center",
+  },
+  description: {
+    color: colors.muted,
+    fontSize: 14,
+    lineHeight: 21,
+  },
+  featureRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 14,
+  },
+  featureInfo: {
+    flex: 1,
+    gap: 4,
+  },
+  featureDescription: {
+    lineHeight: 20,
+  },
+  footer: {
+    marginTop: "auto",
+    paddingTop: 24,
+    alignItems: "center",
+    gap: 8,
+  },
+  copyright: {
+    fontSize: 11,
+    color: colors.muted,
+    textAlign: "center",
   },
 });
