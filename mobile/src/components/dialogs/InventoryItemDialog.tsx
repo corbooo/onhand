@@ -25,9 +25,7 @@ type InventoryItemDialogProps = {
 };
 
 const fieldRows = [
-  [
-    { key: "name", label: "Item name", numeric: false, maxLength: 100 },
-  ],
+  [{ key: "name", label: "Item name", numeric: false, maxLength: 100 }],
   [
     { key: "quantity", label: "Quantity", numeric: true, maxLength: 50 },
     { key: "unit", label: "Unit", numeric: false, maxLength: 50 },
@@ -70,9 +68,7 @@ export default function InventoryItemDialog({
             {index === 1 && (
               <>
                 <View style={{ height: 1, backgroundColor: colors.border }} />
-                <Text style={sharedStyles.subtitle}>
-                  Stock details (optional)
-                </Text>
+                <Text style={sharedStyles.subtitle}>Stock details (optional)</Text>
               </>
             )}
 
@@ -80,11 +76,7 @@ export default function InventoryItemDialog({
               {row.map((field) => (
                 <View key={field.key} style={{ flex: 1, minWidth: 0, gap: 6 }}>
                   <Text
-                    style={
-                      field.key === "name"
-                        ? sharedStyles.itemTitle
-                        : sharedStyles.subtitle
-                    }
+                    style={field.key === "name" ? sharedStyles.itemTitle : sharedStyles.subtitle}
                   >
                     {field.label}
                   </Text>
@@ -92,9 +84,7 @@ export default function InventoryItemDialog({
                   <TextInput
                     style={[sharedStyles.input, { flex: 0 }]}
                     value={draft[field.key]}
-                    onChangeText={(value) =>
-                      onChange({ ...draft, [field.key]: value })
-                    }
+                    onChangeText={(value) => onChange({ ...draft, [field.key]: value })}
                     keyboardType={field.numeric ? "decimal-pad" : "default"}
                     editable={!busy}
                     maxLength={field.maxLength}

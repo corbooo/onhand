@@ -362,7 +362,6 @@ export default function SpaceDetailScreen() {
                     ) : (
                       <InventoryIcon width={26} height={26} color={colors.secondary} />
                     )}
-                    
 
                     <View style={{ flex: 1 }}>
                       <Text style={sharedStyles.itemTitle}>{resource.name}</Text>

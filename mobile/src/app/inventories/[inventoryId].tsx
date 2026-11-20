@@ -229,18 +229,18 @@ export default function InventoryScreen() {
     <SafeAreaView style={sharedStyles.screen}>
       <Stack.Screen options={{ headerShown: false }} />
 
-      <Pressable 
+      <Pressable
         style={styles.backButton}
         onPress={() => {
-            if (router.canGoBack()) {
-                router.back();
-            } else {
-                router.replace("/(tabs)/spaces");
-            }
+          if (router.canGoBack()) {
+            router.back();
+          } else {
+            router.replace("/(tabs)/spaces");
+          }
         }}
       >
-        <View style={{ transform: [{ rotate: "180deg" }]}}>
-            <ForwardIcon width={20} height={20} color={colors.muted} />
+        <View style={{ transform: [{ rotate: "180deg" }] }}>
+          <ForwardIcon width={20} height={20} color={colors.muted} />
         </View>
       </Pressable>
 
