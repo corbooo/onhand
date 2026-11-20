@@ -1,6 +1,8 @@
 export const colors = {
   primary: "#ff6400",
   secondary: "#4bc8c8",
+  inventory: "#94a3b8",
+  folder: "#d7a55a",
 
   background: "#0f0f0f",
   surface: "#232323",

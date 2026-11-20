@@ -17,6 +17,7 @@ type ExpandableMenuProps = {
 
 const BUTTON_SIZE = 52;
 const ADD_SIZE = BUTTON_SIZE + 10;
+const ADD_WIDTH = 88;
 const DOCK_GAP = 10;
 
 const destinations = [
@@ -36,7 +37,10 @@ export default function ExpandableMenu({ onAdd }: ExpandableMenuProps) {
 
   const current = destinations.find((destination) => destination.path === pathname);
   const canAdd =
-    pathname === "/spaces" || pathname.startsWith("/spaces/") || pathname.startsWith("/lists/");
+    pathname === "/spaces" ||
+    pathname.startsWith("/spaces/") ||
+    pathname.startsWith("/lists/") ||
+    pathname.startsWith("/inventories/");
 
   const navigationWidth = progress.interpolate({
     inputRange: [0, 1],
@@ -129,7 +133,7 @@ export default function ExpandableMenu({ onAdd }: ExpandableMenuProps) {
               onAdd();
             }}
           >
-            <AddIcon width={24} height={24} color={colors.primary} />
+            <AddIcon width={28} height={28} color={colors.onPrimary} />
           </Pressable>
         )}
       </View>
@@ -177,12 +181,10 @@ const styles = StyleSheet.create({
     gap: DOCK_GAP,
   },
   addBubble: {
-    width: ADD_SIZE,
+    width: ADD_WIDTH,
     height: ADD_SIZE,
     borderRadius: ADD_SIZE / 2,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.borderWarm,
+    backgroundColor: colors.primary,
     alignItems: "center",
     justifyContent: "center",
   },

@@ -54,7 +54,7 @@ function isLowStock(item: InventoryItem): boolean {
 }
 
 export default function InventoryScreen() {
-  const { inventoryId } = useLocalSearchParams<{ inventoryId: string }>();
+  const { inventoryId, create } = useLocalSearchParams<{ inventoryId: string; create?: string }>();
   const router = useRouter();
   const { session, loading: authLoading } = useAuth();
 
@@ -106,6 +106,16 @@ export default function InventoryScreen() {
       active = false;
     };
   }, [inventoryId, userId, authLoading]);
+
+  useEffect(() => {
+    if (create !== "item" || authLoading || loading) return;
+
+    router.setParams({ create: "" });
+
+    if (userId && inventory && !error) {
+      openCreateDialog();
+    }
+  }, [create, router, authLoading, loading, userId, inventory, error]);
 
   function openCreateDialog() {
     setDraft(emptyDraft);
@@ -296,16 +306,6 @@ export default function InventoryScreen() {
 
           <View style={sharedStyles.divider} />
 
-          <View style={styles.sectionHeader}>
-            <Pressable
-              style={[sharedStyles.primaryButton, styles.addButton]}
-              onPress={openCreateDialog}
-              disabled={saving || removing}
-            >
-              <Text style={sharedStyles.primaryButtonText}>+ Add item</Text>
-            </Pressable>
-          </View>
-
           {inventory.items.length === 0 ? (
             <EmptyState
               title="Nothing here yet"
@@ -342,12 +342,6 @@ export default function InventoryScreen() {
 }
 
 const styles = StyleSheet.create({
-  sectionHeader: {
-    flexDirection: "row",
-    justifyContent: "flex-end",
-    alignItems: "center",
-    marginBottom: 16,
-  },
   backButton: {
     width: 40,
     height: 40,
@@ -381,10 +375,6 @@ const styles = StyleSheet.create({
     fontSize: 36,
     fontWeight: "700",
     color: colors.text,
-  },
-  addButton: {
-    paddingVertical: 10,
-    paddingHorizontal: 14,
   },
   inventory: {
     flex: 1,

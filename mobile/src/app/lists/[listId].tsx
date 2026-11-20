@@ -77,16 +77,6 @@ export default function ListScreen() {
   const checkedProgress = totalItems > 0 ? checkedCount / totalItems : 0;
 
   useEffect(() => {
-    if (create !== "item" || authLoading || loading) return;
-
-    router.setParams({ create: "" });
-
-    if (userId && list && !error) {
-      openCreateDialog();
-    }
-  }, [create, router, authLoading, loading, userId, list, error]);
-
-  useEffect(() => {
     let active = true;
 
     setList(null);
@@ -118,6 +108,16 @@ export default function ListScreen() {
       active = false;
     };
   }, [listId, userId, authLoading]);
+
+  useEffect(() => {
+    if (create !== "item" || authLoading || loading) return;
+
+    router.setParams({ create: "" });
+
+    if (userId && list && !error) {
+      openCreateDialog();
+    }
+  }, [create, router, authLoading, loading, userId, list, error]);
 
   function openCreateDialog() {
     setNewItemName("");
@@ -418,16 +418,6 @@ export default function ListScreen() {
 
           <View style={sharedStyles.divider} />
 
-          <View style={styles.sectionHeader}>
-            <Pressable
-              style={[sharedStyles.primaryButton, styles.addButton]}
-              onPress={() => openCreateDialog()}
-              disabled={adding || updatingItemId !== null || removingChecked}
-            >
-              <Text style={sharedStyles.primaryButtonText}>+ Add item</Text>
-            </Pressable>
-          </View>
-
           {list.items.length === 0 ? (
             <EmptyState
               title="Nothing here yet"
@@ -522,13 +512,6 @@ const styles = StyleSheet.create({
     letterSpacing: 1,
     textAlign: "center",
   },
-  sectionHeader: {
-    flexDirection: "row",
-    justifyContent: "flex-end",
-    alignItems: "center",
-    gap: 12,
-    marginBottom: 16,
-  },
   progressTrack: {
     height: 5,
     backgroundColor: colors.border,
@@ -549,10 +532,6 @@ const styles = StyleSheet.create({
   },
   subtitle: {
     marginTop: 4,
-  },
-  addButton: {
-    paddingVertical: 10,
-    paddingHorizontal: 14,
   },
   list: {
     flex: 1,

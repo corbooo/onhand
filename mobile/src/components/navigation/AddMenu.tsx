@@ -1,5 +1,11 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
+import AddIcon from "@/assets/icons/add.svg";
+import FolderIcon from "@/assets/icons/folder.svg";
+import InventoryIcon from "@/assets/icons/inventory.svg";
+import ListIcon from "@/assets/icons/list.svg";
+import SpacesIcon from "@/assets/icons/spaces.svg";
+
 import { colors } from "@/theme/colors";
 
 type AddMenuProps = {
@@ -8,11 +14,21 @@ type AddMenuProps = {
   onSelect: (option: string) => void;
 };
 
+const optionDetails: Record<string, { Icon: typeof AddIcon; color: string }> = {
+  "Add Item": { Icon: AddIcon, color: colors.primary },
+  "New List": { Icon: ListIcon, color: colors.primary },
+  "New Inventory": { Icon: InventoryIcon, color: colors.inventory },
+  "New Folder": { Icon: FolderIcon, color: colors.folder },
+  "New Space": { Icon: SpacesIcon, color: colors.secondary },
+  "Choose a Space": { Icon: SpacesIcon, color: colors.secondary },
+};
+
 export default function AddMenu({ options, enabledOptions, onSelect }: AddMenuProps) {
   return (
     <View style={styles.panel}>
       {options.map((option) => {
         const enabled = enabledOptions.includes(option);
+        const { Icon, color } = optionDetails[option] ?? { Icon: AddIcon, color: colors.muted };
 
         return (
           <Pressable
@@ -21,6 +37,7 @@ export default function AddMenu({ options, enabledOptions, onSelect }: AddMenuPr
             disabled={!enabled}
             onPress={() => onSelect(option)}
           >
+            <Icon width={26} height={26} color={color} />
             <Text style={styles.optionText}>{option}</Text>
           </Pressable>
         );
@@ -31,23 +48,27 @@ export default function AddMenu({ options, enabledOptions, onSelect }: AddMenuPr
 
 const styles = StyleSheet.create({
   panel: {
-    width: 220,
-    padding: 6,
-    gap: 6,
+    width: 280,
+    padding: 8,
+    gap: 8,
     backgroundColor: colors.surface,
     borderColor: colors.border,
     borderWidth: 1,
-    borderRadius: 16,
+    borderRadius: 20,
   },
   option: {
-    paddingVertical: 8,
-    paddingHorizontal: 12,
-    borderRadius: 10,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 14,
+    minHeight: 56,
+    paddingHorizontal: 16,
+    borderRadius: 12,
     borderWidth: 1,
     borderColor: colors.border,
   },
   optionText: {
     color: colors.text,
-    fontSize: 14,
+    fontSize: 16,
+    fontWeight: "600",
   },
 });

@@ -23,7 +23,9 @@ export default function RootLayout() {
 
   const [addOpen, setAddOpen] = useState(false);
 
-  const options = pathname.startsWith("/lists/")
+  const isItemScreen = pathname.startsWith("/lists/") || pathname.startsWith("/inventories/");
+
+  const options = isItemScreen
     ? ["Add Item"]
     : pathname.startsWith("/spaces/")
       ? ["New List", "New Inventory", "New Folder"]
@@ -76,7 +78,7 @@ export default function RootLayout() {
       closeAddMenu(() => {
         router.setParams({ create: "list" });
       });
-    } else if (option === "Add Item" && pathname.startsWith("/lists/")) {
+    } else if (option === "Add Item" && isItemScreen) {
       closeAddMenu(() => {
         router.setParams({ create: "item" });
       });
@@ -138,7 +140,7 @@ export default function RootLayout() {
                 enabledOptions={
                   pathname.startsWith("/spaces/")
                     ? ["New List", "New Inventory"]
-                    : pathname.startsWith("/lists/")
+                    : isItemScreen
                       ? ["Add Item"]
                       : []
                 }
