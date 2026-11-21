@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import { DraxList } from "react-native-drax";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 
@@ -313,15 +314,26 @@ export default function InventoryScreen() {
               onPress={openCreateDialog}
             />
           ) : (
-            <ScrollView
+            <DraxList
+              containerStyle={styles.inventory}
               style={styles.inventory}
               contentContainerStyle={styles.inventoryContent}
-              showsVerticalScrollIndicator={false}
-            >
-              <View style={styles.itemGroup}>
-                {inventory.items.map((item, index) => (
+              lockToMainAxis
+              data={inventory.items}
+              keyExtractor={(item) => item.id}
+              longPressDelay={300}
+              onReorder={({ data }) => {
+                setInventory((current) => (current ? { ...current, items: data } : current));
+              }}
+              renderItem={({ item, index }) => (
+                <View
+                  style={[
+                    styles.draggableItem,
+                    index === 0 && styles.firstItem,
+                    index === inventory.items.length - 1 && styles.lastItem,
+                  ]}
+                >
                   <InventoryItemRow
-                    key={item.id}
                     name={item.name}
                     quantity={item.quantity}
                     unit={item.unit}
@@ -331,9 +343,9 @@ export default function InventoryScreen() {
                     onEdit={() => openEditDialog(item)}
                     onRemove={() => openRemoveDialog(item)}
                   />
-                ))}
-              </View>
-            </ScrollView>
+                </View>
+              )}
+            />
           )}
         </>
       )}
@@ -387,5 +399,19 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     paddingHorizontal: 16,
     paddingVertical: 4,
+  },
+  draggableItem: {
+    backgroundColor: colors.surface,
+    paddingHorizontal: 16,
+  },
+  firstItem: {
+    borderTopLeftRadius: 16,
+    borderTopRightRadius: 16,
+    paddingTop: 4,
+  },
+  lastItem: {
+    borderBottomLeftRadius: 16,
+    borderBottomRightRadius: 16,
+    paddingBottom: 4,
   },
 });
