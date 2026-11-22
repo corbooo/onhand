@@ -1,7 +1,6 @@
 import { useRef, useState } from "react";
 import type { ComponentRef } from "react";
 import { Animated, Pressable, StyleSheet, View } from "react-native";
-import { DraxProvider } from "react-native-drax";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { BlurTargetView, BlurView } from "expo-blur";
@@ -93,69 +92,67 @@ export default function RootLayout() {
 
   return (
     <GestureHandlerRootView style={{ flex: 1, backgroundColor: colors.background }}>
-      <DraxProvider style={{ flex: 1, backgroundColor: colors.background }}>
-        <AuthProvider>
-          <View style={{ flex: 1 }}>
-            <BlurTargetView ref={blurTarget} style={{ flex: 1 }}>
-              <Stack
-                screenOptions={{
-                  headerStyle: { backgroundColor: colors.background },
-                  headerTintColor: colors.text,
-                }}
+      <AuthProvider>
+        <View style={{ flex: 1 }}>
+          <BlurTargetView ref={blurTarget} style={{ flex: 1 }}>
+            <Stack
+              screenOptions={{
+                headerStyle: { backgroundColor: colors.background },
+                headerTintColor: colors.text,
+              }}
+            >
+              <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+              <Stack.Screen name="lists/[listId]" />
+            </Stack>
+
+            <ExpandableMenu onAdd={openAddMenu} />
+          </BlurTargetView>
+
+          {addOpen && (
+            <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
+              <Animated.View
+                pointerEvents="none"
+                style={[StyleSheet.absoluteFill, { opacity: fade }]}
               >
-                <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-                <Stack.Screen name="lists/[listId]" />
-              </Stack>
+                <BlurView
+                  blurTarget={blurTarget}
+                  blurMethod="dimezisBlurViewSdk31Plus"
+                  intensity={10}
+                  tint="dark"
+                  style={StyleSheet.absoluteFill}
+                />
 
-              <ExpandableMenu onAdd={openAddMenu} />
-            </BlurTargetView>
+                <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.overlay }]} />
+              </Animated.View>
 
-            {addOpen && (
-              <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
-                <Animated.View
-                  pointerEvents="none"
-                  style={[StyleSheet.absoluteFill, { opacity: fade }]}
-                >
-                  <BlurView
-                    blurTarget={blurTarget}
-                    blurMethod="dimezisBlurViewSdk31Plus"
-                    intensity={10}
-                    tint="dark"
-                    style={StyleSheet.absoluteFill}
-                  />
+              <Pressable style={StyleSheet.absoluteFill} onPress={() => closeAddMenu()} />
 
-                  <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.overlay }]} />
-                </Animated.View>
-
-                <Pressable style={StyleSheet.absoluteFill} onPress={() => closeAddMenu()} />
-
-                <Animated.View
-                  style={[
-                    styles.addPosition,
-                    {
-                      bottom: Math.max(insets.bottom, 16) + 85,
-                      opacity: fade,
-                      transform: [{ translateY: rise }],
-                    },
-                  ]}
-                >
-                  <AddMenu
-                    options={options}
-                    enabledOptions={
-                      pathname.startsWith("/spaces/")
-                        ? ["New List", "New Inventory"]
-                        : isItemScreen
-                          ? ["Add Item"]
-                          : []
-                    }
-                    onSelect={handleAddOption}
-                  />
-                </Animated.View>
-              </View>
-            )}
-          </View>
-        </AuthProvider>
-      </DraxProvider>
+              <Animated.View
+                style={[
+                  styles.addPosition,
+                  {
+                    bottom: Math.max(insets.bottom, 16) + 85,
+                    opacity: fade,
+                    transform: [{ translateY: rise }],
+                  },
+                ]}
+              >
+                <AddMenu
+                  options={options}
+                  enabledOptions={
+                    pathname.startsWith("/spaces/")
+                      ? ["New List", "New Inventory"]
+                      : isItemScreen
+                        ? ["Add Item"]
+                        : []
+                  }
+                  onSelect={handleAddOption}
+                />
+              </Animated.View>
+            </View>
+          )}
+        </View>
+      </AuthProvider>
     </GestureHandlerRootView>
   );
 }
