@@ -29,7 +29,7 @@ const features = [
   },
   {
     Icon: InventoryIcon,
-    color: colors.secondary,
+    color: colors.inventory,
     title: "Know what you have",
     description: "Organize collections, track quantities, and know when stock runs low.",
   },

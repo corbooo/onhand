@@ -360,7 +360,7 @@ export default function SpaceDetailScreen() {
                     {resource.type === "list" ? (
                       <ListIcon width={26} height={26} color={colors.primary} />
                     ) : (
-                      <InventoryIcon width={26} height={26} color={colors.secondary} />
+                      <InventoryIcon width={26} height={26} color={colors.inventory} />
                     )}
 
                     <View style={{ flex: 1 }}>

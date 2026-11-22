@@ -72,6 +72,9 @@ export default function InventoryScreen() {
   const [removing, setRemoving] = useState(false);
   const [removeError, setRemoveError] = useState<string | null>(null);
 
+  const [reordering, setReordering] = useState(false);
+  const [reorderError, setReorderError] = useState<string | null>(null);
+
   const userId = session?.user.id;
 
   const totalItems = inventory?.items.length ?? 0;
@@ -236,6 +239,36 @@ export default function InventoryScreen() {
     }
   }
 
+  async function reorderItems(items: InventoryItem[]) {
+    if (!inventory || reordering || saving || removing) return;
+
+    const inventoryId = inventory.id;
+    const previousItems = inventory.items;
+
+    setReordering(true);
+    setReorderError(null);
+
+    setInventory((current) =>
+      current?.id === inventoryId ? { ...current, items } : current,
+    );
+
+    try {
+      await apiPatch<void>(`/inventories/${inventoryId}/items/reorder`, {
+        item_ids: items.map((item) => item.id),
+      });
+    } catch {
+      setInventory((current) =>
+        current?.id === inventoryId
+          ? { ...current, items: previousItems }
+          : current,
+      );
+
+      setReorderError("Could not save item order. Previous order restored.");
+    } finally {
+      setReordering(false);
+    }
+  }
+
   return (
     <SafeAreaView style={sharedStyles.screen}>
       <Stack.Screen options={{ headerShown: false }} />
@@ -307,6 +340,10 @@ export default function InventoryScreen() {
 
           <View style={sharedStyles.divider} />
 
+          {reorderError && (
+            <Text style={{ color: colors.danger, marginBottom: 12 }}>{reorderError}</Text>
+          )}
+
           {inventory.items.length === 0 ? (
             <EmptyState
               title="Nothing here yet"
@@ -318,13 +355,12 @@ export default function InventoryScreen() {
               containerStyle={styles.inventory}
               style={styles.inventory}
               contentContainerStyle={styles.inventoryContent}
+              itemDraxViewProps={{ draggable: !reordering && !saving && !removing }}
               lockToMainAxis
               data={inventory.items}
               keyExtractor={(item) => item.id}
               longPressDelay={300}
-              onReorder={({ data }) => {
-                setInventory((current) => (current ? { ...current, items: data } : current));
-              }}
+              onReorder={({ data }) => void reorderItems(data)}
               renderItem={({ item, index }) => (
                 <View
                   style={[
@@ -339,7 +375,7 @@ export default function InventoryScreen() {
                     unit={item.unit}
                     lowStock={isLowStock(item)}
                     divider={index > 0}
-                    disabled={saving || removing}
+                    disabled={saving || removing || removing}
                     onEdit={() => openEditDialog(item)}
                     onRemove={() => openRemoveDialog(item)}
                   />
