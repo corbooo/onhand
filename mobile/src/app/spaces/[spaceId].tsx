@@ -16,6 +16,7 @@ import LoadingIndicator from "@/components/ui/LoadingIndicator";
 import MessageDialog from "@/components/dialogs/MessageDialog";
 import NameDialog from "@/components/dialogs/NameDialog";
 
+import { useScreenActions } from "@/context/MenuContext";
 import { useSpaces } from "@/hooks/useSpaces";
 
 import { apiGet, apiPost, apiPatch, apiDelete } from "@/lib/api";
@@ -43,7 +44,7 @@ const resourcePaths = {
 } as const;
 
 export default function SpaceDetailScreen() {
-  const { spaceId, create } = useLocalSearchParams<{ spaceId: string; create?: string }>();
+  const { spaceId } = useLocalSearchParams<{ spaceId: string }>();
   const router = useRouter();
   const { spaces, userId, authLoading } = useSpaces();
 
@@ -127,17 +128,11 @@ export default function SpaceDetailScreen() {
     };
   }, [spaceId, userId, authLoading]);
 
-  useEffect(() => {
-    if ((create !== "list" && create !== "inventory") || authLoading || loading) return;
-
-    router.setParams({ create: "" });
-
-    if (userId && !error) {
-      setNewResourceName("");
-      setNameError(null);
-      setCreateType(create);
-    }
-  }, [create, router, userId, authLoading, loading, error]);
+  function openCreateDialog(type: ResourceType) {
+    setNewResourceName("");
+    setNameError(null);
+    setCreateType(type);
+  }
 
   async function handleAddResource() {
     const name = newResourceName.trim();
@@ -230,6 +225,25 @@ export default function SpaceDetailScreen() {
     setDeleteError(null);
     setDeletingResource(resource);
   }
+
+  const canCreate = !!userId && !!spaceId && !authLoading && !loading && !error && !creating;
+
+  useScreenActions([
+    {
+      label: "New List",
+      enabled: canCreate,
+      onPress: () => openCreateDialog("list"),
+    },
+    {
+      label: "New Inventory",
+      enabled: canCreate,
+      onPress: () => openCreateDialog("inventory"),
+    },
+    {
+      label: "New Folder",
+      enabled: false,
+    },
+  ]);
 
   return (
     <SafeAreaView style={sharedStyles.screen}>
@@ -334,7 +348,7 @@ export default function SpaceDetailScreen() {
           icon={<ListIcon width={52} height={52} color={colors.primary} />}
           title="Nothing here yet"
           hint="Add your first list"
-          onPress={() => router.setParams({ create: "list" })}
+          onPress={() => openCreateDialog("list")}
         />
       ) : (
         <ScrollView
