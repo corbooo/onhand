@@ -2,7 +2,14 @@ import { useEffect, useState } from "react";
 import type { ScrollView } from "react-native";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import Animated, { useAnimatedRef } from "react-native-reanimated";
+import Animated, {
+  Extrapolation,
+  interpolate,
+  useAnimatedRef,
+  useAnimatedScrollHandler,
+  useAnimatedStyle,
+  useSharedValue,
+} from "react-native-reanimated";
 import Sortable from "react-native-sortables";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 
@@ -56,7 +63,7 @@ function isLowStock(item: InventoryItem): boolean {
   );
 }
 
-function getInventoryItemKey(item: InventoryItem) : string {
+function getInventoryItemKey(item: InventoryItem): string {
   return item.id;
 }
 
@@ -65,6 +72,17 @@ export default function InventoryScreen() {
   const router = useRouter();
   const { session, loading: authLoading } = useAuth();
   const scrollRef = useAnimatedRef<ScrollView>();
+  const scrollY = useSharedValue(0);
+
+  const handleScroll = useAnimatedScrollHandler({
+    onScroll: (event) => {
+      scrollY.value = event.contentOffset.y;
+    },
+  });
+
+  const compactHeaderStyle = useAnimatedStyle(() => ({
+    opacity: interpolate(scrollY.value, [120, 180], [0, 1], Extrapolation.CLAMP),
+  }));
 
   const [inventory, setInventory] = useState<InventoryDetail | null>(null);
   const [loading, setLoading] = useState(true);
@@ -255,9 +273,7 @@ export default function InventoryScreen() {
     setReordering(true);
     setReorderError(null);
 
-    setInventory((current) =>
-      current?.id === inventoryId ? { ...current, items } : current,
-    );
+    setInventory((current) => (current?.id === inventoryId ? { ...current, items } : current));
 
     try {
       await apiPatch<void>(`/inventories/${inventoryId}/items/reorder`, {
@@ -265,9 +281,7 @@ export default function InventoryScreen() {
       });
     } catch {
       setInventory((current) =>
-        current?.id === inventoryId
-          ? { ...current, items: previousItems }
-          : current,
+        current?.id === inventoryId ? { ...current, items: previousItems } : current,
       );
 
       setReorderError("Could not save item order. Previous order restored.");
@@ -280,20 +294,45 @@ export default function InventoryScreen() {
     <SafeAreaView style={sharedStyles.screen}>
       <Stack.Screen options={{ headerShown: false }} />
 
-      <Pressable
-        style={styles.backButton}
-        onPress={() => {
-          if (router.canGoBack()) {
-            router.back();
-          } else {
-            router.replace("/(tabs)/spaces");
-          }
-        }}
-      >
-        <View style={{ transform: [{ rotate: "180deg" }] }}>
-          <ForwardIcon width={20} height={20} color={colors.muted} />
-        </View>
-      </Pressable>
+      <View style={styles.topBar}>
+        <Pressable
+          style={styles.backButton}
+          onPress={() => {
+            if (router.canGoBack()) {
+              router.back();
+            } else {
+              router.replace("/(tabs)/spaces");
+            }
+          }}
+        >
+          <View style={{ transform: [{ rotate: "180deg" }] }}>
+            <ForwardIcon width={20} height={20} color={colors.muted} />
+          </View>
+        </Pressable>
+
+        <Animated.View style={[styles.compactContent, compactHeaderStyle]}>
+          <View style={styles.compactIcon}>
+            <InventoryIcon width={26} height={26} color={colors.inventory} />
+          </View>
+
+          <View style={styles.compactDetails}>
+            <Text style={styles.compactSpace} numberOfLines={1}>
+              {inventory?.space_name}
+            </Text>
+
+            <Text style={styles.compactTitle} numberOfLines={1}>
+              {inventory?.name}
+            </Text>
+
+            <Text style={styles.compactCount}>
+              {totalItems} {totalItems === 1 ? "item" : "items"}
+              {lowStockCount > 0 && (
+                <Text style={styles.compactLowStock}>{` · ${lowStockCount} low stock`}</Text>
+              )}
+            </Text>
+          </View>
+        </Animated.View>
+      </View>
 
       <InventoryItemDialog
         visible={editor !== null}
@@ -328,13 +367,20 @@ export default function InventoryScreen() {
       ) : !inventory ? (
         <Text style={sharedStyles.subtitle}>Inventory not found.</Text>
       ) : (
-        <>
+        <Animated.ScrollView
+          ref={scrollRef}
+          style={styles.inventory}
+          contentContainerStyle={styles.inventoryContent}
+          onScroll={handleScroll}
+          scrollEventThrottle={16}
+          showsVerticalScrollIndicator={false}
+        >
           <View style={styles.header}>
             <View style={styles.iconContainer}>
               <InventoryIcon width={36} height={36} color={colors.inventory} />
             </View>
 
-            <Text style={styles.spaceLabel}>{inventory.space_name} / Inventory</Text>
+            <Text style={styles.spaceLabel}>{inventory.space_name}</Text>
             <Text style={styles.inventoryTitle}>{inventory.name}</Text>
 
             <Text style={sharedStyles.subtitle}>
@@ -358,54 +404,47 @@ export default function InventoryScreen() {
               onPress={openCreateDialog}
             />
           ) : (
-            <Animated.ScrollView
-              ref={scrollRef}
-              style={styles.inventory}
-              contentContainerStyle={styles.inventoryContent}
-              showsVerticalScrollIndicator={false}
-            >
-              <View style={styles.itemGroup}>
-                <Sortable.Grid
-                  columns={1}
-                  data={inventory.items}
-                  overDrag="none"
-                  keyExtractor={getInventoryItemKey}
-                  scrollableRef={scrollRef}
-                  sortEnabled={!reordering && !saving && !removing}
-                  dragActivationDelay={300}
-                  activeItemScale={1.03}
-                  inactiveItemOpacity={1}
-                  showDropIndicator
-                  customHandle
-                  dropIndicatorStyle={{
-                    backgroundColor: "rgba(75, 200, 200, 0.12)",
-                    borderColor: colors.secondary,
-                    borderRadius: 12,
-                  }}
-                  onDragEnd={({ data, fromIndex, toIndex }) => {
-                    if (fromIndex !== toIndex) {
-                      void reorderItems(data);
-                    }
-                  }}
-                  renderItem={({ item, index }) => (
-                    <View style={styles.draggableItem}>
-                      <InventoryItemRow
-                        name={item.name}
-                        quantity={item.quantity}
-                        unit={item.unit}
-                        lowStock={isLowStock(item)}
-                        divider={index > 0}
-                        disabled={saving || removing || reordering}
-                        onEdit={() => openEditDialog(item)}
-                        onRemove={() => openRemoveDialog(item)}
-                      />
-                    </View>
-                  )}
-                />
-              </View>
-            </Animated.ScrollView>
+            <View style={styles.itemGroup}>
+              <Sortable.Grid
+                columns={1}
+                data={inventory.items}
+                overDrag="none"
+                keyExtractor={getInventoryItemKey}
+                scrollableRef={scrollRef}
+                sortEnabled={!reordering && !saving && !removing}
+                dragActivationDelay={300}
+                activeItemScale={1.03}
+                inactiveItemOpacity={1}
+                showDropIndicator
+                customHandle
+                dropIndicatorStyle={{
+                  backgroundColor: "rgba(75, 200, 200, 0.12)",
+                  borderColor: colors.secondary,
+                  borderRadius: 12,
+                }}
+                onDragEnd={({ data, fromIndex, toIndex }) => {
+                  if (fromIndex !== toIndex) {
+                    void reorderItems(data);
+                  }
+                }}
+                renderItem={({ item, index }) => (
+                  <View style={styles.draggableItem}>
+                    <InventoryItemRow
+                      name={item.name}
+                      quantity={item.quantity}
+                      unit={item.unit}
+                      lowStock={isLowStock(item)}
+                      divider={index > 0}
+                      disabled={saving || removing || reordering}
+                      onEdit={() => openEditDialog(item)}
+                      onRemove={() => openRemoveDialog(item)}
+                    />
+                  </View>
+                )}
+              />
+            </View>
           )}
-        </>
+        </Animated.ScrollView>
       )}
     </SafeAreaView>
   );
@@ -417,6 +456,51 @@ const styles = StyleSheet.create({
     height: 40,
     alignItems: "flex-start",
     justifyContent: "center",
+  },
+  topBar: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    minHeight: 72,
+  },
+  compactContent: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+  },
+  compactIcon: {
+    width: 44,
+    height: 44,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.borderCool,
+    borderRadius: 12,
+  },
+  compactDetails: {
+    flex: 1,
+    gap: 2,
+  },
+  compactSpace: {
+    fontSize: 10,
+    fontWeight: "600",
+    color: colors.secondary,
+    textTransform: "uppercase",
+    letterSpacing: 0.6,
+  },
+  compactTitle: {
+    fontSize: 18,
+    fontWeight: "700",
+    color: colors.text,
+  },
+  compactCount: {
+    fontSize: 12,
+    color: colors.muted,
+  },
+  compactLowStock: {
+    color: colors.danger,
   },
   header: {
     gap: 8,
