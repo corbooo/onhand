@@ -53,28 +53,42 @@ export function useScreenActions(actions: MenuAction[]) {
   const { register, unregister } = useMenu();
 
   const owner = useRef(Symbol("screen"));
+  const focused = useRef(false);
   const latestActions = useRef(actions);
 
   useEffect(() => {
     latestActions.current = actions;
   }, [actions]);
 
+  const buildMenuActions = useCallback(
+    () =>
+      latestActions.current.map(({ label, enabled }) => ({
+        label,
+        enabled,
+        onPress: () => {
+          latestActions.current.find((action) => action.label === label)?.onPress?.();
+        },
+      })),
+    [],
+  );
+
   const signature = JSON.stringify(actions.map(({ label, enabled }) => [label, enabled !== false]));
 
   useFocusEffect(
     useCallback(() => {
-      register(
-        owner.current,
-        latestActions.current.map(({ label, enabled }) => ({
-          label,
-          enabled,
-          onPress: () => {
-            latestActions.current.find((action) => action.label === label)?.onPress?.();
-          },
-        })),
-      );
+      focused.current = true;
+      register(owner.current, buildMenuActions());
 
-      return () => unregister(owner.current);
-    }, [register, unregister, signature]),
+      return () => {
+        focused.current = false;
+        unregister(owner.current);
+      };
+    }, [register, unregister, buildMenuActions]),
   );
+
+  useEffect(() => {
+    if (focused.current) {
+      register(owner.current, buildMenuActions());
+    }
+  }, [signature, register, buildMenuActions]);
 }

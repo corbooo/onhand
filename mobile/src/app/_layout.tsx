@@ -1,5 +1,6 @@
+
 import { GestureHandlerRootView } from "react-native-gesture-handler";
-import { Stack, useGlobalSearchParams, usePathname, useRouter } from "expo-router";
+import { Stack, usePathname, useRouter } from "expo-router";
 
 import AddMenuHost from "@/components/navigation/AddMenuHost";
 
@@ -11,17 +12,14 @@ import { colors } from "@/theme/colors";
 export default function RootLayout() {
   const pathname = usePathname();
   const router = useRouter();
-  const { hasLink } = useGlobalSearchParams<{ hasLink?: string }>();
 
   const isInventoryScreen = pathname.startsWith("/inventories/");
-  const isItemScreen = pathname.startsWith("/lists/") || isInventoryScreen;
+  const isListScreen = pathname.startsWith("/lists/");
   const isSpaceScreen = pathname.startsWith("/spaces/");
 
-  const inventoryOptions = ["Add Item", hasLink === "1" ? "Unlink List" : "Link List"];
-
   const options = isInventoryScreen
-    ? inventoryOptions
-    : isItemScreen
+    ? []
+    : isListScreen
       ? ["Add Item"]
       : isSpaceScreen
         ? ["New List", "New Inventory", "New Folder"]
@@ -29,25 +27,19 @@ export default function RootLayout() {
           ? ["New Space"]
           : ["Choose a Space"];
 
-  const enabledOptions = isInventoryScreen
-    ? inventoryOptions
-    : isSpaceScreen
-      ? ["New List", "New Inventory"]
-      : isItemScreen
-        ? ["Add Item"]
-        : [];
+  const enabledOptions = isSpaceScreen
+    ? ["New List", "New Inventory"]
+    : isListScreen
+      ? ["Add Item"]
+      : [];
 
   function handleAddOption(option: string) {
     if (option === "New List" && isSpaceScreen) {
       router.setParams({ create: "list" });
     } else if (option === "New Inventory" && isSpaceScreen) {
       router.setParams({ create: "inventory" });
-    } else if (option === "Add Item" && isItemScreen) {
+    } else if (option === "Add Item" && isListScreen) {
       router.setParams({ create: "item" });
-    } else if (option === "Link List" && isInventoryScreen) {
-      router.setParams({ create: "link" });
-    } else if (option === "Unlink List" && isInventoryScreen) {
-      router.setParams({ create: "unlink" });
     }
   }
 

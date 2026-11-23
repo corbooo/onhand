@@ -1,13 +1,14 @@
+
 import { useRef, useState } from "react";
 import type { ComponentRef, ReactNode } from "react";
 import { Animated, Pressable, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { BlurTargetView, BlurView } from "expo-blur";
 
-import { useMenu } from "@/context/MenuContext";
-
 import AddMenu from "@/components/navigation/AddMenu";
 import ExpandableMenu from "@/components/navigation/ExpandableMenu";
+
+import { useMenu } from "@/context/MenuContext";
 
 import { colors } from "@/theme/colors";
 
@@ -43,6 +44,8 @@ export default function AddMenuHost({
     : enabledOptions;
 
   function openMenu() {
+    if (menuOptions.length === 0) return;
+
     fade.setValue(0);
     rise.setValue(24);
     setOpen(true);

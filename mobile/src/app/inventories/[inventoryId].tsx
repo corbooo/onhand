@@ -1,8 +1,16 @@
+
 import { useEffect, useState } from "react";
 import type { ScrollView } from "react-native";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import Animated, { Extrapolation, interpolate, useAnimatedRef, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue } from "react-native-reanimated";
+import Animated, {
+  Extrapolation,
+  interpolate,
+  useAnimatedRef,
+  useAnimatedScrollHandler,
+  useAnimatedStyle,
+  useSharedValue,
+} from "react-native-reanimated";
 import Sortable from "react-native-sortables";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 
@@ -19,6 +27,7 @@ import MessageDialog from "@/components/dialogs/MessageDialog";
 import SelectionDialog from "@/components/dialogs/SelectionDialog";
 
 import { useAuth } from "@/context/AuthContext";
+import { useScreenActions } from "@/context/MenuContext";
 
 import { apiGet, apiPatch, apiPost, apiDelete } from "@/lib/api";
 
@@ -45,7 +54,7 @@ type InventoryDetail = {
 type SpaceList = {
   id: string;
   name: string;
-}
+};
 
 type ItemEditor = { mode: "create" } | { mode: "edit"; itemId: string };
 
@@ -69,7 +78,7 @@ function getInventoryItemKey(item: InventoryItem): string {
 }
 
 export default function InventoryScreen() {
-  const { inventoryId, create } = useLocalSearchParams<{ inventoryId: string; create?: string }>();
+  const { inventoryId } = useLocalSearchParams<{ inventoryId: string }>();
   const router = useRouter();
   const { session, loading: authLoading } = useAuth();
   const scrollRef = useAnimatedRef<ScrollView>();
@@ -146,35 +155,6 @@ export default function InventoryScreen() {
   }, [inventoryId, userId, authLoading]);
 
   useEffect(() => {
-    if (!inventory) return;
-
-    router.setParams({
-      hasLink: inventory.linked_list_id ? "1" : "0",
-    });
-  }, [inventory?.id, inventory?.linked_list_id, router]);
-
-  useEffect(() => {
-    if (
-      (create !== "item" && create !== "link" && create !== "unlink") ||
-      authLoading ||
-      loading
-    ) return;
-
-    router.setParams({ create: "" });
-
-    if (!userId || !inventory || error) return;
-
-    if (create === "item") {
-      openCreateDialog();
-    } else if (create === "link") {
-      void openLinkDialog();
-    } else {
-      setLinkError(null);
-      setUnlinkOpen(true);
-    }
-  }, [create, router, authLoading, loading, userId, inventory, error]);
-
-  useEffect(() => {
     const spaceId = inventory?.space_id;
     if (!spaceId) return;
 
@@ -182,10 +162,14 @@ export default function InventoryScreen() {
     setLists([]);
 
     apiGet<SpaceList[]>(`/spaces/${spaceId}/lists`)
-      .then((data) => { if (active) setLists(data) })
+      .then((data) => {
+        if (active) setLists(data);
+      })
       .catch(() => {});
-    
-      return () => { active = false;}
+
+    return () => {
+      active = false;
+    };
   }, [inventory?.space_id]);
 
   function openCreateDialog() {
@@ -310,7 +294,7 @@ export default function InventoryScreen() {
         { linked_list_id: listId },
       );
 
-      setInventory((current) => 
+      setInventory((current) =>
         current?.id === inventory.id
           ? { ...current, linked_list_id: result.linked_list_id }
           : current,
@@ -381,6 +365,31 @@ export default function InventoryScreen() {
       setReordering(false);
     }
   }
+
+  useScreenActions(
+    inventory && userId && !loading && !error
+      ? [
+          {
+            label: "Add Item",
+            onPress: openCreateDialog,
+          },
+          inventory.linked_list_id
+            ? {
+                label: "Unlink List",
+                enabled: !linkBusy,
+                onPress: () => {
+                  setLinkError(null);
+                  setUnlinkOpen(true);
+                },
+              }
+            : {
+                label: "Link List",
+                enabled: !linkBusy,
+                onPress: () => void openLinkDialog(),
+              },
+        ]
+      : [],
+  );
 
   return (
     <SafeAreaView style={sharedStyles.screen}>
@@ -478,14 +487,9 @@ export default function InventoryScreen() {
         destructive={!!inventory?.linked_list_id}
         busy={linkBusy}
         error={linkError}
-        onConfirm={
-          inventory?.linked_list_id
-            ? () => void updateLinkedList(null)
-            : undefined
-        }
+        onConfirm={inventory?.linked_list_id ? () => void updateLinkedList(null) : undefined}
         onClose={() => setUnlinkOpen(false)}
       />
-
 
       {loading ? (
         <LoadingIndicator />
