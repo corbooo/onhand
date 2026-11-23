@@ -15,6 +15,7 @@ import LoadingIndicator from "@/components/ui/LoadingIndicator";
 import MessageDialog from "@/components/dialogs/MessageDialog";
 
 import { useAuth } from "@/context/AuthContext";
+import { useScreenActions } from "@/context/MenuContext";
 
 import { apiGet, apiPatch, apiPost, apiDelete } from "@/lib/api";
 
@@ -37,7 +38,7 @@ type ListDetail = {
 };
 
 export default function ListScreen() {
-  const { listId, create } = useLocalSearchParams<{ listId: string; create?: string }>();
+  const { listId } = useLocalSearchParams<{ listId: string }>();
   const router = useRouter();
   const { session, loading: authLoading } = useAuth();
 
@@ -108,16 +109,6 @@ export default function ListScreen() {
       active = false;
     };
   }, [listId, userId, authLoading]);
-
-  useEffect(() => {
-    if (create !== "item" || authLoading || loading) return;
-
-    router.setParams({ create: "" });
-
-    if (userId && list && !error) {
-      openCreateDialog();
-    }
-  }, [create, router, authLoading, loading, userId, list, error]);
 
   function openCreateDialog() {
     setNewItemName("");
@@ -298,6 +289,14 @@ export default function ListScreen() {
       />
     );
   }
+
+  useScreenActions([
+    {
+      label: "Add Item",
+      enabled: !!list && !!userId && !loading && !error,
+      onPress: openCreateDialog,
+    },
+  ]);
 
   return (
     <SafeAreaView style={sharedStyles.screen}>

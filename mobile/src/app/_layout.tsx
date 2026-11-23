@@ -1,4 +1,3 @@
-
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { Stack, usePathname, useRouter } from "expo-router";
 
@@ -17,29 +16,22 @@ export default function RootLayout() {
   const isListScreen = pathname.startsWith("/lists/");
   const isSpaceScreen = pathname.startsWith("/spaces/");
 
-  const options = isInventoryScreen
-    ? []
-    : isListScreen
-      ? ["Add Item"]
+  const options =
+    isInventoryScreen || isListScreen
+      ? []
       : isSpaceScreen
         ? ["New List", "New Inventory", "New Folder"]
         : pathname === "/spaces"
           ? ["New Space"]
           : ["Choose a Space"];
 
-  const enabledOptions = isSpaceScreen
-    ? ["New List", "New Inventory"]
-    : isListScreen
-      ? ["Add Item"]
-      : [];
+  const enabledOptions = isSpaceScreen ? ["New List", "New Inventory"] : [];
 
   function handleAddOption(option: string) {
     if (option === "New List" && isSpaceScreen) {
       router.setParams({ create: "list" });
     } else if (option === "New Inventory" && isSpaceScreen) {
       router.setParams({ create: "inventory" });
-    } else if (option === "Add Item" && isListScreen) {
-      router.setParams({ create: "item" });
     }
   }
 
