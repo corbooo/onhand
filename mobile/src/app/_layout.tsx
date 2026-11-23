@@ -4,7 +4,7 @@ import { Animated, Pressable, StyleSheet, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { BlurTargetView, BlurView } from "expo-blur";
-import { Stack, usePathname, useRouter } from "expo-router";
+import { Stack, useGlobalSearchParams, usePathname, useRouter } from "expo-router";
 
 import AddMenu from "@/components/navigation/AddMenu";
 import ExpandableMenu from "@/components/navigation/ExpandableMenu";
@@ -15,6 +15,7 @@ import { colors } from "@/theme/colors";
 
 export default function RootLayout() {
   const pathname = usePathname();
+  const { hasLink } = useGlobalSearchParams<{ hasLink?: string }>();
   const router = useRouter();
   const insets = useSafeAreaInsets();
 
@@ -27,8 +28,13 @@ export default function RootLayout() {
   const isInventoryScreen = pathname.startsWith("/inventories/");
   const isItemScreen = pathname.startsWith("/lists/") || isInventoryScreen;
 
+  const inventoryOptions = [
+      "Add Item",
+      hasLink === "1" ? "Unlink List" : "Link List",
+    ];
+
   const options = isInventoryScreen
-    ? ["Add Item", "Link List", "Unlink List"]
+    ? inventoryOptions
     : isItemScreen
       ? ["Add Item"]
       : pathname.startsWith("/spaces/")
@@ -152,7 +158,7 @@ export default function RootLayout() {
                   options={options}
                   enabledOptions={
                     isInventoryScreen
-                      ? ["Add Item", "Link List", "Unlink List"]
+                      ? inventoryOptions
                       : pathname.startsWith("/spaces/")
                         ? ["New List", "New Inventory"]
                         : isItemScreen

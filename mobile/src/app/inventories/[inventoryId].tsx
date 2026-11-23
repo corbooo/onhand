@@ -146,6 +146,14 @@ export default function InventoryScreen() {
   }, [inventoryId, userId, authLoading]);
 
   useEffect(() => {
+    if (!inventory) return;
+
+    router.setParams({
+      hasLink: inventory.linked_list_id ? "1" : "0",
+    });
+  }, [inventory?.id, inventory?.linked_list_id, router]);
+
+  useEffect(() => {
     if (
       (create !== "item" && create !== "link" && create !== "unlink") ||
       authLoading ||
