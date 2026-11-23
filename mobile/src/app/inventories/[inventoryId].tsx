@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from "react";
 import type { ScrollView } from "react-native";
 import { Pressable, StyleSheet, Text, View } from "react-native";

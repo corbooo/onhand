@@ -1,4 +1,3 @@
-
 import { useRef, useState } from "react";
 import type { ComponentRef, ReactNode } from "react";
 import { Animated, Pressable, StyleSheet, View } from "react-native";
