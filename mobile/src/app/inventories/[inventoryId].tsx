@@ -2,19 +2,13 @@ import { useEffect, useState } from "react";
 import type { ScrollView } from "react-native";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import Animated, {
-  Extrapolation,
-  interpolate,
-  useAnimatedRef,
-  useAnimatedScrollHandler,
-  useAnimatedStyle,
-  useSharedValue,
-} from "react-native-reanimated";
+import Animated, { Extrapolation, interpolate, useAnimatedRef, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue } from "react-native-reanimated";
 import Sortable from "react-native-sortables";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 
 import ForwardIcon from "@/assets/icons/forward.svg";
 import InventoryIcon from "@/assets/icons/inventory.svg";
+import LinkIcon from "@/assets/icons/link.svg";
 
 import EmptyState from "@/components/ui/EmptyState";
 import InventoryItemRow from "@/components/inventories/InventoryItemRow";
@@ -22,6 +16,7 @@ import InventoryItemDialog from "@/components/dialogs/InventoryItemDialog";
 import type { InventoryItemDraft } from "@/components/dialogs/InventoryItemDialog";
 import LoadingIndicator from "@/components/ui/LoadingIndicator";
 import MessageDialog from "@/components/dialogs/MessageDialog";
+import SelectionDialog from "@/components/dialogs/SelectionDialog";
 
 import { useAuth } from "@/context/AuthContext";
 
@@ -44,7 +39,13 @@ type InventoryDetail = {
   space_name: string;
   name: string;
   items: InventoryItem[];
+  linked_list_id: string | null;
 };
+
+type SpaceList = {
+  id: string;
+  name: string;
+}
 
 type ItemEditor = { mode: "create" } | { mode: "edit"; itemId: string };
 
@@ -100,8 +101,16 @@ export default function InventoryScreen() {
   const [reordering, setReordering] = useState(false);
   const [reorderError, setReorderError] = useState<string | null>(null);
 
+  const [lists, setLists] = useState<SpaceList[]>([]);
+  const [linkOpen, setLinkOpen] = useState(false);
+  const [unlinkOpen, setUnlinkOpen] = useState(false);
+  const [listsLoading, setListsLoading] = useState(false);
+  const [linkBusy, setLinkBusy] = useState(false);
+  const [linkError, setLinkError] = useState<string | null>(null);
+
   const userId = session?.user.id;
 
+  const linkedList = lists.find((list) => list.id === inventory?.linked_list_id);
   const totalItems = inventory?.items.length ?? 0;
   const lowStockCount = inventory?.items.filter(isLowStock).length ?? 0;
 
@@ -137,14 +146,39 @@ export default function InventoryScreen() {
   }, [inventoryId, userId, authLoading]);
 
   useEffect(() => {
-    if (create !== "item" || authLoading || loading) return;
+    if (
+      (create !== "item" && create !== "link" && create !== "unlink") ||
+      authLoading ||
+      loading
+    ) return;
 
     router.setParams({ create: "" });
 
-    if (userId && inventory && !error) {
+    if (!userId || !inventory || error) return;
+
+    if (create === "item") {
       openCreateDialog();
+    } else if (create === "link") {
+      void openLinkDialog();
+    } else {
+      setLinkError(null);
+      setUnlinkOpen(true);
     }
   }, [create, router, authLoading, loading, userId, inventory, error]);
+
+  useEffect(() => {
+    const spaceId = inventory?.space_id;
+    if (!spaceId) return;
+
+    let active = true;
+    setLists([]);
+
+    apiGet<SpaceList[]>(`/spaces/${spaceId}/lists`)
+      .then((data) => { if (active) setLists(data) })
+      .catch(() => {});
+    
+      return () => { active = false;}
+  }, [inventory?.space_id]);
 
   function openCreateDialog() {
     setDraft(emptyDraft);
@@ -230,6 +264,56 @@ export default function InventoryScreen() {
       setFormError(error instanceof Error ? error.message : "Could not save item");
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function openLinkDialog() {
+    if (!inventory) return;
+
+    setLinkOpen(true);
+    setLinkError(null);
+    setListsLoading(true);
+
+    try {
+      const data = await apiGet<SpaceList[]>(`/spaces/${inventory.space_id}/lists`);
+      setLists(data);
+    } catch (error) {
+      setLists([]);
+      setLinkError(error instanceof Error ? error.message : "Could not load lists");
+    } finally {
+      setListsLoading(false);
+    }
+  }
+
+  async function updateLinkedList(listId: string | null) {
+    if (!inventory || linkBusy) return;
+
+    if (listId === inventory.linked_list_id) {
+      setLinkOpen(false);
+      return;
+    }
+
+    setLinkBusy(true);
+    setLinkError(null);
+
+    try {
+      const result = await apiPatch<{ linked_list_id: string | null }>(
+        `/inventories/${inventory.id}/linked-list`,
+        { linked_list_id: listId },
+      );
+
+      setInventory((current) => 
+        current?.id === inventory.id
+          ? { ...current, linked_list_id: result.linked_list_id }
+          : current,
+      );
+
+      setLinkOpen(false);
+      setUnlinkOpen(false);
+    } catch (error) {
+      setLinkError(error instanceof Error ? error.message : "Could not update link");
+    } finally {
+      setLinkBusy(false);
     }
   }
 
@@ -358,6 +442,43 @@ export default function InventoryScreen() {
         onClose={() => setRemovingItem(null)}
       />
 
+      <SelectionDialog
+        visible={linkOpen}
+        title="Link List"
+        options={lists.map((list) => ({
+          id: list.id,
+          label: list.name,
+        }))}
+        selectedId={inventory?.linked_list_id}
+        loading={listsLoading}
+        busy={linkBusy}
+        error={linkError}
+        emptyMessage="No lists in this Space yet"
+        onSelect={(id) => void updateLinkedList(id)}
+        onClose={() => setLinkOpen(false)}
+      />
+
+      <MessageDialog
+        visible={unlinkOpen}
+        title={inventory?.linked_list_id ? "Unlink List?" : "No list linked"}
+        message={
+          inventory?.linked_list_id
+            ? "Remove the connection? Both resources and their items will be preserved."
+            : "This inventory is not linked to a list."
+        }
+        confirmLabel={inventory?.linked_list_id ? "Unlink" : "OK"}
+        destructive={!!inventory?.linked_list_id}
+        busy={linkBusy}
+        error={linkError}
+        onConfirm={
+          inventory?.linked_list_id
+            ? () => void updateLinkedList(null)
+            : undefined
+        }
+        onClose={() => setUnlinkOpen(false)}
+      />
+
+
       {loading ? (
         <LoadingIndicator />
       ) : error ? (
@@ -389,6 +510,26 @@ export default function InventoryScreen() {
                 <Text style={{ color: colors.danger }}>{` · ${lowStockCount} low stock`}</Text>
               )}
             </Text>
+
+            {inventory.linked_list_id && (
+              <Pressable
+                style={styles.linkedRow}
+                disabled={!linkedList}
+                onPress={() => {
+                  if (linkedList) {
+                    router.push({
+                      pathname: "/lists/[listId]",
+                      params: { listId: linkedList.id },
+                    });
+                  }
+                }}
+              >
+                <LinkIcon width={17} height={17} color={colors.secondary} />
+                <Text style={styles.linkedName} numberOfLines={1}>
+                  {linkedList?.name ?? "Linked list"}
+                </Text>
+              </Pressable>
+            )}
           </View>
 
           <View style={sharedStyles.divider} />
@@ -506,6 +647,18 @@ const styles = StyleSheet.create({
     gap: 8,
     marginTop: 8,
     marginBottom: 24,
+  },
+  linkedRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    marginTop: 4,
+  },
+  linkedName: {
+    flexShrink: 1,
+    fontSize: 14,
+    fontWeight: "600",
+    color: colors.secondary,
   },
   iconContainer: {
     width: 60,

@@ -24,15 +24,18 @@ export default function RootLayout() {
 
   const [addOpen, setAddOpen] = useState(false);
 
-  const isItemScreen = pathname.startsWith("/lists/") || pathname.startsWith("/inventories/");
+  const isInventoryScreen = pathname.startsWith("/inventories/");
+  const isItemScreen = pathname.startsWith("/lists/") || isInventoryScreen;
 
-  const options = isItemScreen
-    ? ["Add Item"]
-    : pathname.startsWith("/spaces/")
-      ? ["New List", "New Inventory", "New Folder"]
-      : pathname === "/spaces"
-        ? ["New Space"]
-        : ["Choose a Space"];
+  const options = isInventoryScreen
+    ? ["Add Item", "Link List", "Unlink List"]
+    : isItemScreen
+      ? ["Add Item"]
+      : pathname.startsWith("/spaces/")
+        ? ["New List", "New Inventory", "New Folder"]
+        : pathname === "/spaces"
+          ? ["New Space"]
+          : ["Choose a Space"];
 
   function openAddMenu() {
     fade.setValue(0);
@@ -87,6 +90,14 @@ export default function RootLayout() {
       closeAddMenu(() => {
         router.setParams({ create: "inventory" });
       });
+    } else if (option === "Link List" && isInventoryScreen) {
+      closeAddMenu(() => {
+        router.setParams({ create: "link" });
+      });
+    } else if (option === "Unlink List" && isInventoryScreen) {
+      closeAddMenu(() => {
+        router.setParams({ create: "unlink" });
+      });
     }
   }
 
@@ -140,11 +151,13 @@ export default function RootLayout() {
                 <AddMenu
                   options={options}
                   enabledOptions={
-                    pathname.startsWith("/spaces/")
-                      ? ["New List", "New Inventory"]
-                      : isItemScreen
-                        ? ["Add Item"]
-                        : []
+                    isInventoryScreen
+                      ? ["Add Item", "Link List", "Unlink List"]
+                      : pathname.startsWith("/spaces/")
+                        ? ["New List", "New Inventory"]
+                        : isItemScreen
+                          ? ["Add Item"]
+                          : []
                   }
                   onSelect={handleAddOption}
                 />

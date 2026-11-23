@@ -3,6 +3,8 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import AddIcon from "@/assets/icons/add.svg";
 import FolderIcon from "@/assets/icons/folder.svg";
 import InventoryIcon from "@/assets/icons/inventory.svg";
+import LinkIcon from "@/assets/icons/link.svg";
+import UnlinkIcon from "@/assets/icons/unlink.svg";
 import ListIcon from "@/assets/icons/list.svg";
 import SpacesIcon from "@/assets/icons/spaces.svg";
 
@@ -21,6 +23,8 @@ const optionDetails: Record<string, { Icon: typeof AddIcon; color: string }> = {
   "New Folder": { Icon: FolderIcon, color: colors.folder },
   "New Space": { Icon: SpacesIcon, color: colors.secondary },
   "Choose a Space": { Icon: SpacesIcon, color: colors.secondary },
+  "Link List": { Icon: LinkIcon, color: colors.secondary },
+  "Unlink List": { Icon: UnlinkIcon, color: colors.secondary },
 };
 
 export default function AddMenu({ options, enabledOptions, onSelect }: AddMenuProps) {

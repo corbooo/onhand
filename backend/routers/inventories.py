@@ -82,7 +82,7 @@ def get_inventory_detail(inventory_id: UUID, user_id: UUID = Depends(get_current
     with get_connection() as conn:
         with conn.cursor() as cursor:
             cursor.execute("""
-                SELECT i.id, i.space_id, i.name, s.name AS space_name
+                SELECT i.id, i.space_id, i.name, i.linked_list_id, s.name AS space_name
                 FROM public.inventories AS i
                 JOIN public.spaces AS s ON i.space_id = s.id
                 WHERE i.id = %s AND s.owner_id = %s;
