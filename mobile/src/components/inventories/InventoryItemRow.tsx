@@ -1,4 +1,7 @@
 import { StyleSheet, Text, View } from "react-native";
+import Sortable from "react-native-sortables";
+
+import DragIcon from "@/assets/icons/drag.svg";
 
 import DropdownMenu from "@/components/ui/DropdownMenu";
 
@@ -41,13 +44,21 @@ export default function InventoryItemRow({
 
       {lowStock && <Text style={styles.lowStock}>Low stock</Text>}
 
-      <DropdownMenu
-        disabled={disabled}
-        actions={[
-          { label: "Edit", onPress: onEdit },
-          { label: "Remove", onPress: onRemove, destructive: true },
-        ]}
-      />
+      <View style={styles.actions}>
+        <DropdownMenu
+          disabled={disabled}
+          actions={[
+            { label: "Edit", onPress: onEdit },
+            { label: "Remove", onPress: onRemove, destructive: true },
+          ]}
+        />
+
+        <Sortable.Handle>
+          <View style={styles.dragHandle}>
+            <DragIcon width={20} height={20} color={colors.muted} />
+          </View>
+        </Sortable.Handle>
+      </View>
     </View>
   );
 }
@@ -63,7 +74,7 @@ const styles = StyleSheet.create({
     borderTopColor: colors.border,
   },
   itemTitle: {
-    fontSize: 18,
+    fontSize: 16,
     fontWeight: "600",
     color: colors.text,
   },
@@ -72,5 +83,16 @@ const styles = StyleSheet.create({
   },
   lowStock: {
     color: colors.danger,
+  },
+  actions: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 0,
+  },
+  dragHandle: {
+    width: 36,
+    height: 44,
+    alignItems: "center",
+    justifyContent: "center",
   },
 });

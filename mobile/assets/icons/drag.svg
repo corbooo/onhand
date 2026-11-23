@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <circle cx="98" cy="48" r="12.5" fill="currentColor" />
+  <circle cx="158" cy="48" r="12.5" fill="currentColor" />
+  <circle cx="98" cy="128" r="12.5" fill="currentColor" />
+  <circle cx="158" cy="128" r="12.5" fill="currentColor" />
+  <circle cx="98" cy="208" r="12.5" fill="currentColor" />
+  <circle cx="158" cy="208" r="12.5" fill="currentColor" />
+</svg>

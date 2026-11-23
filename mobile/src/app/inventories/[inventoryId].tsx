@@ -376,6 +376,7 @@ export default function InventoryScreen() {
                   activeItemScale={1.03}
                   inactiveItemOpacity={1}
                   showDropIndicator
+                  customHandle
                   dropIndicatorStyle={{
                     backgroundColor: "rgba(75, 200, 200, 0.12)",
                     borderColor: colors.secondary,
