@@ -4,6 +4,7 @@ import { Stack, useGlobalSearchParams, usePathname, useRouter } from "expo-route
 import AddMenuHost from "@/components/navigation/AddMenuHost";
 
 import { AuthProvider } from "@/context/AuthContext";
+import { MenuProvider } from "@/context/MenuContext";
 
 import { colors } from "@/theme/colors";
 
@@ -53,17 +54,19 @@ export default function RootLayout() {
   return (
     <GestureHandlerRootView style={{ flex: 1, backgroundColor: colors.background }}>
       <AuthProvider>
-        <AddMenuHost options={options} enabledOptions={enabledOptions} onSelect={handleAddOption}>
-          <Stack
-            screenOptions={{
-              headerStyle: { backgroundColor: colors.background },
-              headerTintColor: colors.text,
-            }}
-          >
-            <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-            <Stack.Screen name="lists/[listId]" />
-          </Stack>
-        </AddMenuHost>
+        <MenuProvider>
+          <AddMenuHost options={options} enabledOptions={enabledOptions} onSelect={handleAddOption}>
+            <Stack
+              screenOptions={{
+                headerStyle: { backgroundColor: colors.background },
+                headerTintColor: colors.text,
+              }}
+            >
+              <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+              <Stack.Screen name="lists/[listId]" />
+            </Stack>
+          </AddMenuHost>
+        </MenuProvider>
       </AuthProvider>
     </GestureHandlerRootView>
   );

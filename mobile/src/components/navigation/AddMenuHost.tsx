@@ -4,6 +4,8 @@ import { Animated, Pressable, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { BlurTargetView, BlurView } from "expo-blur";
 
+import { useMenu } from "@/context/MenuContext";
+
 import AddMenu from "@/components/navigation/AddMenu";
 import ExpandableMenu from "@/components/navigation/ExpandableMenu";
 
@@ -29,6 +31,16 @@ export default function AddMenuHost({
   const rise = useRef(new Animated.Value(24)).current;
 
   const [open, setOpen] = useState(false);
+
+  const { actions } = useMenu();
+
+  const usingScreenActions = actions.length > 0;
+
+  const menuOptions = usingScreenActions ? actions.map((action) => action.label) : options;
+
+  const menuEnabledOptions = usingScreenActions
+    ? actions.filter((action) => action.enabled !== false).map((action) => action.label)
+    : enabledOptions;
 
   function openMenu() {
     fade.setValue(0);
@@ -70,6 +82,14 @@ export default function AddMenuHost({
     });
   }
 
+  function handleSelect(option: string) {
+    const callback = usingScreenActions
+      ? actions.find((action) => action.label === option)?.onPress
+      : () => onSelect(option);
+
+    closeMenu(callback);
+  }
+
   return (
     <View style={{ flex: 1 }}>
       <BlurTargetView ref={blurTarget} style={{ flex: 1 }}>
@@ -104,9 +124,9 @@ export default function AddMenuHost({
             ]}
           >
             <AddMenu
-              options={options}
-              enabledOptions={enabledOptions}
-              onSelect={(option) => closeMenu(() => onSelect(option))}
+              options={menuOptions}
+              enabledOptions={menuEnabledOptions}
+              onSelect={handleSelect}
             />
           </Animated.View>
         </View>
