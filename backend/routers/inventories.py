@@ -9,6 +9,7 @@ from schemas import (
     InventoryResponse,
     InventoryCreateRequest,
     InventoryUpdate,
+    InventoryLinkUpdate,
     InventoryDetailResponse,
     InventoryItemResponse,
     InventoryItemCreateRequest,
@@ -126,6 +127,34 @@ def rename_inventory(inventory_id: UUID, data: InventoryUpdate, user_id: UUID = 
                 raise HTTPException(status_code=404, detail="Inventory not found")
 
             return updated_inventory
+
+@router.patch("/inventories/{inventory_id}/linked-list", response_model=InventoryLinkUpdate)
+def set_linked_inventory(inventory_id: UUID, data: InventoryLinkUpdate, user_id: UUID = Depends(get_current_user_id)):
+    with get_connection() as conn:
+        with conn.cursor() as cursor:
+            lock_owned_inventory(cursor, inventory_id, user_id)
+
+            if data.linked_list_id is not None:
+                cursor.execute("""
+                    SELECT l
+                    FROM public.lists AS l
+                    JOIN public.inventories AS i
+                        ON l.space_id = i.space_id
+                    WHERE l.id = %s AND i.id = %s;
+                """, (data.linked_list_id, inventory_id))
+
+                if cursor.fetchone() is None:
+                    raise HTTPException(status_code=422, detail="List must belong to the same Space")
+
+            cursor.execute("""
+                UPDATE public.inventories
+                SET linked_list_id = %s
+                WHERE id = %s
+                RETURNING linked_list_id;
+            """, (data.linked_list_id, inventory_id))
+
+            return cursor.fetchone()
+
 
 @router.delete("/inventories/{inventory_id}", status_code=204)
 def delete_inventory(inventory_id: UUID, user_id: UUID = Depends(get_current_user_id)):
