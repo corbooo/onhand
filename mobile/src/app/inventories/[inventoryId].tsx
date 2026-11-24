@@ -28,32 +28,20 @@ import SelectionDialog from "@/components/dialogs/SelectionDialog";
 import { useAuth } from "@/context/AuthContext";
 import { useScreenActions } from "@/context/MenuContext";
 
-import { apiGet, apiPatch, apiPost, apiDelete } from "@/lib/api";
+import {
+  createInventoryItem,
+  deleteInventoryItem,
+  getInventoryDetail,
+  getLinkableLists,
+  reorderInventoryItems,
+  setInventoryLinkedList,
+  updateInventoryItem,
+} from "@/features/inventories/api";
+
+import type { InventoryDetail, InventoryItem, LinkableList } from "@/features/inventories/types";
 
 import { colors } from "@/theme/colors";
 import { sharedStyles } from "@/theme/styles";
-
-type InventoryItem = {
-  id: string;
-  name: string;
-  quantity: number | null;
-  unit: string | null;
-  low_stock_threshold: number | null;
-};
-
-type InventoryDetail = {
-  id: string;
-  space_id: string;
-  space_name: string;
-  name: string;
-  items: InventoryItem[];
-  linked_list_id: string | null;
-};
-
-type SpaceList = {
-  id: string;
-  name: string;
-};
 
 type ItemEditor = { mode: "create" } | { mode: "edit"; itemId: string };
 
@@ -109,7 +97,7 @@ export default function InventoryScreen() {
   const [reordering, setReordering] = useState(false);
   const [reorderError, setReorderError] = useState<string | null>(null);
 
-  const [lists, setLists] = useState<SpaceList[]>([]);
+  const [lists, setLists] = useState<LinkableList[]>([]);
   const [linkOpen, setLinkOpen] = useState(false);
   const [unlinkOpen, setUnlinkOpen] = useState(false);
   const [listsLoading, setListsLoading] = useState(false);
@@ -135,7 +123,7 @@ export default function InventoryScreen() {
 
     setLoading(true);
 
-    apiGet<InventoryDetail>(`/inventories/${inventoryId}`)
+    getInventoryDetail(inventoryId)
       .then((data) => {
         if (active) setInventory(data);
       })
@@ -160,7 +148,7 @@ export default function InventoryScreen() {
     let active = true;
     setLists([]);
 
-    apiGet<SpaceList[]>(`/spaces/${spaceId}/lists`)
+    getLinkableLists(spaceId)
       .then((data) => {
         if (active) setLists(data);
       })
@@ -232,11 +220,8 @@ export default function InventoryScreen() {
     try {
       const savedItem =
         editor.mode === "create"
-          ? await apiPost<InventoryItem>(`/inventories/${inventory.id}/items`, payload)
-          : await apiPatch<InventoryItem>(
-              `/inventories/${inventory.id}/items/${editor.itemId}`,
-              payload,
-            );
+          ? await createInventoryItem(inventory.id, payload)
+          : await updateInventoryItem(inventory.id, editor.itemId, payload);
 
       setInventory((current) =>
         current?.id === inventory.id
@@ -266,7 +251,7 @@ export default function InventoryScreen() {
     setListsLoading(true);
 
     try {
-      const data = await apiGet<SpaceList[]>(`/spaces/${inventory.space_id}/lists`);
+      const data = await getLinkableLists(inventory.space_id);
       setLists(data);
     } catch (error) {
       setLists([]);
@@ -288,10 +273,7 @@ export default function InventoryScreen() {
     setLinkError(null);
 
     try {
-      const result = await apiPatch<{ linked_list_id: string | null }>(
-        `/inventories/${inventory.id}/linked-list`,
-        { linked_list_id: listId },
-      );
+      const result = await setInventoryLinkedList(inventory.id, listId);
 
       setInventory((current) =>
         current?.id === inventory.id
@@ -320,7 +302,7 @@ export default function InventoryScreen() {
     setRemoveError(null);
 
     try {
-      await apiDelete(`/inventories/${inventory.id}/items/${removingItem.id}`);
+      await deleteInventoryItem(inventory.id, removingItem.id);
 
       setInventory((current) =>
         current?.id === inventory.id
@@ -351,9 +333,10 @@ export default function InventoryScreen() {
     setInventory((current) => (current?.id === inventoryId ? { ...current, items } : current));
 
     try {
-      await apiPatch<void>(`/inventories/${inventoryId}/items/reorder`, {
-        item_ids: items.map((item) => item.id),
-      });
+      await reorderInventoryItems(
+        inventoryId,
+        items.map((item) => item.id),
+      );
     } catch {
       setInventory((current) =>
         current?.id === inventoryId ? { ...current, items: previousItems } : current,
