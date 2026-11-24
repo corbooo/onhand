@@ -1,7 +1,7 @@
-import { Pressable, StyleSheet, View } from "react-native";
+import { Pressable, StyleSheet } from "react-native";
 import { useRouter } from "expo-router";
 
-import ForwardIcon from "@/assets/icons/forward.svg";
+import BackIcon from "@/assets/icons/back.svg";
 
 import { colors } from "@/theme/colors";
 import { layout } from "@/theme/tokens";
@@ -18,10 +18,13 @@ export default function SpaceBackButton() {
   }
 
   return (
-    <Pressable style={styles.button} onPress={goBack}>
-      <View style={{ transform: [{ rotate: "180deg" }] }}>
-        <ForwardIcon width={20} height={20} color={colors.muted} />
-      </View>
+    <Pressable
+      style={styles.button}
+      onPress={goBack}
+      accessibilityRole="button"
+      accessibilityLabel="Go back"
+    >
+      <BackIcon width={20} height={20} color={colors.muted} />
     </Pressable>
   );
 }

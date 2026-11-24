@@ -2,15 +2,10 @@ import { Text, TextInput, View } from "react-native";
 
 import Dialog from "@/components/dialogs/Dialog";
 
+import type { InventoryItemDraft } from "@/features/inventories/types";
+
 import { sharedStyles } from "@/theme/styles";
 import { spacing } from "@/theme/tokens";
-
-export type InventoryItemDraft = {
-  name: string;
-  quantity: string;
-  unit: string;
-  lowStockThreshold: string;
-};
 
 type InventoryItemDialogProps = {
   visible: boolean;

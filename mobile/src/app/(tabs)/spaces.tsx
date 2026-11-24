@@ -31,7 +31,8 @@ export default function SpacesScreen() {
 
   useScreenActions([
     {
-      label: "new Space",
+      id: "create-space",
+      label: "New Space",
       enabled: false,
     },
   ]);

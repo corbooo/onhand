@@ -23,7 +23,23 @@ async function apiRequest<T>(
   });
 
   if (!response.ok) {
-    throw new Error(`API request failed: ${response.status}`);
+    const payload: unknown = await response.json().catch(() => null);
+
+    if (
+      response.status < 500 &&
+      typeof payload === "object" &&
+      payload !== null &&
+      "detail" in payload &&
+      typeof payload.detail === "string"
+    ) {
+      throw new Error(payload.detail);
+    }
+
+    throw new Error(
+      response.status >= 500
+        ? "The server is temporarily unavailable. Please try again."
+        : `API request failed: ${response.status}`,
+    );
   }
 
   if (response.status === 204) {

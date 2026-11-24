@@ -15,6 +15,13 @@ export type InventoryDetail = {
   items: InventoryItem[];
 };
 
+export type InventoryItemDraft = {
+  name: string;
+  quantity: string;
+  unit: string;
+  lowStockThreshold: string;
+};
+
 export type InventoryItemInput = {
   name: string;
   quantity: number | null;

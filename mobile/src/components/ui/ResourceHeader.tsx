@@ -11,7 +11,6 @@ type ResourceHeaderProps = {
   spaceName: string;
   title: string;
   summary?: ReactNode;
-  children?: ReactNode;
   onLayout?: (event: LayoutChangeEvent) => void;
 };
 
@@ -20,7 +19,6 @@ export default function ResourceHeader({
   spaceName,
   title,
   summary,
-  children,
   onLayout,
 }: ResourceHeaderProps) {
   return (
@@ -38,8 +36,6 @@ export default function ResourceHeader({
       {summary != null && (
         <Text style={[sharedStyles.subtitle, styles.centeredText]}>{summary}</Text>
       )}
-
-      {children}
     </View>
   );
 }

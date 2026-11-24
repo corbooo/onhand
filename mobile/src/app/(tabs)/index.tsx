@@ -67,8 +67,6 @@ export default function HomeScreen() {
           <View style={sharedStyles.divider} />
         </View>
 
-        <View style={sharedStyles.divider} />
-
         <View style={[sharedStyles.rowBetween, styles.sectionHeader]}>
           <Text style={sharedStyles.sectionTitle}>Your spaces</Text>
 

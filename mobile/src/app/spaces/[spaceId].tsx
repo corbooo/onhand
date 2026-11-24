@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -23,13 +23,8 @@ import SpaceBackButton from "@/components/navigation/SpaceBackButton";
 import { useScreenActions } from "@/context/MenuContext";
 import { useSpaces } from "@/features/spaces/hooks/useSpaces";
 
-import {
-  createSpaceResource,
-  deleteSpaceResource,
-  getSpaceResources,
-  renameSpaceResource,
-} from "@/features/spaces/api";
 import type { ResourceType, SpaceResource } from "@/features/spaces/api";
+import { useSpaceResources } from "@/features/spaces/hooks/useSpaceResources";
 
 import { colors } from "@/theme/colors";
 import { sharedStyles } from "@/theme/styles";
@@ -37,23 +32,20 @@ import { spacing } from "@/theme/tokens";
 
 type SortOrder = "default" | "asc" | "desc";
 
+type ResourceEditor = { name: string } & (
+  { mode: "create"; type: ResourceType } | { mode: "rename"; resource: SpaceResource }
+);
+
 export default function SpaceDetailScreen() {
   const { spaceId } = useLocalSearchParams<{ spaceId: string }>();
   const { spaces, userId, authLoading } = useSpaces();
   const { handleScroll, handleHeaderLayout, compactHeaderStyle } = useCollapsibleTopBar();
 
-  const [resources, setResources] = useState<SpaceResource[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const { resources, loading, error, busy, saveResource, removeResource } =
+    useSpaceResources(spaceId);
 
-  const [createType, setCreateType] = useState<ResourceType | null>(null);
-  const [newResourceName, setNewResourceName] = useState("");
-  const [creating, setCreating] = useState(false);
-
-  const [editingResource, setEditingResource] = useState<SpaceResource | null>(null);
-  const [draftResourceName, setDraftResourceName] = useState("");
+  const [editor, setEditor] = useState<ResourceEditor | null>(null);
   const [deletingResource, setDeletingResource] = useState<SpaceResource | null>(null);
-  const [busyResourceId, setBusyResourceId] = useState<string | null>(null);
 
   const [nameError, setNameError] = useState<string | null>(null);
   const [deleteError, setDeleteError] = useState<string | null>(null);
@@ -75,122 +67,38 @@ export default function SpaceDetailScreen() {
     return 0;
   });
 
-  useEffect(() => {
-    let active = true;
-
-    setResources([]);
-    setError(null);
-
-    if (authLoading) return;
-
-    if (!userId || !spaceId) {
-      setLoading(false);
-      return;
-    }
-
-    setLoading(true);
-
-    getSpaceResources(spaceId)
-      .then((data) => {
-        if (active) setResources(data);
-      })
-      .catch((error) => {
-        if (active) {
-          setError(error instanceof Error ? error.message : "Could not load resources");
-        }
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-
-    return () => {
-      active = false;
-    };
-  }, [spaceId, userId, authLoading]);
-
   function openCreateDialog(type: ResourceType) {
-    setNewResourceName("");
     setNameError(null);
-    setCreateType(type);
-  }
-
-  async function handleAddResource() {
-    const name = newResourceName.trim();
-
-    if (!name || !spaceId || !createType || creating) return;
-
-    setCreating(true);
-    setNameError(null);
-
-    try {
-      const newResource = await createSpaceResource(spaceId, createType, name);
-      setResources((current) => [...current, newResource]);
-
-      setNewResourceName("");
-      setCreateType(null);
-    } catch (error) {
-      setNameError(error instanceof Error ? error.message : "Could not create resource");
-    } finally {
-      setCreating(false);
-    }
+    setEditor({ mode: "create", type, name: "" });
   }
 
   function startRename(resource: SpaceResource) {
     setNameError(null);
-    setEditingResource(resource);
-    setDraftResourceName(resource.name);
+    setEditor({
+      mode: "rename",
+      resource,
+      name: resource.name,
+    });
   }
 
-  async function saveRename() {
-    if (!editingResource || busyResourceId) return;
+  async function saveEditor() {
+    if (!editor || busy) return;
 
-    const name = draftResourceName.trim();
+    const name = editor.name.trim();
 
     if (!name) {
       setNameError("Name cannot be blank");
       return;
     }
 
-    setBusyResourceId(editingResource.id);
     setNameError(null);
 
     try {
-      const updated = await renameSpaceResource(editingResource, name);
+      await saveResource(editor.mode === "create" ? editor.type : editor.resource, name);
 
-      setResources((current) =>
-        current.map((resource) =>
-          resource.id === updated.id && resource.type === editingResource.type
-            ? { ...resource, ...updated }
-            : resource,
-        ),
-      );
-
-      setEditingResource(null);
+      setEditor(null);
     } catch (error) {
-      setNameError(error instanceof Error ? error.message : "Could not rename resource");
-    } finally {
-      setBusyResourceId(null);
-    }
-  }
-
-  async function removeResource(resource: SpaceResource) {
-    if (busyResourceId) return;
-
-    setBusyResourceId(resource.id);
-    setDeleteError(null);
-
-    try {
-      await deleteSpaceResource(resource);
-
-      setResources((current) =>
-        current.filter((item) => item.id !== resource.id || item.type !== resource.type),
-      );
-
-      setDeletingResource(null);
-    } catch (error) {
-      setDeleteError(error instanceof Error ? error.message : "Could not delete resource");
-    } finally {
-      setBusyResourceId(null);
+      setNameError(error instanceof Error ? error.message : "Could not save resource");
     }
   }
 
@@ -199,20 +107,36 @@ export default function SpaceDetailScreen() {
     setDeletingResource(resource);
   }
 
-  const canCreate = !!userId && !!spaceId && !authLoading && !loading && !error && !creating;
+  async function handleDeleteResource() {
+    if (!deletingResource || busy) return;
+
+    setDeleteError(null);
+
+    try {
+      await removeResource(deletingResource);
+      setDeletingResource(null);
+    } catch (error) {
+      setDeleteError(error instanceof Error ? error.message : "Could not delete resource");
+    }
+  }
+
+  const canCreate = !!userId && !!spaceId && !authLoading && !loading && !error && !busy;
 
   useScreenActions([
     {
+      id: "create-list",
       label: "New List",
       enabled: canCreate,
       onPress: () => openCreateDialog("list"),
     },
     {
+      id: "create-inventory",
       label: "New Inventory",
       enabled: canCreate,
       onPress: () => openCreateDialog("inventory"),
     },
     {
+      id: "create-folder",
       label: "New Folder",
       enabled: false,
     },
@@ -234,6 +158,34 @@ export default function SpaceDetailScreen() {
         title={space?.name ?? "Space"}
         summary={workspaceDescription}
         animatedStyle={compactHeaderStyle}
+      />
+
+      <NameDialog
+        visible={editor !== null}
+        title={
+          editor?.mode === "rename"
+            ? `Rename ${editor.resource.type}`
+            : `New ${editor?.type ?? "resource"}`
+        }
+        value={editor?.name ?? ""}
+        confirmLabel={editor?.mode === "rename" ? "Save" : "Create"}
+        busy={busy}
+        error={nameError}
+        onChangeText={(name) => setEditor((current) => (current ? { ...current, name } : null))}
+        onConfirm={saveEditor}
+        onClose={() => setEditor(null)}
+      />
+
+      <MessageDialog
+        visible={deletingResource !== null}
+        title={`Delete ${deletingResource?.type ?? "resource"}?`}
+        message={`"${deletingResource?.name ?? ""}" and all its items will be permanently deleted.`}
+        confirmLabel="Delete"
+        destructive
+        busy={busy}
+        error={deleteError}
+        onConfirm={handleDeleteResource}
+        onClose={() => setDeletingResource(null)}
       />
 
       <Animated.ScrollView
@@ -271,46 +223,6 @@ export default function SpaceDetailScreen() {
           />
         </View>
 
-        <NameDialog
-          visible={createType !== null}
-          title={`New ${createType ?? "resource"}`}
-          value={newResourceName}
-          confirmLabel="Create"
-          busy={creating}
-          error={nameError}
-          onChangeText={setNewResourceName}
-          onConfirm={handleAddResource}
-          onClose={() => setCreateType(null)}
-        />
-
-        <NameDialog
-          visible={editingResource !== null}
-          title={`Rename ${editingResource?.type ?? "resource"}`}
-          value={draftResourceName}
-          confirmLabel="Save"
-          busy={busyResourceId !== null}
-          error={nameError}
-          onChangeText={setDraftResourceName}
-          onConfirm={saveRename}
-          onClose={() => setEditingResource(null)}
-        />
-
-        <MessageDialog
-          visible={deletingResource !== null}
-          title={`Delete ${deletingResource?.type ?? "resource"}?`}
-          message={`"${deletingResource?.name}" and all its items will be permanently deleted.`}
-          confirmLabel="Delete"
-          destructive
-          busy={busyResourceId !== null}
-          error={deleteError}
-          onConfirm={() => {
-            if (deletingResource) {
-              void removeResource(deletingResource);
-            }
-          }}
-          onClose={() => setDeletingResource(null)}
-        />
-
         {authLoading || loading ? (
           <LoadingIndicator />
         ) : !userId ? (
@@ -332,7 +244,7 @@ export default function SpaceDetailScreen() {
               <ResourceCard
                 key={`${resource.type}:${resource.id}`}
                 resource={resource}
-                disabled={busyResourceId !== null}
+                disabled={busy}
                 onRename={() => startRename(resource)}
                 onDelete={() => confirmDeleteResource(resource)}
               />

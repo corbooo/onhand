@@ -13,7 +13,6 @@ import LinkIcon from "@/assets/icons/link.svg";
 import CollapsibleTopBar, { useCollapsibleTopBar } from "@/components/ui/CollapsibleTopBar";
 import EmptyState from "@/components/ui/EmptyState";
 import InventoryItemDialog from "@/components/dialogs/InventoryItemDialog";
-import type { InventoryItemDraft } from "@/components/dialogs/InventoryItemDialog";
 import InventoryItemRow from "@/components/inventories/InventoryItemRow";
 import LoadingIndicator from "@/components/ui/LoadingIndicator";
 import MessageDialog from "@/components/dialogs/MessageDialog";
@@ -23,7 +22,7 @@ import SpaceBackButton from "@/components/navigation/SpaceBackButton";
 
 import { useScreenActions } from "@/context/MenuContext";
 import { useInventory } from "@/features/inventories/hooks/useInventory";
-import type { InventoryItem } from "@/features/inventories/types";
+import type { InventoryItem, InventoryItemDraft } from "@/features/inventories/types";
 import { getSpaceLists } from "@/features/lists/api";
 import type { ListSummary } from "@/features/lists/types";
 
@@ -246,16 +245,19 @@ export default function InventoryScreen() {
     inventory && userId && !loading && !error
       ? [
           {
+            id: "add-item",
             label: "Add Item",
             onPress: openCreateDialog,
           },
           inventory.linked_list_id
             ? {
+                id: "unlink-list",
                 label: "Unlink List",
                 enabled: !linkBusy,
                 onPress: openUnlinkDialog,
               }
             : {
+                id: "link-list",
                 label: "Link List",
                 enabled: !linkBusy,
                 onPress: () => void openLinkDialog(),

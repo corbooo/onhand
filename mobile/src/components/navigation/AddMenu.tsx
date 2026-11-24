@@ -11,7 +11,8 @@ import SpacesIcon from "@/assets/icons/spaces.svg";
 import type { MenuAction } from "@/context/MenuContext";
 
 import { colors } from "@/theme/colors";
-import { fontSize, radius, spacing } from "@/theme/tokens";
+import { sharedStyles } from "@/theme/styles";
+import { radius, spacing } from "@/theme/tokens";
 
 type AddMenuProps = {
   actions: MenuAction[];
@@ -19,32 +20,32 @@ type AddMenuProps = {
 };
 
 const optionDetails: Record<string, { Icon: typeof AddIcon; color: string }> = {
-  "Add Item": { Icon: AddIcon, color: colors.primary },
-  "New List": { Icon: ListIcon, color: colors.primary },
-  "New Inventory": { Icon: InventoryIcon, color: colors.inventory },
-  "New Folder": { Icon: FolderIcon, color: colors.folder },
-  "New Space": { Icon: SpacesIcon, color: colors.secondary },
-  "Choose a Space": { Icon: SpacesIcon, color: colors.secondary },
-  "Link List": { Icon: LinkIcon, color: colors.secondary },
-  "Unlink List": { Icon: UnlinkIcon, color: colors.secondary },
+  "add-item": { Icon: AddIcon, color: colors.primary },
+  "create-list": { Icon: ListIcon, color: colors.primary },
+  "create-inventory": { Icon: InventoryIcon, color: colors.inventory },
+  "create-folder": { Icon: FolderIcon, color: colors.folder },
+  "create-space": { Icon: SpacesIcon, color: colors.secondary },
+  "link-list": { Icon: LinkIcon, color: colors.secondary },
+  "unlink-list": { Icon: UnlinkIcon, color: colors.secondary },
 };
 
 export default function AddMenu({ actions, onSelect }: AddMenuProps) {
   return (
     <View style={styles.panel}>
       {actions.map((action) => {
-        const { label, enabled = true } = action;
-        const { Icon, color } = optionDetails[label] ?? { Icon: AddIcon, color: colors.muted };
+        const { id, label, enabled = true } = action;
+
+        const { Icon, color } = optionDetails[id] ?? { Icon: AddIcon, color: colors.muted };
 
         return (
           <Pressable
-            key={label}
+            key={id}
             style={[styles.option, !enabled && { opacity: 0.4 }]}
             disabled={!enabled}
             onPress={() => onSelect(action)}
           >
             <Icon width={26} height={26} color={color} />
-            <Text style={styles.optionText}>{label}</Text>
+            <Text style={sharedStyles.itemTitle}>{label}</Text>
           </Pressable>
         );
       })}
@@ -71,10 +72,5 @@ const styles = StyleSheet.create({
     borderRadius: radius.sm,
     borderWidth: 1,
     borderColor: colors.border,
-  },
-  optionText: {
-    color: colors.text,
-    fontSize: fontSize.body,
-    fontWeight: "600",
   },
 });

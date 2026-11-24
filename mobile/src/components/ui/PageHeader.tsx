@@ -23,7 +23,7 @@ export default function PageHeader({
 }: PageHeaderProps) {
   return (
     <View style={styles.header} onLayout={onLayout}>
-      <View style={styles.info}>
+      <View style={sharedStyles.itemDetails}>
         <Text style={[sharedStyles.title, { color: titleColor }]}>{title}</Text>
 
         {subtitle && <Text style={sharedStyles.subtitle}>{subtitle}</Text>}
@@ -40,9 +40,5 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: spacing.md,
     marginBottom: spacing.md,
-  },
-  info: {
-    flex: 1,
-    gap: spacing.xs,
   },
 });

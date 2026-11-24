@@ -20,11 +20,15 @@ import SpaceBackButton from "@/components/navigation/SpaceBackButton";
 
 import { useScreenActions } from "@/context/MenuContext";
 import { useList } from "@/features/lists/hooks/useList";
-import type { ListItem } from "@/features/lists/types";
+import type { ListItem, ListItemInput } from "@/features/lists/types";
 
 import { colors } from "@/theme/colors";
 import { sharedStyles } from "@/theme/styles";
 import { fontSize, layout, spacing } from "@/theme/tokens";
+
+type ItemEditor = ListItemInput & {
+  itemId?: string;
+};
 
 export default function ListScreen() {
   const { listId } = useLocalSearchParams<{ listId: string }>();
@@ -43,13 +47,8 @@ export default function ListScreen() {
     deleteCheckedItems,
   } = useList(listId);
 
-  const [createOpen, setCreateOpen] = useState(false);
-  const [newItemName, setNewItemName] = useState("");
-  const [newItemQuantity, setNewItemQuantity] = useState("");
-  const [addError, setAddError] = useState<string | null>(null);
-
-  const [editing, setEditing] = useState<ListItem | null>(null);
-  const [editError, setEditError] = useState<string | null>(null);
+  const [editor, setEditor] = useState<ItemEditor | null>(null);
+  const [formError, setFormError] = useState<string | null>(null);
 
   const [removingItem, setRemovingItem] = useState<ListItem | null>(null);
   const [removeError, setRemoveError] = useState<string | null>(null);
@@ -60,6 +59,8 @@ export default function ListScreen() {
   const [message, setMessage] = useState<{ title: string; message: string } | null>(null);
   const [checkedExpanded, setCheckedExpanded] = useState(true);
 
+  const busy = adding || updatingItemId !== null || removingChecked;
+
   const activeItems = list?.items.filter((item) => !item.checked) ?? [];
   const checkedItems = list?.items.filter((item) => item.checked) ?? [];
   const totalItems = list?.items.length ?? 0;
@@ -69,22 +70,50 @@ export default function ListScreen() {
     totalItems === 0 ? "0 items" : `${checkedCount} of ${totalItems} checked off`;
 
   function openCreateDialog() {
-    setNewItemName("");
-    setNewItemQuantity("");
-    setAddError(null);
-    setCreateOpen(true);
+    if (busy) return;
+
+    setFormError(null);
+    setEditor({ name: "", quantity: "" });
   }
 
-  async function addItem() {
-    const name = newItemName.trim();
-    if (!name || !list || adding) return;
+  function openEditDialog(item: ListItem) {
+    if (busy) return;
 
-    setAddError(null);
+    setFormError(null);
+    setEditor({
+      itemId: item.id,
+      name: item.name,
+      quantity: item.quantity,
+    });
+  }
+
+  async function saveItem() {
+    if (!editor || !list || busy) return;
+
+    const name = editor.name.trim();
+
+    if (!name) {
+      setFormError("Item name cannot be blank");
+      return;
+    }
+
+    const input = {
+      name,
+      quantity: editor.quantity.trim(),
+    };
+
+    setFormError(null);
+
     try {
-      await createItem({ name, quantity: newItemQuantity.trim() });
-      setCreateOpen(false);
+      if (editor.itemId) {
+        await updateItem(editor.itemId, input);
+      } else {
+        await createItem(input);
+      }
+
+      setEditor(null);
     } catch (error) {
-      setAddError(error instanceof Error ? error.message : "Could not add item");
+      setFormError(error instanceof Error ? error.message : "Could not save item");
     }
   }
 
@@ -127,24 +156,6 @@ export default function ListScreen() {
     }
   }
 
-  async function saveEdit() {
-    if (!list || !editing || updatingItemId) return;
-
-    const name = editing.name.trim();
-    if (!name) {
-      setEditError("Item name cannot be blank");
-      return;
-    }
-
-    setEditError(null);
-    try {
-      await updateItem(editing.id, { name, quantity: editing.quantity.trim() });
-      setEditing(null);
-    } catch (error) {
-      setEditError(error instanceof Error ? error.message : "Could not save item");
-    }
-  }
-
   function showMessage(title: string, message: string) {
     setMessage({ title, message });
   }
@@ -157,12 +168,9 @@ export default function ListScreen() {
         quantity={item.quantity}
         checked={item.checked}
         divider={index > 0}
-        disabled={updatingItemId !== null || removingChecked}
+        disabled={busy}
         onToggle={() => toggleChecked(item)}
-        onEdit={() => {
-          setEditError(null);
-          setEditing({ ...item });
-        }}
+        onEdit={() => openEditDialog(item)}
         onRemove={() => {
           setRemoveError(null);
           setRemovingItem(item);
@@ -173,8 +181,9 @@ export default function ListScreen() {
 
   useScreenActions([
     {
+      id: "add-item",
       label: "Add Item",
-      enabled: !!list && !!userId && !loading && !error,
+      enabled: !!list && !!userId && !loading && !error && !busy,
       onPress: openCreateDialog,
     },
   ]);
@@ -228,33 +237,19 @@ export default function ListScreen() {
       />
 
       <ItemDialog
-        visible={createOpen}
-        title="Add item"
-        name={newItemName}
-        quantity={newItemQuantity}
-        confirmLabel="Add"
-        busy={adding}
-        error={addError}
-        onChangeName={setNewItemName}
-        onChangeQuantity={setNewItemQuantity}
-        onConfirm={addItem}
-        onClose={() => setCreateOpen(false)}
-      />
-
-      <ItemDialog
-        visible={editing !== null}
-        title="Edit item"
-        name={editing?.name ?? ""}
-        quantity={editing?.quantity ?? ""}
-        confirmLabel="Save"
-        busy={updatingItemId !== null}
-        error={editError}
-        onChangeName={(name) => setEditing((current) => (current ? { ...current, name } : null))}
+        visible={editor !== null}
+        title={editor?.itemId ? "Edit item" : "Add item"}
+        name={editor?.name ?? ""}
+        quantity={editor?.quantity ?? ""}
+        confirmLabel={editor?.itemId ? "Save" : "Add"}
+        busy={busy}
+        error={formError}
+        onChangeName={(name) => setEditor((current) => (current ? { ...current, name } : null))}
         onChangeQuantity={(quantity) =>
-          setEditing((current) => (current ? { ...current, quantity } : null))
+          setEditor((current) => (current ? { ...current, quantity } : null))
         }
-        onConfirm={saveEdit}
-        onClose={() => setEditing(null)}
+        onConfirm={saveItem}
+        onClose={() => setEditor(null)}
       />
 
       {loading ? (
