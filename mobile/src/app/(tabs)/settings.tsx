@@ -12,8 +12,9 @@ import SharedIcon from "@/assets/icons/shared_space.svg";
 import CMLogo from "@/assets/images/CM_Logo.svg";
 import OnHandWordmark from "@/assets/images/wordmark.svg";
 
-import MessageDialog from "@/components/dialogs/MessageDialog";
 import LoadingIndicator from "@/components/ui/LoadingIndicator";
+import PageHeader from "@/components/ui/PageHeader";
+import MessageDialog from "@/components/dialogs/MessageDialog";
 
 import { useAuth } from "@/context/AuthContext";
 import { supabase } from "@/lib/supabase";
@@ -68,11 +69,11 @@ export default function SettingsScreen() {
   }
 
   return (
-    <SafeAreaView style={sharedStyles.screen}>
-      <View style={sharedStyles.rowBetween}>
-        <Text style={sharedStyles.title}>Settings</Text>
-        <SettingsIcon width={30} height={30} color={colors.text} />
-      </View>
+    <SafeAreaView style={[sharedStyles.screen, sharedStyles.topLevelScreen]}>
+      <PageHeader
+        title="Settings"
+        icon={<SettingsIcon width={30} height={30} color={colors.text} />}
+      />
 
       <View style={sharedStyles.divider} />
 

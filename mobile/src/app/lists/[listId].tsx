@@ -1,31 +1,33 @@
 import { useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Stack, useLocalSearchParams } from "expo-router";
+import Animated from "react-native-reanimated";
 
+import CheckmarkIcon from "@/assets/icons/checkmark.svg";
 import ForwardIcon from "@/assets/icons/forward.svg";
 import ListIcon from "@/assets/icons/list.svg";
 
-import CheckmarkIcon from "@/assets/icons/checkmark.svg";
+import ItemDialog from "@/components/dialogs/ItemDialog";
+import MessageDialog from "@/components/dialogs/MessageDialog";
+import ListItemRow from "@/components/lists/ListItemRow";
 import DropdownMenu from "@/components/ui/DropdownMenu";
 import EmptyState from "@/components/ui/EmptyState";
-import ItemDialog from "@/components/dialogs/ItemDialog";
-import ListItemRow from "@/components/lists/ListItemRow";
 import LoadingIndicator from "@/components/ui/LoadingIndicator";
-import MessageDialog from "@/components/dialogs/MessageDialog";
-
-import SpaceBackButton from "@/components/navigation/SpaceBackButton";
+import ResourceHeader from "@/components/ui/ResourceHeader";
+import ResourceTopBar, { useResourceTopBar } from "@/components/ui/ResourceTopBar";
 
 import { useScreenActions } from "@/context/MenuContext";
-
 import { useList } from "@/features/lists/hooks/useList";
 import type { ListItem } from "@/features/lists/types";
 
 import { colors } from "@/theme/colors";
 import { sharedStyles } from "@/theme/styles";
+import { fontSize, spacing } from "@/theme/tokens";
 
 export default function ListScreen() {
   const { listId } = useLocalSearchParams<{ listId: string }>();
+  const { handleScroll, handleHeaderLayout, compactHeaderStyle } = useResourceTopBar();
   const {
     list,
     loading,
@@ -55,16 +57,15 @@ export default function ListScreen() {
   const [removeCheckedError, setRemoveCheckedError] = useState<string | null>(null);
 
   const [message, setMessage] = useState<{ title: string; message: string } | null>(null);
-
   const [checkedExpanded, setCheckedExpanded] = useState(true);
 
   const activeItems = list?.items.filter((item) => !item.checked) ?? [];
   const checkedItems = list?.items.filter((item) => item.checked) ?? [];
-
   const totalItems = list?.items.length ?? 0;
   const checkedCount = checkedItems.length;
-
   const checkedProgress = totalItems > 0 ? checkedCount / totalItems : 0;
+  const progressSummary =
+    totalItems === 0 ? "0 items" : `${checkedCount} of ${totalItems} checked off`;
 
   function openCreateDialog() {
     setNewItemName("");
@@ -75,17 +76,11 @@ export default function ListScreen() {
 
   async function addItem() {
     const name = newItemName.trim();
-
     if (!name || !list || adding) return;
 
     setAddError(null);
-
     try {
-      await createItem({
-        name,
-        quantity: newItemQuantity.trim(),
-      });
-
+      await createItem({ name, quantity: newItemQuantity.trim() });
       setCreateOpen(false);
     } catch (error) {
       setAddError(error instanceof Error ? error.message : "Could not add item");
@@ -96,9 +91,7 @@ export default function ListScreen() {
     if (!list || updatingItemId) return;
 
     try {
-      await updateItem(item.id, {
-        checked: !item.checked,
-      });
+      await updateItem(item.id, { checked: !item.checked });
     } catch (error) {
       showMessage(
         "Could not update item",
@@ -111,7 +104,6 @@ export default function ListScreen() {
     if (!list || updatingItemId) return;
 
     setRemoveError(null);
-
     try {
       await deleteItem(itemId);
       setRemovingItem(null);
@@ -124,7 +116,6 @@ export default function ListScreen() {
     if (!list || removingChecked || updatingItemId !== null || adding) return;
 
     setRemoveCheckedError(null);
-
     try {
       await deleteCheckedItems();
       setRemoveCheckedOpen(false);
@@ -139,20 +130,14 @@ export default function ListScreen() {
     if (!list || !editing || updatingItemId) return;
 
     const name = editing.name.trim();
-
     if (!name) {
       setEditError("Item name cannot be blank");
       return;
     }
 
     setEditError(null);
-
     try {
-      await updateItem(editing.id, {
-        name,
-        quantity: editing.quantity.trim(),
-      });
-
+      await updateItem(editing.id, { name, quantity: editing.quantity.trim() });
       setEditing(null);
     } catch (error) {
       setEditError(error instanceof Error ? error.message : "Could not save item");
@@ -197,7 +182,13 @@ export default function ListScreen() {
     <SafeAreaView style={sharedStyles.screen}>
       <Stack.Screen options={{ headerShown: false }} />
 
-      <SpaceBackButton />
+      <ResourceTopBar
+        icon={<ListIcon width={26} height={26} color={colors.primary} />}
+        spaceName={list?.space_name}
+        title={list?.name}
+        summary={progressSummary}
+        animatedStyle={compactHeaderStyle}
+      />
 
       <MessageDialog
         visible={message !== null}
@@ -273,29 +264,28 @@ export default function ListScreen() {
       ) : !list ? (
         <Text style={[sharedStyles.subtitle, styles.subtitle]}>List not found.</Text>
       ) : (
-        <>
-          <View style={styles.header}>
-            <ListIcon width={40} height={40} color={colors.primary} />
+        <Animated.ScrollView
+          style={styles.list}
+          contentContainerStyle={styles.listContent}
+          onScroll={handleScroll}
+          scrollEventThrottle={16}
+          showsVerticalScrollIndicator={false}
+        >
+          <ResourceHeader
+            icon={<ListIcon width={22} height={22} color={colors.primary} />}
+            spaceName={list.space_name}
+            title={list.name}
+            onLayout={handleHeaderLayout}
+          />
 
-            <View style={styles.headerInfo}>
-              <Text style={styles.spaceLabel}>{list.space_name}</Text>
-              <Text style={styles.listTitle} numberOfLines={2}>
-                {list.name}
-              </Text>
-
-              <Text style={sharedStyles.subtitle}>
-                {totalItems === 0 ? "0 items" : `${checkedCount} of ${totalItems} checked off`}
-              </Text>
-            </View>
-
-            <View style={{ width: 40 }} />
+          <View style={styles.progressSection}>
+            {totalItems > 0 && (
+              <View style={styles.progressTrack}>
+                <View style={[styles.progressFill, { width: `${checkedProgress * 100}%` }]} />
+              </View>
+            )}
+            <Text style={styles.progressLabel}>{progressSummary}</Text>
           </View>
-
-          {totalItems > 0 && (
-            <View style={styles.progressTrack}>
-              <View style={[styles.progressFill, { width: `${checkedProgress * 100}%` }]} />
-            </View>
-          )}
 
           <View style={sharedStyles.divider} />
 
@@ -306,11 +296,7 @@ export default function ListScreen() {
               onPress={openCreateDialog}
             />
           ) : (
-            <ScrollView
-              style={styles.list}
-              contentContainerStyle={styles.listContent}
-              showsVerticalScrollIndicator={false}
-            >
+            <View style={styles.itemSections}>
               {activeItems.length > 0 ? (
                 <View style={styles.itemGroup}>{activeItems.map(renderItem)}</View>
               ) : (
@@ -327,14 +313,9 @@ export default function ListScreen() {
                       style={styles.checkedToggle}
                       onPress={() => setCheckedExpanded((current) => !current)}
                     >
-                      <View
-                        style={{
-                          transform: [{ rotate: checkedExpanded ? "90deg" : "0deg" }],
-                        }}
-                      >
+                      <View style={{ transform: [{ rotate: checkedExpanded ? "90deg" : "0deg" }] }}>
                         <ForwardIcon width={16} height={16} color={colors.muted} />
                       </View>
-
                       <Text style={styles.checkedTitle}>Checked ({checkedItems.length})</Text>
                     </Pressable>
 
@@ -358,51 +339,33 @@ export default function ListScreen() {
                   )}
                 </>
               )}
-            </ScrollView>
+            </View>
           )}
-        </>
+        </Animated.ScrollView>
       )}
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    marginTop: 8,
-    marginBottom: 24,
-  },
-  headerInfo: {
-    flex: 1,
-    alignItems: "center",
-    gap: 8,
-  },
-  spaceLabel: {
-    fontSize: 13,
-    fontWeight: "600",
-    color: colors.secondary,
-    textTransform: "uppercase",
-    letterSpacing: 1,
-    textAlign: "center",
+  progressSection: {
+    gap: spacing.xs,
+    marginBottom: spacing.lg,
   },
   progressTrack: {
     height: 5,
     backgroundColor: colors.border,
     borderRadius: 3,
     overflow: "hidden",
-    marginBottom: 16,
   },
   progressFill: {
     height: "100%",
     backgroundColor: colors.secondary,
     borderRadius: 3,
   },
-  listTitle: {
-    fontSize: 40,
-    fontWeight: "700",
-    color: colors.text,
+  progressLabel: {
+    fontSize: fontSize.caption,
+    color: colors.muted,
     textAlign: "center",
   },
   subtitle: {
@@ -412,8 +375,10 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   listContent: {
-    gap: 12,
     paddingBottom: 90,
+  },
+  itemSections: {
+    gap: spacing.md,
   },
   itemGroup: {
     backgroundColor: colors.surface,

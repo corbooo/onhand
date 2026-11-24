@@ -14,6 +14,7 @@ import EmptyState from "@/components/ui/EmptyState";
 import LoadingIndicator from "@/components/ui/LoadingIndicator";
 import MessageDialog from "@/components/dialogs/MessageDialog";
 import NameDialog from "@/components/dialogs/NameDialog";
+import PageHeader from "@/components/ui/PageHeader";
 
 import SpaceBackButton from "@/components/navigation/SpaceBackButton";
 
@@ -219,15 +220,13 @@ export default function SpaceDetailScreen() {
 
       <SpaceBackButton />
 
-      <View style={styles.header}>
-        <SpaceIcon width={48} height={48} color={colors.secondary} />
-
-        <Text style={sharedStyles.title}>{space?.name ?? "Space"}</Text>
-
-        <Text style={[sharedStyles.subtitle, styles.subtitle]}>
-          {space?.is_personal ? "Your private workspace" : space ? "Shared workspace" : "Workspace"}
-        </Text>
-      </View>
+      <PageHeader
+        title={space?.name ?? "Space"}
+        subtitle={
+          space?.is_personal ? "Your private workspace" : space ? "Shared workspace" : "Workspace"
+        }
+        icon={<SpaceIcon width={40} height={40} color={colors.secondary} />}
+      />
 
       <View style={sharedStyles.divider} />
 
@@ -362,11 +361,6 @@ export default function SpaceDetailScreen() {
 }
 
 const styles = StyleSheet.create({
-  header: {
-    gap: 12,
-    marginTop: 8,
-    marginBottom: 24,
-  },
   sectionHeader: {
     marginBottom: 16,
   },

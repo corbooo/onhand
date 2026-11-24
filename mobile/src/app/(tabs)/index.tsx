@@ -3,17 +3,18 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Link, useRouter } from "expo-router";
 
 import AccountIcon from "@/assets/icons/account.svg";
-import ForwardIcon from "@/assets/icons/forward.svg";
 import PersonalIcon from "@/assets/icons/personal_space.svg";
-import SharedIcon from "@/assets/icons/shared_space.svg";
 import OnHandWordmark from "@/assets/images/wordmark.svg";
 
 import EmptyState from "@/components/ui/EmptyState";
 import LoadingIndicator from "@/components/ui/LoadingIndicator";
+import SpaceCard from "@/components/spaces/SpaceCard";
 
 import { useSpaces } from "@/features/spaces/hooks/useSpaces";
+
 import { colors } from "@/theme/colors";
 import { sharedStyles } from "@/theme/styles";
+import { spacing } from "@/theme/tokens";
 
 export default function HomeScreen() {
   const router = useRouter();
@@ -76,36 +77,9 @@ export default function HomeScreen() {
           />
         ) : (
           <View style={styles.spaces}>
-            {previewSpaces.map((space) => {
-              const Icon = space.is_personal ? PersonalIcon : SharedIcon;
-
-              return (
-                <Link
-                  key={space.id}
-                  href={{ pathname: "/spaces/[spaceId]", params: { spaceId: space.id } }}
-                  asChild
-                >
-                  <Pressable
-                    style={StyleSheet.flatten([
-                      sharedStyles.card,
-                      styles.spaceCard,
-                      previewSpaces.length === 1 && { width: "100%" },
-                    ])}
-                  >
-                    <View style={[sharedStyles.rowBetween, styles.cardHeader]}>
-                      <Icon width={32} height={32} color={colors.secondary} />
-                      <ForwardIcon width={16} height={16} color={colors.muted} />
-                    </View>
-
-                    <Text style={sharedStyles.cardTitle}>{space.name}</Text>
-
-                    <Text style={sharedStyles.subtitle}>
-                      {space.is_personal ? "Private space" : "Shared space"}
-                    </Text>
-                  </Pressable>
-                </Link>
-              );
-            })}
+            {previewSpaces.map((space) => (
+              <SpaceCard key={space.id} space={space} />
+            ))}
           </View>
         )}
       </ScrollView>
@@ -160,10 +134,7 @@ const styles = StyleSheet.create({
     fontWeight: "500",
   },
   spaces: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    justifyContent: "space-between",
-    rowGap: 12,
+    gap: spacing.md,
   },
   spaceCard: {
     width: "48%",

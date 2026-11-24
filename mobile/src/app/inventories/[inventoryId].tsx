@@ -2,43 +2,35 @@ import { useEffect, useState } from "react";
 import type { ScrollView } from "react-native";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import Animated, {
-  Extrapolation,
-  interpolate,
-  useAnimatedRef,
-  useAnimatedScrollHandler,
-  useAnimatedStyle,
-  useSharedValue,
-} from "react-native-reanimated";
+import Animated, { useAnimatedRef } from "react-native-reanimated";
 import Sortable from "react-native-sortables";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 
+import ForwardIcon from "@/assets/icons/forward.svg";
 import InventoryIcon from "@/assets/icons/inventory.svg";
 import LinkIcon from "@/assets/icons/link.svg";
 
-import EmptyState from "@/components/ui/EmptyState";
-import InventoryItemRow from "@/components/inventories/InventoryItemRow";
 import InventoryItemDialog from "@/components/dialogs/InventoryItemDialog";
 import type { InventoryItemDraft } from "@/components/dialogs/InventoryItemDialog";
-import LoadingIndicator from "@/components/ui/LoadingIndicator";
 import MessageDialog from "@/components/dialogs/MessageDialog";
 import SelectionDialog from "@/components/dialogs/SelectionDialog";
-
-import SpaceBackButton from "@/components/navigation/SpaceBackButton";
+import InventoryItemRow from "@/components/inventories/InventoryItemRow";
+import EmptyState from "@/components/ui/EmptyState";
+import LoadingIndicator from "@/components/ui/LoadingIndicator";
+import ResourceHeader from "@/components/ui/ResourceHeader";
+import ResourceTopBar, { useResourceTopBar } from "@/components/ui/ResourceTopBar";
 
 import { useScreenActions } from "@/context/MenuContext";
-
 import { useInventory } from "@/features/inventories/hooks/useInventory";
 import type { InventoryItem } from "@/features/inventories/types";
-
 import { getSpaceLists } from "@/features/lists/api";
 import type { ListSummary } from "@/features/lists/types";
 
 import { colors } from "@/theme/colors";
 import { sharedStyles } from "@/theme/styles";
+import { fontSize, layout, spacing } from "@/theme/tokens";
 
 type LinkDialog = "link" | "unlink" | null;
-
 type ItemEditor = { mode: "create" } | { mode: "edit"; itemId: string };
 
 const emptyDraft: InventoryItemDraft = {
@@ -64,7 +56,7 @@ export default function InventoryScreen() {
   const { inventoryId } = useLocalSearchParams<{ inventoryId: string }>();
   const router = useRouter();
   const scrollRef = useAnimatedRef<ScrollView>();
-  const scrollY = useSharedValue(0);
+  const { handleScroll, handleHeaderLayout, compactHeaderStyle } = useResourceTopBar();
   const {
     inventory,
     loading,
@@ -79,23 +71,12 @@ export default function InventoryScreen() {
     updateLinkedList: persistLink,
   } = useInventory(inventoryId);
 
-  const handleScroll = useAnimatedScrollHandler({
-    onScroll: (event) => {
-      scrollY.value = event.contentOffset.y;
-    },
-  });
-
-  const compactHeaderStyle = useAnimatedStyle(() => ({
-    opacity: interpolate(scrollY.value, [120, 180], [0, 1], Extrapolation.CLAMP),
-  }));
-
   const [editor, setEditor] = useState<ItemEditor | null>(null);
   const [draft, setDraft] = useState<InventoryItemDraft>(emptyDraft);
   const [formError, setFormError] = useState<string | null>(null);
 
   const [removingItem, setRemovingItem] = useState<InventoryItem | null>(null);
   const [removeError, setRemoveError] = useState<string | null>(null);
-
   const [reorderError, setReorderError] = useState<string | null>(null);
 
   const [lists, setLists] = useState<ListSummary[]>([]);
@@ -107,6 +88,14 @@ export default function InventoryScreen() {
   const linkedList = lists.find((list) => list.id === inventory?.linked_list_id);
   const totalItems = inventory?.items.length ?? 0;
   const lowStockCount = inventory?.items.filter(isLowStock).length ?? 0;
+  const stockSummary = (
+    <>
+      {totalItems} {totalItems === 1 ? "item" : "items"}
+      {lowStockCount > 0 && (
+        <Text style={{ color: colors.danger }}>{` · ${lowStockCount} low stock`}</Text>
+      )}
+    </>
+  );
 
   useEffect(() => {
     const spaceId = inventory?.space_id;
@@ -139,7 +128,6 @@ export default function InventoryScreen() {
       unit: item.unit ?? "",
       lowStockThreshold: item.low_stock_threshold?.toString() ?? "",
     });
-
     setFormError(null);
     setEditor({ mode: "edit", itemId: item.id });
   }
@@ -149,43 +137,31 @@ export default function InventoryScreen() {
 
     const name = draft.name.trim();
     const unit = draft.unit.trim() || null;
-
     const quantity = draft.quantity.trim() ? Number(draft.quantity) : null;
-
     const threshold = draft.lowStockThreshold.trim() ? Number(draft.lowStockThreshold) : null;
 
     if (!name) {
       setFormError("Item name cannot be blank");
       return;
     }
-
     if (quantity !== null && (!Number.isFinite(quantity) || quantity < 0)) {
       setFormError("Enter a valid quantity");
       return;
     }
-
     if (threshold !== null && (!Number.isFinite(threshold) || threshold < 0)) {
       setFormError("Enter a valid low-stock threshold");
       return;
     }
-
     if (threshold !== null && quantity === null) {
       setFormError("A low-stock threshold requires a quantity");
       return;
     }
 
-    const payload = {
-      name,
-      quantity,
-      unit,
-      low_stock_threshold: threshold,
-    };
-
+    const payload = { name, quantity, unit, low_stock_threshold: threshold };
     setFormError(null);
 
     try {
       await persistItem(payload, editor.mode === "edit" ? editor.itemId : undefined);
-
       setEditor(null);
     } catch (error) {
       setFormError(error instanceof Error ? error.message : "Could not save item");
@@ -194,7 +170,6 @@ export default function InventoryScreen() {
 
   async function openLinkDialog() {
     if (!inventory) return;
-
     setLinkDialog("link");
     setLinkError(null);
     setListsLoading(true);
@@ -221,7 +196,6 @@ export default function InventoryScreen() {
 
   async function updateLinkedList(listId: string | null) {
     if (!inventory || linkBusy) return;
-
     if (listId === inventory.linked_list_id) {
       closeLinkDialog();
       return;
@@ -229,10 +203,8 @@ export default function InventoryScreen() {
 
     setLinkBusy(true);
     setLinkError(null);
-
     try {
       await persistLink(inventory.id, listId);
-
       closeLinkDialog();
     } catch (error) {
       setLinkError(error instanceof Error ? error.message : "Could not update link");
@@ -248,7 +220,6 @@ export default function InventoryScreen() {
 
   async function removeItem() {
     if (!inventory || !removingItem || removing || saving) return;
-
     setRemoveError(null);
 
     try {
@@ -261,7 +232,6 @@ export default function InventoryScreen() {
 
   async function reorderItems(items: InventoryItem[]) {
     if (!inventory || reordering || saving || removing) return;
-
     setReorderError(null);
 
     try {
@@ -297,32 +267,13 @@ export default function InventoryScreen() {
     <SafeAreaView style={sharedStyles.screen}>
       <Stack.Screen options={{ headerShown: false }} />
 
-      <View style={styles.topBar}>
-        <SpaceBackButton />
-
-        <Animated.View style={[styles.compactContent, compactHeaderStyle]}>
-          <View style={styles.compactIcon}>
-            <InventoryIcon width={26} height={26} color={colors.inventory} />
-          </View>
-
-          <View style={styles.compactDetails}>
-            <Text style={styles.compactSpace} numberOfLines={1}>
-              {inventory?.space_name}
-            </Text>
-
-            <Text style={styles.compactTitle} numberOfLines={1}>
-              {inventory?.name}
-            </Text>
-
-            <Text style={styles.compactCount}>
-              {totalItems} {totalItems === 1 ? "item" : "items"}
-              {lowStockCount > 0 && (
-                <Text style={styles.compactLowStock}>{` · ${lowStockCount} low stock`}</Text>
-              )}
-            </Text>
-          </View>
-        </Animated.View>
-      </View>
+      <ResourceTopBar
+        icon={<InventoryIcon width={26} height={26} color={colors.inventory} />}
+        spaceName={inventory?.space_name}
+        title={inventory?.name}
+        summary={stockSummary}
+        animatedStyle={compactHeaderStyle}
+      />
 
       <InventoryItemDialog
         visible={editor !== null}
@@ -351,10 +302,7 @@ export default function InventoryScreen() {
       <SelectionDialog
         visible={linkDialog === "link"}
         title="Link List"
-        options={lists.map((list) => ({
-          id: list.id,
-          label: list.name,
-        }))}
+        options={lists.map((list) => ({ id: list.id, label: list.name }))}
         selectedId={inventory?.linked_list_id}
         loading={listsLoading}
         busy={linkBusy}
@@ -397,41 +345,33 @@ export default function InventoryScreen() {
           scrollEventThrottle={16}
           showsVerticalScrollIndicator={false}
         >
-          <View style={styles.header}>
-            <View style={styles.iconContainer}>
-              <InventoryIcon width={36} height={36} color={colors.inventory} />
-            </View>
+          <ResourceHeader
+            icon={<InventoryIcon width={22} height={22} color={colors.inventory} />}
+            spaceName={inventory.space_name}
+            title={inventory.name}
+            summary={stockSummary}
+            onLayout={handleHeaderLayout}
+          />
 
-            <Text style={styles.spaceLabel}>{inventory.space_name}</Text>
-            <Text style={styles.inventoryTitle}>{inventory.name}</Text>
-
-            <Text style={sharedStyles.subtitle}>
-              {totalItems} {totalItems === 1 ? "item" : "items"}
-              {lowStockCount > 0 && (
-                <Text style={{ color: colors.danger }}>{` · ${lowStockCount} low stock`}</Text>
-              )}
-            </Text>
-
-            {inventory.linked_list_id && (
-              <Pressable
-                style={styles.linkedRow}
-                disabled={!linkedList}
-                onPress={() => {
-                  if (linkedList) {
-                    router.push({
-                      pathname: "/lists/[listId]",
-                      params: { listId: linkedList.id },
-                    });
-                  }
-                }}
-              >
-                <LinkIcon width={17} height={17} color={colors.secondary} />
-                <Text style={styles.linkedName} numberOfLines={1}>
-                  {linkedList?.name ?? "Linked list"}
-                </Text>
-              </Pressable>
-            )}
-          </View>
+          {inventory.linked_list_id && (
+            <Pressable
+              style={styles.linkedRow}
+              disabled={!linkedList}
+              onPress={() => {
+                if (linkedList) {
+                  router.push({
+                    pathname: "/lists/[listId]",
+                    params: { listId: linkedList.id },
+                  });
+                }
+              }}
+            >
+              <LinkIcon width={18} height={18} color={colors.muted} />
+              <Text style={sharedStyles.subtitle}>Linked list</Text>
+              <Text style={styles.linkedName}>{linkedList?.name ?? "Linked list"}</Text>
+              <ForwardIcon width={14} height={14} color={colors.secondary} />
+            </Pressable>
+          )}
 
           <View style={sharedStyles.divider} />
 
@@ -493,90 +433,18 @@ export default function InventoryScreen() {
 }
 
 const styles = StyleSheet.create({
-  topBar: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    minHeight: 72,
-  },
-  compactContent: {
-    flex: 1,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-  },
-  compactIcon: {
-    width: 44,
-    height: 44,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.borderCool,
-    borderRadius: 12,
-  },
-  compactDetails: {
-    flex: 1,
-    gap: 2,
-  },
-  compactSpace: {
-    fontSize: 10,
-    fontWeight: "600",
-    color: colors.secondary,
-    textTransform: "uppercase",
-    letterSpacing: 0.6,
-  },
-  compactTitle: {
-    fontSize: 18,
-    fontWeight: "700",
-    color: colors.text,
-  },
-  compactCount: {
-    fontSize: 12,
-    color: colors.muted,
-  },
-  compactLowStock: {
-    color: colors.danger,
-  },
-  header: {
-    gap: 8,
-    marginTop: 8,
-    marginBottom: 24,
-  },
   linkedRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 8,
-    marginTop: 4,
+    gap: spacing.sm,
+    minHeight: layout.touchTarget,
   },
   linkedName: {
-    flexShrink: 1,
-    fontSize: 14,
+    flex: 1,
+    fontSize: fontSize.body,
     fontWeight: "600",
     color: colors.secondary,
-  },
-  iconContainer: {
-    width: 60,
-    height: 60,
-    borderRadius: 16,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.borderCool,
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: 8,
-  },
-  spaceLabel: {
-    fontSize: 13,
-    fontWeight: "600",
-    color: colors.secondary,
-    textTransform: "uppercase",
-    letterSpacing: 1,
-  },
-  inventoryTitle: {
-    fontSize: 36,
-    fontWeight: "700",
-    color: colors.text,
+    textAlign: "right",
   },
   inventory: {
     flex: 1,

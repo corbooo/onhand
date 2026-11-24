@@ -1,39 +1,48 @@
 import { StyleSheet } from "react-native";
 
 import { colors } from "./colors";
+import { fontSize, layout, radius, spacing } from "./tokens";
 
 export const sharedStyles = StyleSheet.create({
   screen: {
     flex: 1,
-    padding: 24,
+    padding: layout.screenPadding,
     backgroundColor: colors.background,
   },
   title: {
-    fontSize: 30,
+    fontSize: fontSize.title,
     fontWeight: "700",
     color: colors.text,
   },
+  topLevelScreen: {
+    paddingTop: spacing.xxxl,
+  },
   card: {
-    padding: 20,
-    borderRadius: 16,
+    padding: spacing.lg,
+    borderRadius: radius.md,
     backgroundColor: colors.surface,
   },
   input: {
     flex: 1,
-    padding: 12,
+    padding: spacing.md,
+    minHeight: layout.touchTarget,
     borderWidth: 1,
+    borderRadius: radius.sm,
     borderColor: colors.border,
-    borderRadius: 8,
     backgroundColor: colors.surface,
     color: colors.text,
+    fontSize: fontSize.body,
   },
   primaryButton: {
+    minHeight: layout.touchTarget,
+    alignItems: "center",
     justifyContent: "center",
-    paddingHorizontal: 20,
-    borderRadius: 8,
+    paddingHorizontal: spacing.lg,
+    borderRadius: radius.sm,
     backgroundColor: colors.primary,
   },
   primaryButtonText: {
+    fontSize: fontSize.body,
     color: colors.onPrimary,
     fontWeight: "600",
   },
@@ -77,5 +86,19 @@ export const sharedStyles = StyleSheet.create({
   dangerText: {
     color: colors.danger,
     fontWeight: "600",
+  },
+  sectionLabel: {
+    fontSize: fontSize.caption,
+    fontWeight: "600",
+    color: colors.muted,
+    textTransform: "uppercase",
+    letterSpacing: 1,
+  },
+  resourceLabel: {
+    fontSize: fontSize.caption,
+    fontWeight: "600",
+    color: colors.secondary,
+    textTransform: "uppercase",
+    letterSpacing: 1,
   },
 });

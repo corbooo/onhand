@@ -37,7 +37,7 @@ export default function ListItemRow({
       </Pressable>
 
       <View style={{ flex: 1 }}>
-        <Text style={[styles.itemTitle, checked && styles.checked]}>{name}</Text>
+        <Text style={[sharedStyles.itemTitle, checked && styles.checked]}>{name}</Text>
 
         {!!quantity && <Text style={[sharedStyles.subtitle, styles.subtitle]}>{quantity}</Text>}
       </View>
@@ -62,11 +62,6 @@ const styles = StyleSheet.create({
   itemDivider: {
     borderTopWidth: 1,
     borderTopColor: colors.border,
-  },
-  itemTitle: {
-    fontSize: 18,
-    fontWeight: "600",
-    color: colors.text,
   },
   subtitle: {
     marginTop: 4,

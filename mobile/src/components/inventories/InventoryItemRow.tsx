@@ -32,7 +32,7 @@ export default function InventoryItemRow({
   return (
     <View style={[sharedStyles.row, styles.item, divider && styles.itemDivider]}>
       <View style={{ flex: 1 }}>
-        <Text style={styles.itemTitle}>{name}</Text>
+        <Text style={sharedStyles.itemTitle}>{name}</Text>
 
         {quantity !== null && (
           <Text style={[sharedStyles.subtitle, styles.subtitle, lowStock && styles.lowStock]}>
@@ -72,11 +72,6 @@ const styles = StyleSheet.create({
   itemDivider: {
     borderTopWidth: 1,
     borderTopColor: colors.border,
-  },
-  itemTitle: {
-    fontSize: 16,
-    fontWeight: "600",
-    color: colors.text,
   },
   subtitle: {
     marginTop: 6,
