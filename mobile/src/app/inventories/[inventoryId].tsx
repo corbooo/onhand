@@ -25,20 +25,11 @@ import LoadingIndicator from "@/components/ui/LoadingIndicator";
 import MessageDialog from "@/components/dialogs/MessageDialog";
 import SelectionDialog from "@/components/dialogs/SelectionDialog";
 
-import { useAuth } from "@/context/AuthContext";
 import { useScreenActions } from "@/context/MenuContext";
 
-import {
-  createInventoryItem,
-  deleteInventoryItem,
-  getInventoryDetail,
-  getLinkableLists,
-  reorderInventoryItems,
-  setInventoryLinkedList,
-  updateInventoryItem,
-} from "@/features/inventories/api";
-
-import type { InventoryDetail, InventoryItem, LinkableList } from "@/features/inventories/types";
+import { getLinkableLists, setInventoryLinkedList } from "@/features/inventories/api";
+import { useInventory } from "@/features/inventories/hooks/useInventory";
+import type { InventoryItem, LinkableList } from "@/features/inventories/types";
 
 import { colors } from "@/theme/colors";
 import { sharedStyles } from "@/theme/styles";
@@ -67,9 +58,21 @@ function getInventoryItemKey(item: InventoryItem): string {
 export default function InventoryScreen() {
   const { inventoryId } = useLocalSearchParams<{ inventoryId: string }>();
   const router = useRouter();
-  const { session, loading: authLoading } = useAuth();
   const scrollRef = useAnimatedRef<ScrollView>();
   const scrollY = useSharedValue(0);
+  const {
+    inventory,
+    loading,
+    error,
+    userId,
+    saving,
+    removing,
+    reordering,
+    saveItem: persistItem,
+    removeItem: deleteItem,
+    reorderItems: persistOrder,
+    applyLinkedList,
+  } = useInventory(inventoryId);
 
   const handleScroll = useAnimatedScrollHandler({
     onScroll: (event) => {
@@ -81,20 +84,13 @@ export default function InventoryScreen() {
     opacity: interpolate(scrollY.value, [120, 180], [0, 1], Extrapolation.CLAMP),
   }));
 
-  const [inventory, setInventory] = useState<InventoryDetail | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
   const [editor, setEditor] = useState<ItemEditor | null>(null);
   const [draft, setDraft] = useState<InventoryItemDraft>(emptyDraft);
-  const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
 
   const [removingItem, setRemovingItem] = useState<InventoryItem | null>(null);
-  const [removing, setRemoving] = useState(false);
   const [removeError, setRemoveError] = useState<string | null>(null);
 
-  const [reordering, setReordering] = useState(false);
   const [reorderError, setReorderError] = useState<string | null>(null);
 
   const [lists, setLists] = useState<LinkableList[]>([]);
@@ -104,42 +100,9 @@ export default function InventoryScreen() {
   const [linkBusy, setLinkBusy] = useState(false);
   const [linkError, setLinkError] = useState<string | null>(null);
 
-  const userId = session?.user.id;
-
   const linkedList = lists.find((list) => list.id === inventory?.linked_list_id);
   const totalItems = inventory?.items.length ?? 0;
   const lowStockCount = inventory?.items.filter(isLowStock).length ?? 0;
-
-  useEffect(() => {
-    let active = true;
-
-    setInventory(null);
-    setError(null);
-
-    if (authLoading || !userId || !inventoryId) {
-      setLoading(authLoading);
-      return;
-    }
-
-    setLoading(true);
-
-    getInventoryDetail(inventoryId)
-      .then((data) => {
-        if (active) setInventory(data);
-      })
-      .catch((error) => {
-        if (active) {
-          setError(error instanceof Error ? error.message : "Could not load inventory");
-        }
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-
-    return () => {
-      active = false;
-    };
-  }, [inventoryId, userId, authLoading]);
 
   useEffect(() => {
     const spaceId = inventory?.space_id;
@@ -214,32 +177,14 @@ export default function InventoryScreen() {
       low_stock_threshold: threshold,
     };
 
-    setSaving(true);
     setFormError(null);
 
     try {
-      const savedItem =
-        editor.mode === "create"
-          ? await createInventoryItem(inventory.id, payload)
-          : await updateInventoryItem(inventory.id, editor.itemId, payload);
-
-      setInventory((current) =>
-        current?.id === inventory.id
-          ? {
-              ...current,
-              items:
-                editor.mode === "create"
-                  ? [...current.items, savedItem]
-                  : current.items.map((item) => (item.id === savedItem.id ? savedItem : item)),
-            }
-          : current,
-      );
+      await persistItem(payload, editor.mode === "edit" ? editor.itemId : undefined);
 
       setEditor(null);
     } catch (error) {
       setFormError(error instanceof Error ? error.message : "Could not save item");
-    } finally {
-      setSaving(false);
     }
   }
 
@@ -275,11 +220,7 @@ export default function InventoryScreen() {
     try {
       const result = await setInventoryLinkedList(inventory.id, listId);
 
-      setInventory((current) =>
-        current?.id === inventory.id
-          ? { ...current, linked_list_id: result.linked_list_id }
-          : current,
-      );
+      applyLinkedList(inventory.id, result.linked_list_id);
 
       setLinkOpen(false);
       setUnlinkOpen(false);
@@ -298,53 +239,25 @@ export default function InventoryScreen() {
   async function removeItem() {
     if (!inventory || !removingItem || removing || saving) return;
 
-    setRemoving(true);
     setRemoveError(null);
 
     try {
-      await deleteInventoryItem(inventory.id, removingItem.id);
-
-      setInventory((current) =>
-        current?.id === inventory.id
-          ? {
-              ...current,
-              items: current.items.filter((item) => item.id !== removingItem.id),
-            }
-          : current,
-      );
-
+      await deleteItem(removingItem.id);
       setRemovingItem(null);
     } catch (error) {
       setRemoveError(error instanceof Error ? error.message : "Could not remove item");
-    } finally {
-      setRemoving(false);
     }
   }
 
   async function reorderItems(items: InventoryItem[]) {
     if (!inventory || reordering || saving || removing) return;
 
-    const inventoryId = inventory.id;
-    const previousItems = inventory.items;
-
-    setReordering(true);
     setReorderError(null);
 
-    setInventory((current) => (current?.id === inventoryId ? { ...current, items } : current));
-
     try {
-      await reorderInventoryItems(
-        inventoryId,
-        items.map((item) => item.id),
-      );
+      await persistOrder(items);
     } catch {
-      setInventory((current) =>
-        current?.id === inventoryId ? { ...current, items: previousItems } : current,
-      );
-
       setReorderError("Could not save item order. Previous order restored.");
-    } finally {
-      setReordering(false);
     }
   }
 

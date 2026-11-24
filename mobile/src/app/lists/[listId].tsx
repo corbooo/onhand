@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
@@ -14,7 +14,6 @@ import ListItemRow from "@/components/lists/ListItemRow";
 import LoadingIndicator from "@/components/ui/LoadingIndicator";
 import MessageDialog from "@/components/dialogs/MessageDialog";
 
-import { useAuth } from "@/context/AuthContext";
 import { useScreenActions } from "@/context/MenuContext";
 
 import {
@@ -24,7 +23,7 @@ import {
   getListDetail,
   updateListItem,
 } from "@/features/lists/api";
-
+import { useList } from "@/features/lists/hooks/useList";
 import type { ListDetail, ListItem } from "@/features/lists/types";
 
 import { colors } from "@/theme/colors";
@@ -33,34 +32,37 @@ import { sharedStyles } from "@/theme/styles";
 export default function ListScreen() {
   const { listId } = useLocalSearchParams<{ listId: string }>();
   const router = useRouter();
-  const { session, loading: authLoading } = useAuth();
-
-  const [list, setList] = useState<ListDetail | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const {
+    list,
+    loading,
+    error,
+    userId,
+    adding,
+    updatingItemId,
+    removingChecked,
+    createItem,
+    updateItem,
+    deleteItem,
+    deleteCheckedItems,
+  } = useList(listId);
 
   const [createOpen, setCreateOpen] = useState(false);
   const [newItemName, setNewItemName] = useState("");
   const [newItemQuantity, setNewItemQuantity] = useState("");
-  const [adding, setAdding] = useState(false);
   const [addError, setAddError] = useState<string | null>(null);
 
   const [editing, setEditing] = useState<ListItem | null>(null);
-  const [updatingItemId, setUpdatingItemId] = useState<string | null>(null);
   const [editError, setEditError] = useState<string | null>(null);
 
   const [removingItem, setRemovingItem] = useState<ListItem | null>(null);
   const [removeError, setRemoveError] = useState<string | null>(null);
 
   const [removeCheckedOpen, setRemoveCheckedOpen] = useState(false);
-  const [removingChecked, setRemovingChecked] = useState(false);
   const [removeCheckedError, setRemoveCheckedError] = useState<string | null>(null);
 
   const [message, setMessage] = useState<{ title: string; message: string } | null>(null);
 
   const [checkedExpanded, setCheckedExpanded] = useState(true);
-
-  const userId = session?.user.id;
 
   const activeItems = list?.items.filter((item) => !item.checked) ?? [];
   const checkedItems = list?.items.filter((item) => item.checked) ?? [];
@@ -69,39 +71,6 @@ export default function ListScreen() {
   const checkedCount = checkedItems.length;
 
   const checkedProgress = totalItems > 0 ? checkedCount / totalItems : 0;
-
-  useEffect(() => {
-    let active = true;
-
-    setList(null);
-    setError(null);
-
-    if (authLoading || !userId || !listId) {
-      setLoading(authLoading);
-      return () => {
-        active = false;
-      };
-    }
-
-    setLoading(true);
-
-    getListDetail(listId)
-      .then((data) => {
-        if (active) setList(data);
-      })
-      .catch((error) => {
-        if (active) {
-          setError(error instanceof Error ? error.message : "Could not load list");
-        }
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-
-    return () => {
-      active = false;
-    };
-  }, [listId, userId, authLoading]);
 
   function openCreateDialog() {
     setNewItemName("");
@@ -115,109 +84,60 @@ export default function ListScreen() {
 
     if (!name || !list || adding) return;
 
-    setAdding(true);
     setAddError(null);
 
     try {
-      const newItem = await createListItem(list.id, {
+      await createItem({
         name,
         quantity: newItemQuantity.trim(),
       });
 
-      setList((current) =>
-        current ? { ...current, items: [...current.items, newItem] } : current,
-      );
-
       setCreateOpen(false);
     } catch (error) {
       setAddError(error instanceof Error ? error.message : "Could not add item");
-    } finally {
-      setAdding(false);
     }
   }
 
   async function toggleChecked(item: ListItem) {
     if (!list || updatingItemId) return;
 
-    setUpdatingItemId(item.id);
-
     try {
-      const updated = await updateListItem(list.id, item.id, {
+      await updateItem(item.id, {
         checked: !item.checked,
       });
-
-      setList((current) =>
-        current
-          ? {
-              ...current,
-              items: current.items.map((existing) =>
-                existing.id === updated.id ? updated : existing,
-              ),
-            }
-          : current,
-      );
     } catch (error) {
       showMessage(
         "Could not update item",
         error instanceof Error ? error.message : "Unknown error",
       );
-    } finally {
-      setUpdatingItemId(null);
     }
   }
 
   async function removeItem(itemId: string) {
     if (!list || updatingItemId) return;
 
-    setUpdatingItemId(itemId);
     setRemoveError(null);
 
     try {
-      await deleteListItem(list.id, itemId);
-
-      setList((current) =>
-        current
-          ? {
-              ...current,
-              items: current.items.filter((item) => item.id !== itemId),
-            }
-          : current,
-      );
+      await deleteItem(itemId);
       setRemovingItem(null);
     } catch (error) {
       setRemoveError(error instanceof Error ? error.message : "Could not remove item");
-    } finally {
-      setUpdatingItemId(null);
     }
   }
 
   async function removeCheckedItems() {
     if (!list || removingChecked || updatingItemId !== null || adding) return;
 
-    setRemovingChecked(true);
     setRemoveCheckedError(null);
 
     try {
-      const deleteIds = await deleteCheckedListItems(list.id);
-
-      const deleted = new Set(deleteIds);
-
-      setList((current) =>
-        current?.id === list.id
-          ? {
-              ...current,
-              items: current.items.filter((items) => !deleted.has(items.id)),
-            }
-          : current,
-      );
-
+      await deleteCheckedItems();
       setRemoveCheckedOpen(false);
     } catch (error) {
       setRemoveCheckedError(
-        error instanceof Error ? error.message : "Could no remove checked items",
+        error instanceof Error ? error.message : "Could not remove checked items",
       );
-    } finally {
-      setRemovingChecked(false);
     }
   }
 
@@ -231,29 +151,17 @@ export default function ListScreen() {
       return;
     }
 
-    setUpdatingItemId(editing.id);
     setEditError(null);
 
     try {
-      const updated = await updateListItem(list.id, editing.id, {
+      await updateItem(editing.id, {
         name,
         quantity: editing.quantity.trim(),
       });
 
-      setList((current) =>
-        current
-          ? {
-              ...current,
-              items: current.items.map((item) => (item.id === updated.id ? updated : item)),
-            }
-          : current,
-      );
-
       setEditing(null);
     } catch (error) {
       setEditError(error instanceof Error ? error.message : "Could not save item");
-    } finally {
-      setUpdatingItemId(null);
     }
   }
 
