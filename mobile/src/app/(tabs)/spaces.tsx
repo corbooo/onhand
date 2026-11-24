@@ -12,6 +12,8 @@ import LoadingIndicator from "@/components/ui/LoadingIndicator";
 
 import { useSpaces } from "@/hooks/useSpaces";
 
+import { useScreenActions } from "@/context/MenuContext";
+
 import { colors } from "@/theme/colors";
 import { sharedStyles } from "@/theme/styles";
 
@@ -21,6 +23,13 @@ export default function SpacesScreen() {
 
   const personalSpace = spaces.find((space) => space.is_personal);
   const sharedSpaces = spaces.filter((space) => !space.is_personal);
+
+  useScreenActions([
+    {
+      label: "new Space",
+      enabled: false,
+    },
+  ]);
 
   return (
     <SafeAreaView style={sharedStyles.screen}>

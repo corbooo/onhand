@@ -13,17 +13,9 @@ import { colors } from "@/theme/colors";
 
 type AddMenuHostProps = {
   children: ReactNode;
-  options: string[];
-  enabledOptions: string[];
-  onSelect: (option: string) => void;
 };
 
-export default function AddMenuHost({
-  children,
-  options,
-  enabledOptions,
-  onSelect,
-}: AddMenuHostProps) {
+export default function AddMenuHost({ children }: AddMenuHostProps) {
   const insets = useSafeAreaInsets();
 
   const blurTarget = useRef<ComponentRef<typeof View>>(null);
@@ -34,13 +26,11 @@ export default function AddMenuHost({
 
   const { actions } = useMenu();
 
-  const usingScreenActions = actions.length > 0;
+  const menuOptions = actions.map((action) => action.label);
 
-  const menuOptions = usingScreenActions ? actions.map((action) => action.label) : options;
-
-  const menuEnabledOptions = usingScreenActions
-    ? actions.filter((action) => action.enabled !== false).map((action) => action.label)
-    : enabledOptions;
+  const menuEnabledOptions = actions
+    .filter((action) => action.enabled !== false)
+    .map((action) => action.label);
 
   function openMenu() {
     if (menuOptions.length === 0) return;
@@ -85,9 +75,7 @@ export default function AddMenuHost({
   }
 
   function handleSelect(option: string) {
-    const callback = usingScreenActions
-      ? actions.find((action) => action.label === option)?.onPress
-      : () => onSelect(option);
+    const callback = actions.find((action) => action.label === option)?.onPress;
 
     closeMenu(callback);
   }

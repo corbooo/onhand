@@ -1,5 +1,5 @@
+import { Stack } from "expo-router";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
-import { Stack, usePathname, useRouter } from "expo-router";
 
 import AddMenuHost from "@/components/navigation/AddMenuHost";
 
@@ -9,37 +9,11 @@ import { MenuProvider } from "@/context/MenuContext";
 import { colors } from "@/theme/colors";
 
 export default function RootLayout() {
-  const pathname = usePathname();
-  const router = useRouter();
-
-  const isInventoryScreen = pathname.startsWith("/inventories/");
-  const isListScreen = pathname.startsWith("/lists/");
-  const isSpaceScreen = pathname.startsWith("/spaces/");
-
-  const options =
-    isInventoryScreen || isListScreen
-      ? []
-      : isSpaceScreen
-        ? ["New List", "New Inventory", "New Folder"]
-        : pathname === "/spaces"
-          ? ["New Space"]
-          : ["Choose a Space"];
-
-  const enabledOptions = isSpaceScreen ? ["New List", "New Inventory"] : [];
-
-  function handleAddOption(option: string) {
-    if (option === "New List" && isSpaceScreen) {
-      router.setParams({ create: "list" });
-    } else if (option === "New Inventory" && isSpaceScreen) {
-      router.setParams({ create: "inventory" });
-    }
-  }
-
   return (
     <GestureHandlerRootView style={{ flex: 1, backgroundColor: colors.background }}>
       <AuthProvider>
         <MenuProvider>
-          <AddMenuHost options={options} enabledOptions={enabledOptions} onSelect={handleAddOption}>
+          <AddMenuHost>
             <Stack
               screenOptions={{
                 headerStyle: { backgroundColor: colors.background },
