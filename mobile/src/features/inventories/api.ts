@@ -6,7 +6,6 @@ import type {
   InventoryItemChanges,
   InventoryItemInput,
   InventoryLinkResult,
-  LinkableList,
 } from "./types";
 
 export function getInventoryDetail(inventoryId: string): Promise<InventoryDetail> {
@@ -36,10 +35,6 @@ export function reorderInventoryItems(inventoryId: string, itemIds: string[]): P
   return apiPatch<void>(`/inventories/${inventoryId}/items/reorder`, {
     item_ids: itemIds,
   });
-}
-
-export function getLinkableLists(spaceId: string): Promise<LinkableList[]> {
-  return apiGet<LinkableList[]>(`/spaces/${spaceId}/lists`);
 }
 
 export function setInventoryLinkedList(

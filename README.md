@@ -1,151 +1,87 @@
-# onhand
+# OnHand
 
-**onhand** is a mobile-first shopping list and inventory project designed to make everyday restocking simpler. It starts with flexible shopping lists and is being developed toward shared Spaces, optional stock tracking, and low-stock reminders.
+OnHand is a mobile app for shopping lists and household inventory. The Expo app signs users in through Supabase Auth and uses an authenticated FastAPI service to read and update data in PostgreSQL.
 
-> **Status: active development.** The mobile prototype works with temporary in-memory data. A PostgreSQL schema and a development FastAPI service are in place, but the app is **not yet connected to the backend**. Accounts, sharing, and inventory tracking are not implemented.
+A Personal Space is provisioned for each account. Users can create, rename, and delete lists and inventories, check off shopping items, and clear checked items. Inventories support optional quantities, units, low-stock thresholds, and persistent drag-and-drop ordering. An inventory can link to a shopping list in the same Space. Collaborative Spaces are planned. The API currently scopes access to the Space owner.
 
-## Current features
+## Local development
 
-### Mobile prototype
+You’ll need Node.js, Python 3.10 or newer, a Supabase project with the migrations in `supabase/migrations/` applied, and an Expo-compatible device or emulator. Use a development Supabase project and database for local testing.
 
-- Home, Spaces, and Settings navigation, with a sample Personal Space.
-- Multiple independent shopping lists.
-- Create, rename, and delete lists.
-- Add, edit, and remove items, including optional quantities.
-- Mark items purchased or unpurchased.
-- Custom dark theme and onhand branding.
-- Android internal-distribution builds through Expo EAS.
+### FastAPI
 
-### Backend and database groundwork
-
-- FastAPI service with a health endpoint and development-only list endpoints.
-- Supabase PostgreSQL schema for `spaces`, `lists`, and `list_items`.
-- Database connection configured through local environment variables.
-- Initial Supabase schema migration under version control.
-
-**Current limitations:** The mobile app still uses React state, so list changes reset when the app restarts. The backend is separate from the mobile UI, and `/dev/*` routes have no authentication and are not suitable for public deployment. The Personal Space and starter items are placeholders.
-
-## Tech stack
-
-| Layer | Technologies |
-| --- | --- |
-| Mobile | React Native, TypeScript, Expo, Expo Router |
-| API | Python, FastAPI, Pydantic |
-| Database | PostgreSQL, Supabase, psycopg |
-| Android builds | Expo Application Services (EAS) |
-| Planned authentication | Supabase Auth |
-
-## Getting started
-
-### Mobile app
-
-Requires Node.js and a compatible development device or emulator. From the repository root:
-
-```bash
-cd mobile
-npm ci
-npx expo start
-```
-
-Open the app using Expo Go or a compatible simulator/emulator. The current mobile prototype runs independently of the backend.
-
-Type-check the mobile app:
-
-```bash
-npx tsc --noEmit
-```
-
-### Development API
-
-Requires Python and access to a PostgreSQL database with the schema defined in `supabase/migrations/`.
-
-From the repository root:
+From the repository root, create a virtual environment and install the backend requirements.
 
 ```bash
 cd backend
 python -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
 ```
 
-Activate the environment:
+On Windows PowerShell, use `.venv\Scripts\Activate.ps1` to activate the environment.
 
-- Windows (PowerShell): `.venv\Scripts\Activate.ps1`
-- macOS/Linux: `source .venv/bin/activate`
+Set these values in your ignored `backend/.env` file.
 
-Install dependencies:
+| Variable                        | Value                                                           |
+| ------------------------------- | --------------------------------------------------------------- |
+| `SUPABASE_URL`                  | URL of the Supabase project that issues the app's access tokens |
+| `SUPABASE_PUBLISHABLE_KEY`      | Publishable key for that project                                |
+| `DB_HOST`, `DB_PORT`, `DB_NAME` | PostgreSQL connection settings for the development database     |
+| `DB_USER`, `DB_PASSWORD`        | Database credentials                                            |
+
+Start the API from `backend/`.
 
 ```bash
-pip install -r requirements.txt
+fastapi dev main.py --host 0.0.0.0
 ```
 
-Create `backend/.env` with your own database connection values:
+Open `http://127.0.0.1:8000/docs` for the current endpoints, request fields, and response schemas. `GET /health` checks that the API responds without requiring a session or a database connection. `GET /me` and the Space, list, and inventory endpoints require a Supabase access token.
 
-```dotenv
-DB_HOST=your-database-host
-DB_PORT=5432
-DB_NAME=your-database-name
-DB_USER=your-database-user
-DB_PASSWORD=your-database-password
-```
+### Expo
 
-Start the development server from `backend/`:
+Set these values in your ignored `mobile/.env.local` file.
 
-```bash
-fastapi dev main.py
-```
+| Variable                               | Value                                         |
+| -------------------------------------- | --------------------------------------------- |
+| `EXPO_PUBLIC_SUPABASE_URL`             | The same Supabase project URL used by the API |
+| `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | The project's client-side publishable key     |
+| `EXPO_PUBLIC_API_URL`                  | Base URL for FastAPI, with no trailing slash  |
 
-Interactive API documentation is available at `http://127.0.0.1:8000/docs`.
+Use an API URL reachable from the client. For example, use `http://127.0.0.1:8000` from a local browser, `http://10.0.2.2:8000` from a standard Android emulator, or the development machine’s LAN address from a physical device. The API allows local web requests from `http://localhost:8081` and `http://127.0.0.1:8081`.
 
-| Method | Route | Purpose |
-| --- | --- | --- |
-| GET | `/health` | Health check |
-| GET | `/dev/lists` | Read list records |
-| POST | `/dev/lists` | Create a list |
-| PATCH | `/dev/lists/{list_id}` | Rename a list |
-| DELETE | `/dev/lists/{list_id}` | Delete a list with no referencing items |
-| GET | `/dev/items` | Inspect item records |
+Only put public client configuration in `EXPO_PUBLIC_*` variables because Expo embeds those values in the app bundle. Keep database credentials and Supabase secret keys out of the mobile environment and Git. For Google sign-in, enable the provider in Supabase and allow the callback URL generated by Expo for the client you use. Native builds use the `onhand` scheme and the `auth/callback` route.
 
-These API routes are for development and experimentation, not production use. Keep database credentials out of Git.
-
-### Android preview build
-
-Once Expo EAS is configured and you are signed in to an account with access to the project:
+From the repository root, install the locked mobile dependencies and start Expo.
 
 ```bash
 cd mobile
+npm ci
+npm start
+```
+
+Run `npx tsc --noEmit` and `npm run format:check` from `mobile/` before submitting changes. Run `python -m compileall -q main.py auth.py database.py schemas.py routers` from `backend/` to verify Python syntax.
+
+### Android preview build
+
+With EAS project access and the mobile environment variables configured for the preview build, run this from `mobile/`.
+
+```bash
 npx eas-cli@latest build --platform android --profile preview
 ```
 
-The resulting internal-distribution build can be installed on Android without leaving `npx expo start` running. It still uses temporary local UI state until persistence is implemented.
+The internal-distribution build uses the configured API and Supabase project. It can run without a local Expo server.
 
 ## Project structure
 
-```text
-onhand/
-├── mobile/
-│   ├── src/app/          # Expo Router screens
-│   ├── src/context/      # In-memory shopping-list state
-│   ├── src/data/         # Sample lists and item types
-│   ├── src/theme/        # Colors and shared styles
-│   ├── assets/images/    # App icon and branding
-│   └── eas.json          # EAS build profiles
-├── backend/
-│   ├── main.py           # FastAPI routes
-│   ├── database.py       # PostgreSQL connection
-│   └── requirements.txt
-└── supabase/
-    └── migrations/      # Database schema
-```
-
-## Roadmap
-
-1. Connect the mobile app to the API and persist Spaces, Lists, and Items in PostgreSQL.
-2. Add authentication, permissions, and shared household Spaces.
-3. Introduce optional inventory quantities and low-stock thresholds.
-4. Allow users to manually add low-stock products to their shopping lists.
-5. Refine the mobile experience and prepare for broader testing.
-
-Barcode scanning, receipt processing, predictive restocking, and advanced analytics are future possibilities, not part of the current version.
-
----
-
-Built as an ongoing full-stack learning project, emphasizing practical software engineering and a useful everyday experience.
+| Path                                                           | Responsibility                                                          |
+| -------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| `mobile/src/app/`                                              | Expo Router screens, navigation, and screen-specific dialog state       |
+| `mobile/src/features/`                                         | API functions, types, and data hooks for Lists, Inventories, and Spaces |
+| `mobile/src/components/`                                       | Dialogs, navigation controls, and reusable UI                           |
+| `mobile/src/context/`                                          | Authentication session and screen menu actions                          |
+| `mobile/src/lib/`                                              | Shared authenticated HTTP client and Supabase client                    |
+| `mobile/src/theme/`                                            | Colors and shared styles                                                |
+| `backend/routers/`                                             | FastAPI endpoints and resource-specific PostgreSQL operations           |
+| `backend/auth.py`, `backend/database.py`, `backend/schemas.py` | Token validation, database connections, and API models                  |
+| `supabase/migrations/`                                         | Versioned schema changes                                                |

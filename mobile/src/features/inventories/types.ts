@@ -24,12 +24,6 @@ export type InventoryItemInput = {
 
 export type InventoryItemChanges = Partial<InventoryItemInput>;
 
-export type LinkableList = {
-  id: string;
-  space_id: string;
-  name: string;
-};
-
 export type InventoryLinkResult = {
   linked_list_id: string | null;
 };

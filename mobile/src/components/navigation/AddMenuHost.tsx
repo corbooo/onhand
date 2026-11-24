@@ -26,14 +26,8 @@ export default function AddMenuHost({ children }: AddMenuHostProps) {
 
   const { actions } = useMenu();
 
-  const menuOptions = actions.map((action) => action.label);
-
-  const menuEnabledOptions = actions
-    .filter((action) => action.enabled !== false)
-    .map((action) => action.label);
-
   function openMenu() {
-    if (menuOptions.length === 0) return;
+    if (actions.length === 0) return;
 
     fade.setValue(0);
     rise.setValue(24);
@@ -74,12 +68,6 @@ export default function AddMenuHost({ children }: AddMenuHostProps) {
     });
   }
 
-  function handleSelect(option: string) {
-    const callback = actions.find((action) => action.label === option)?.onPress;
-
-    closeMenu(callback);
-  }
-
   return (
     <View style={{ flex: 1 }}>
       <BlurTargetView ref={blurTarget} style={{ flex: 1 }}>
@@ -113,11 +101,7 @@ export default function AddMenuHost({ children }: AddMenuHostProps) {
               },
             ]}
           >
-            <AddMenu
-              options={menuOptions}
-              enabledOptions={menuEnabledOptions}
-              onSelect={handleSelect}
-            />
+            <AddMenu actions={actions} onSelect={(action) => closeMenu(action.onPress)} />
           </Animated.View>
         </View>
       )}

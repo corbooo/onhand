@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Stack, useLocalSearchParams, useRouter } from "expo-router";
+import { Stack, useLocalSearchParams } from "expo-router";
 
 import ForwardIcon from "@/assets/icons/forward.svg";
 import ListIcon from "@/assets/icons/list.svg";
@@ -14,24 +14,18 @@ import ListItemRow from "@/components/lists/ListItemRow";
 import LoadingIndicator from "@/components/ui/LoadingIndicator";
 import MessageDialog from "@/components/dialogs/MessageDialog";
 
+import SpaceBackButton from "@/components/navigation/SpaceBackButton";
+
 import { useScreenActions } from "@/context/MenuContext";
 
-import {
-  createListItem,
-  deleteCheckedListItems,
-  deleteListItem,
-  getListDetail,
-  updateListItem,
-} from "@/features/lists/api";
 import { useList } from "@/features/lists/hooks/useList";
-import type { ListDetail, ListItem } from "@/features/lists/types";
+import type { ListItem } from "@/features/lists/types";
 
 import { colors } from "@/theme/colors";
 import { sharedStyles } from "@/theme/styles";
 
 export default function ListScreen() {
   const { listId } = useLocalSearchParams<{ listId: string }>();
-  const router = useRouter();
   const {
     list,
     loading,
@@ -203,20 +197,7 @@ export default function ListScreen() {
     <SafeAreaView style={sharedStyles.screen}>
       <Stack.Screen options={{ headerShown: false }} />
 
-      <Pressable
-        style={styles.backButton}
-        onPress={() => {
-          if (router.canGoBack()) {
-            router.back();
-          } else {
-            router.replace("/(tabs)/spaces");
-          }
-        }}
-      >
-        <View style={{ transform: [{ rotate: "180deg" }] }}>
-          <ForwardIcon width={20} height={20} color={colors.muted} />
-        </View>
-      </Pressable>
+      <SpaceBackButton />
 
       <MessageDialog
         visible={message !== null}
@@ -386,12 +367,6 @@ export default function ListScreen() {
 }
 
 const styles = StyleSheet.create({
-  backButton: {
-    width: 40,
-    height: 40,
-    alignItems: "flex-start",
-    justifyContent: "center",
-  },
   header: {
     flexDirection: "row",
     alignItems: "center",

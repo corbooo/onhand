@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from "react";
 
 import { useAuth } from "@/context/AuthContext";
@@ -11,11 +10,7 @@ import {
   updateListItem,
 } from "@/features/lists/api";
 
-import type {
-  ListDetail,
-  ListItemChanges,
-  ListItemInput,
-} from "@/features/lists/types";
+import type { ListDetail, ListItemChanges, ListItemInput } from "@/features/lists/types";
 
 export function useList(listId: string | undefined) {
   const { session, loading: authLoading } = useAuth();
@@ -37,9 +32,7 @@ export function useList(listId: string | undefined) {
 
     if (authLoading || !userId || !listId) {
       setLoading(authLoading);
-      return () => {
-        active = false;
-      };
+      return;
     }
 
     setLoading(true);
@@ -71,9 +64,7 @@ export function useList(listId: string | undefined) {
       const item = await createListItem(list.id, input);
 
       setList((current) =>
-        current?.id === list.id
-          ? { ...current, items: [...current.items, item] }
-          : current,
+        current?.id === list.id ? { ...current, items: [...current.items, item] } : current,
       );
     } finally {
       setAdding(false);
@@ -92,9 +83,7 @@ export function useList(listId: string | undefined) {
         current?.id === list.id
           ? {
               ...current,
-              items: current.items.map((item) =>
-                item.id === updated.id ? updated : item,
-              ),
+              items: current.items.map((item) => (item.id === updated.id ? updated : item)),
             }
           : current,
       );

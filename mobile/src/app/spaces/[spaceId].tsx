@@ -1,9 +1,8 @@
 import { useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Link, Stack, useLocalSearchParams, useRouter } from "expo-router";
+import { Link, Stack, useLocalSearchParams } from "expo-router";
 
-import ForwardIcon from "@/assets/icons/forward.svg";
 import InventoryIcon from "@/assets/icons/inventory.svg";
 import ListIcon from "@/assets/icons/list.svg";
 import PersonalIcon from "@/assets/icons/personal_space.svg";
@@ -16,36 +15,26 @@ import LoadingIndicator from "@/components/ui/LoadingIndicator";
 import MessageDialog from "@/components/dialogs/MessageDialog";
 import NameDialog from "@/components/dialogs/NameDialog";
 
-import { useScreenActions } from "@/context/MenuContext";
-import { useSpaces } from "@/hooks/useSpaces";
+import SpaceBackButton from "@/components/navigation/SpaceBackButton";
 
-import { apiGet, apiPost, apiPatch, apiDelete } from "@/lib/api";
+import { useScreenActions } from "@/context/MenuContext";
+import { useSpaces } from "@/features/spaces/hooks/useSpaces";
+
+import {
+  createSpaceResource,
+  deleteSpaceResource,
+  getSpaceResources,
+  renameSpaceResource,
+} from "@/features/spaces/api";
+import type { ResourceType, SpaceResource } from "@/features/spaces/api";
 
 import { colors } from "@/theme/colors";
 import { sharedStyles } from "@/theme/styles";
 
-type ResourceType = "list" | "inventory";
-
-type ResourceResponse = {
-  id: string;
-  space_id: string;
-  name: string;
-};
-
-type SpaceResource = ResourceResponse & {
-  type: ResourceType;
-};
-
 type SortOrder = "default" | "asc" | "desc";
-
-const resourcePaths = {
-  list: "lists",
-  inventory: "inventories",
-} as const;
 
 export default function SpaceDetailScreen() {
   const { spaceId } = useLocalSearchParams<{ spaceId: string }>();
-  const router = useRouter();
   const { spaces, userId, authLoading } = useSpaces();
 
   const [resources, setResources] = useState<SpaceResource[]>([]);
@@ -96,23 +85,9 @@ export default function SpaceDetailScreen() {
 
     setLoading(true);
 
-    Promise.all([
-      apiGet<ResourceResponse[]>(`/spaces/${spaceId}/lists`),
-      apiGet<ResourceResponse[]>(`/spaces/${spaceId}/inventories`),
-    ])
-      .then(([lists, inventories]) => {
-        if (active) {
-          setResources([
-            ...lists.map((list): SpaceResource => ({
-              ...list,
-              type: "list",
-            })),
-            ...inventories.map((inventory): SpaceResource => ({
-              ...inventory,
-              type: "inventory",
-            })),
-          ]);
-        }
+    getSpaceResources(spaceId)
+      .then((data) => {
+        if (active) setResources(data);
       })
       .catch((error) => {
         if (active) {
@@ -143,12 +118,8 @@ export default function SpaceDetailScreen() {
     setNameError(null);
 
     try {
-      const newResource = await apiPost<ResourceResponse>(
-        `/spaces/${spaceId}/${resourcePaths[createType]}`,
-        { name },
-      );
-
-      setResources((current) => [...current, { ...newResource, type: createType }]);
+      const newResource = await createSpaceResource(spaceId, createType, name);
+      setResources((current) => [...current, newResource]);
 
       setNewResourceName("");
       setCreateType(null);
@@ -179,10 +150,7 @@ export default function SpaceDetailScreen() {
     setNameError(null);
 
     try {
-      const updated = await apiPatch<ResourceResponse>(
-        `/${resourcePaths[editingResource.type]}/${editingResource.id}`,
-        { name },
-      );
+      const updated = await renameSpaceResource(editingResource, name);
 
       setResources((current) =>
         current.map((resource) =>
@@ -207,7 +175,7 @@ export default function SpaceDetailScreen() {
     setDeleteError(null);
 
     try {
-      await apiDelete(`/${resourcePaths[resource.type]}/${resource.id}`);
+      await deleteSpaceResource(resource);
 
       setResources((current) =>
         current.filter((item) => item.id !== resource.id || item.type !== resource.type),
@@ -249,20 +217,7 @@ export default function SpaceDetailScreen() {
     <SafeAreaView style={sharedStyles.screen}>
       <Stack.Screen options={{ headerShown: false }} />
 
-      <Pressable
-        style={styles.backButton}
-        onPress={() => {
-          if (router.canGoBack()) {
-            router.back();
-          } else {
-            router.replace("/(tabs)/spaces");
-          }
-        }}
-      >
-        <View style={{ transform: [{ rotate: "180deg" }] }}>
-          <ForwardIcon width={20} height={20} color={colors.muted} />
-        </View>
-      </Pressable>
+      <SpaceBackButton />
 
       <View style={styles.header}>
         <SpaceIcon width={48} height={48} color={colors.secondary} />
@@ -357,7 +312,10 @@ export default function SpaceDetailScreen() {
           showsVerticalScrollIndicator={false}
         >
           {sortedResources.map((resource) => (
-            <View key={resource.id} style={[sharedStyles.card, styles.resourceCard]}>
+            <View
+              key={`${resource.type}:${resource.id}`}
+              style={[sharedStyles.card, styles.resourceCard]}
+            >
               <View style={[sharedStyles.row, styles.resourceRow]}>
                 <Link
                   href={
@@ -404,12 +362,6 @@ export default function SpaceDetailScreen() {
 }
 
 const styles = StyleSheet.create({
-  backButton: {
-    width: 40,
-    height: 40,
-    alignItems: "flex-start",
-    justifyContent: "center",
-  },
   header: {
     gap: 12,
     marginTop: 8,

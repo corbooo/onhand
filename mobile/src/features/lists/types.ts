@@ -5,11 +5,14 @@ export type ListItem = {
   checked: boolean;
 };
 
-export type ListDetail = {
+export type ListSummary = {
   id: string;
   space_id: string;
-  space_name: string;
   name: string;
+};
+
+export type ListDetail = ListSummary & {
+  space_name: string;
   items: ListItem[];
 };
 

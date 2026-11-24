@@ -13,7 +13,6 @@ import Animated, {
 import Sortable from "react-native-sortables";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 
-import ForwardIcon from "@/assets/icons/forward.svg";
 import InventoryIcon from "@/assets/icons/inventory.svg";
 import LinkIcon from "@/assets/icons/link.svg";
 
@@ -25,14 +24,20 @@ import LoadingIndicator from "@/components/ui/LoadingIndicator";
 import MessageDialog from "@/components/dialogs/MessageDialog";
 import SelectionDialog from "@/components/dialogs/SelectionDialog";
 
+import SpaceBackButton from "@/components/navigation/SpaceBackButton";
+
 import { useScreenActions } from "@/context/MenuContext";
 
-import { getLinkableLists, setInventoryLinkedList } from "@/features/inventories/api";
 import { useInventory } from "@/features/inventories/hooks/useInventory";
-import type { InventoryItem, LinkableList } from "@/features/inventories/types";
+import type { InventoryItem } from "@/features/inventories/types";
+
+import { getSpaceLists } from "@/features/lists/api";
+import type { ListSummary } from "@/features/lists/types";
 
 import { colors } from "@/theme/colors";
 import { sharedStyles } from "@/theme/styles";
+
+type LinkDialog = "link" | "unlink" | null;
 
 type ItemEditor = { mode: "create" } | { mode: "edit"; itemId: string };
 
@@ -71,7 +76,7 @@ export default function InventoryScreen() {
     saveItem: persistItem,
     removeItem: deleteItem,
     reorderItems: persistOrder,
-    applyLinkedList,
+    updateLinkedList: persistLink,
   } = useInventory(inventoryId);
 
   const handleScroll = useAnimatedScrollHandler({
@@ -93,9 +98,8 @@ export default function InventoryScreen() {
 
   const [reorderError, setReorderError] = useState<string | null>(null);
 
-  const [lists, setLists] = useState<LinkableList[]>([]);
-  const [linkOpen, setLinkOpen] = useState(false);
-  const [unlinkOpen, setUnlinkOpen] = useState(false);
+  const [lists, setLists] = useState<ListSummary[]>([]);
+  const [linkDialog, setLinkDialog] = useState<LinkDialog>(null);
   const [listsLoading, setListsLoading] = useState(false);
   const [linkBusy, setLinkBusy] = useState(false);
   const [linkError, setLinkError] = useState<string | null>(null);
@@ -111,7 +115,7 @@ export default function InventoryScreen() {
     let active = true;
     setLists([]);
 
-    getLinkableLists(spaceId)
+    getSpaceLists(spaceId)
       .then((data) => {
         if (active) setLists(data);
       })
@@ -191,12 +195,12 @@ export default function InventoryScreen() {
   async function openLinkDialog() {
     if (!inventory) return;
 
-    setLinkOpen(true);
+    setLinkDialog("link");
     setLinkError(null);
     setListsLoading(true);
 
     try {
-      const data = await getLinkableLists(inventory.space_id);
+      const data = await getSpaceLists(inventory.space_id);
       setLists(data);
     } catch (error) {
       setLists([]);
@@ -206,11 +210,20 @@ export default function InventoryScreen() {
     }
   }
 
+  function openUnlinkDialog() {
+    setLinkError(null);
+    setLinkDialog("unlink");
+  }
+
+  function closeLinkDialog() {
+    setLinkDialog(null);
+  }
+
   async function updateLinkedList(listId: string | null) {
     if (!inventory || linkBusy) return;
 
     if (listId === inventory.linked_list_id) {
-      setLinkOpen(false);
+      closeLinkDialog();
       return;
     }
 
@@ -218,12 +231,9 @@ export default function InventoryScreen() {
     setLinkError(null);
 
     try {
-      const result = await setInventoryLinkedList(inventory.id, listId);
+      await persistLink(inventory.id, listId);
 
-      applyLinkedList(inventory.id, result.linked_list_id);
-
-      setLinkOpen(false);
-      setUnlinkOpen(false);
+      closeLinkDialog();
     } catch (error) {
       setLinkError(error instanceof Error ? error.message : "Could not update link");
     } finally {
@@ -272,10 +282,7 @@ export default function InventoryScreen() {
             ? {
                 label: "Unlink List",
                 enabled: !linkBusy,
-                onPress: () => {
-                  setLinkError(null);
-                  setUnlinkOpen(true);
-                },
+                onPress: openUnlinkDialog,
               }
             : {
                 label: "Link List",
@@ -291,20 +298,7 @@ export default function InventoryScreen() {
       <Stack.Screen options={{ headerShown: false }} />
 
       <View style={styles.topBar}>
-        <Pressable
-          style={styles.backButton}
-          onPress={() => {
-            if (router.canGoBack()) {
-              router.back();
-            } else {
-              router.replace("/(tabs)/spaces");
-            }
-          }}
-        >
-          <View style={{ transform: [{ rotate: "180deg" }] }}>
-            <ForwardIcon width={20} height={20} color={colors.muted} />
-          </View>
-        </Pressable>
+        <SpaceBackButton />
 
         <Animated.View style={[styles.compactContent, compactHeaderStyle]}>
           <View style={styles.compactIcon}>
@@ -355,7 +349,7 @@ export default function InventoryScreen() {
       />
 
       <SelectionDialog
-        visible={linkOpen}
+        visible={linkDialog === "link"}
         title="Link List"
         options={lists.map((list) => ({
           id: list.id,
@@ -367,11 +361,11 @@ export default function InventoryScreen() {
         error={linkError}
         emptyMessage="No lists in this Space yet"
         onSelect={(id) => void updateLinkedList(id)}
-        onClose={() => setLinkOpen(false)}
+        onClose={closeLinkDialog}
       />
 
       <MessageDialog
-        visible={unlinkOpen}
+        visible={linkDialog === "unlink"}
         title={inventory?.linked_list_id ? "Unlink List?" : "No list linked"}
         message={
           inventory?.linked_list_id
@@ -383,7 +377,7 @@ export default function InventoryScreen() {
         busy={linkBusy}
         error={linkError}
         onConfirm={inventory?.linked_list_id ? () => void updateLinkedList(null) : undefined}
-        onClose={() => setUnlinkOpen(false)}
+        onClose={closeLinkDialog}
       />
 
       {loading ? (
@@ -499,12 +493,6 @@ export default function InventoryScreen() {
 }
 
 const styles = StyleSheet.create({
-  backButton: {
-    width: 40,
-    height: 40,
-    alignItems: "flex-start",
-    justifyContent: "center",
-  },
   topBar: {
     flexDirection: "row",
     alignItems: "center",

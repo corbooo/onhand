@@ -1,4 +1,3 @@
-
 from uuid import UUID
 
 from fastapi import Depends, FastAPI
@@ -6,7 +5,6 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from auth import get_current_user_id
 from routers import inventories, lists, spaces
-
 
 app = FastAPI(title="onhand API")
 

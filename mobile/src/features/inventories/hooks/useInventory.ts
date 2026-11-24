@@ -7,6 +7,7 @@ import {
   deleteInventoryItem,
   getInventoryDetail,
   reorderInventoryItems,
+  setInventoryLinkedList,
   updateInventoryItem,
 } from "@/features/inventories/api";
 
@@ -37,9 +38,7 @@ export function useInventory(inventoryId: string | undefined) {
     if (authLoading || !userId || !inventoryId) {
       setLoading(authLoading);
 
-      return () => {
-        active = false;
-      };
+      return;
     }
 
     setLoading(true);
@@ -136,9 +135,11 @@ export function useInventory(inventoryId: string | undefined) {
     }
   }
 
-  function applyLinkedList(sourceInventoryId: string, linkedListId: string | null) {
+  async function updateLinkedList(inventoryId: string, listId: string | null) {
+    const result = await setInventoryLinkedList(inventoryId, listId);
+
     setInventory((current) =>
-      current?.id === sourceInventoryId ? { ...current, linked_list_id: linkedListId } : current,
+      current?.id === inventoryId ? { ...current, linked_list_id: result.linked_list_id } : current,
     );
   }
 
@@ -153,6 +154,6 @@ export function useInventory(inventoryId: string | undefined) {
     saveItem,
     removeItem,
     reorderItems,
-    applyLinkedList,
+    updateLinkedList,
   };
 }
