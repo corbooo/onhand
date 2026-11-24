@@ -17,7 +17,7 @@ import { useSpaces } from "@/features/spaces/hooks/useSpaces";
 
 import { colors } from "@/theme/colors";
 import { sharedStyles } from "@/theme/styles";
-import { spacing } from "@/theme/tokens";
+import { layout, spacing } from "@/theme/tokens";
 
 export default function HomeScreen() {
   const router = useRouter();
@@ -55,7 +55,7 @@ export default function HomeScreen() {
           </View>
 
           <View style={styles.hero}>
-            <Text style={styles.heroTitle}>
+            <Text style={[sharedStyles.title, styles.heroTitle]}>
               Life, <Text style={styles.accent}>within reach.</Text>
             </Text>
 
@@ -119,30 +119,27 @@ const styles = StyleSheet.create({
     maxWidth: 340,
   },
   account: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
+    width: layout.touchTarget,
+    height: layout.touchTarget,
+    borderRadius: layout.touchTarget / 2,
     backgroundColor: colors.surface,
     alignItems: "center",
     justifyContent: "center",
   },
   hero: {
     alignItems: "center",
-    marginTop: 12,
-    marginBottom: 32,
-    gap: 8,
+    marginTop: spacing.md,
+    marginBottom: spacing.lg,
+    gap: spacing.sm,
   },
   heroTitle: {
-    fontSize: 32,
-    fontWeight: "700",
-    color: colors.text,
     textAlign: "center",
   },
   accent: {
     color: colors.primary,
   },
   sectionHeader: {
-    marginBottom: 14,
+    marginBottom: spacing.md,
   },
   viewAll: {
     color: colors.secondary,

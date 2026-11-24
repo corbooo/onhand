@@ -19,7 +19,7 @@ import { useScreenActions } from "@/context/MenuContext";
 
 import { colors } from "@/theme/colors";
 import { sharedStyles } from "@/theme/styles";
-import { spacing } from "@/theme/tokens";
+import { fontSize, spacing } from "@/theme/tokens";
 
 export default function SpacesScreen() {
   const { spaces, loading, error, userId, authLoading } = useSpaces();
@@ -110,15 +110,15 @@ const styles = StyleSheet.create({
     paddingBottom: 90,
   },
   hero: {
-    marginBottom: spacing.xl,
+    marginBottom: spacing.lg,
   },
   heroTitle: {
-    fontSize: 24,
+    fontSize: fontSize.heading,
     fontWeight: "700",
     color: colors.text,
   },
   sharedSection: {
-    marginTop: spacing.xl,
+    marginTop: spacing.lg,
     gap: spacing.md,
   },
 });

@@ -2,8 +2,8 @@ import { Text, TextInput, View } from "react-native";
 
 import Dialog from "@/components/dialogs/Dialog";
 
-import { colors } from "@/theme/colors";
 import { sharedStyles } from "@/theme/styles";
+import { spacing } from "@/theme/tokens";
 
 export type InventoryItemDraft = {
   name: string;
@@ -62,19 +62,19 @@ export default function InventoryItemDialog({
       onConfirm={onConfirm}
       onClose={onClose}
     >
-      <View style={{ gap: 12 }}>
+      <View style={{ gap: spacing.md }}>
         {fieldRows.map((row, index) => (
           <View key={row[0].key} style={sharedStyles.formField}>
             {index === 1 && (
               <>
-                <View style={{ height: 1, backgroundColor: colors.border }} />
+                <View style={sharedStyles.separator} />
                 <Text style={sharedStyles.subtitle}>Stock details (optional)</Text>
               </>
             )}
 
-            <View style={{ flexDirection: "row", gap: 12 }}>
+            <View style={{ flexDirection: "row", gap: spacing.sm }}>
               {row.map((field) => (
-                <View key={field.key} style={{ flex: 1, minWidth: 0, gap: 6 }}>
+                <View key={field.key} style={[sharedStyles.itemDetails, sharedStyles.formField]}>
                   <Text style={sharedStyles.subtitle}>{field.label}</Text>
 
                   <TextInput

@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import { Animated, Easing, Platform, StyleSheet, View } from "react-native";
 
 import { colors } from "@/theme/colors";
+import { layout, spacing } from "@/theme/tokens";
 
 export default function LoadingIndicator() {
   const progress = useRef(new Animated.Value(0)).current;
@@ -47,11 +48,11 @@ export default function LoadingIndicator() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    minHeight: 48,
+    minHeight: layout.touchTarget,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    gap: 9,
+    gap: spacing.sm,
   },
   dot: {
     width: 10,

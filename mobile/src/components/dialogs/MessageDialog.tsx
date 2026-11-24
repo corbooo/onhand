@@ -1,8 +1,8 @@
-import { StyleSheet, Text } from "react-native";
+import { Text } from "react-native";
 
 import Dialog from "@/components/dialogs/Dialog";
 
-import { colors } from "@/theme/colors";
+import { sharedStyles } from "@/theme/styles";
 
 type MessageDialogProps = {
   visible: boolean;
@@ -38,15 +38,7 @@ export default function MessageDialog({
       onConfirm={onConfirm}
       onClose={onClose}
     >
-      <Text style={styles.message}>{message}</Text>
+      <Text style={sharedStyles.paragraph}>{message}</Text>
     </Dialog>
   );
 }
-
-const styles = StyleSheet.create({
-  message: {
-    fontSize: 15,
-    lineHeight: 22,
-    color: colors.muted,
-  },
-});

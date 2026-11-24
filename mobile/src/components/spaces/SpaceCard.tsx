@@ -25,8 +25,8 @@ export default function SpaceCard({ space }: { space: Space }) {
       <Pressable style={StyleSheet.flatten([sharedStyles.card, styles.card])}>
         <Icon width={32} height={32} color={colors.secondary} />
 
-        <View style={styles.info}>
-          <Text style={sharedStyles.cardTitle}>
+        <View style={sharedStyles.itemDetails}>
+          <Text style={sharedStyles.itemTitle}>
             {space.is_personal ? "Personal Space" : space.name}
           </Text>
 
@@ -46,9 +46,5 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: spacing.md,
-  },
-  info: {
-    flex: 1,
-    gap: spacing.xs,
   },
 });

@@ -45,7 +45,7 @@ export default function ItemDialog({
       onConfirm={onConfirm}
       onClose={onClose}
     >
-      <View style={{ gap: 8 }}>
+      <View style={sharedStyles.formField}>
         <Text style={sharedStyles.subtitle}>Item name</Text>
 
         <TextInput

@@ -2,6 +2,8 @@ import { ReactNode } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { colors } from "@/theme/colors";
+import { sharedStyles } from "@/theme/styles";
+import { radius, spacing } from "@/theme/tokens";
 
 type EmptyStateProps = {
   icon?: ReactNode;
@@ -22,14 +24,14 @@ export default function EmptyState({
     <View style={[styles.container, variant === "card" ? styles.card : styles.page]}>
       {icon}
 
-      <Text style={styles.title}>{title}</Text>
+      <Text style={[sharedStyles.sectionTitle, styles.centered]}>{title}</Text>
 
       {onPress ? (
         <Pressable onPress={onPress}>
-          <Text style={styles.hint}>{hint}</Text>
+          <Text style={[sharedStyles.actionText, styles.centered]}>{hint}</Text>
         </Pressable>
       ) : (
-        <Text style={styles.hint}>{hint}</Text>
+        <Text style={[sharedStyles.actionText, styles.centered]}>{hint}</Text>
       )}
     </View>
   );
@@ -39,27 +41,18 @@ const styles = StyleSheet.create({
   container: {
     alignItems: "center",
     justifyContent: "center",
-    padding: 24,
-    gap: 12,
+    padding: spacing.lg,
+    gap: spacing.md,
   },
   card: {
-    borderRadius: 16,
+    borderRadius: radius.lg,
     borderWidth: 1,
     borderColor: colors.border,
   },
+  centered: {
+    textAlign: "center",
+  },
   page: {
     flex: 1,
-  },
-  title: {
-    fontSize: 22,
-    fontWeight: "700",
-    color: colors.text,
-    textAlign: "center",
-  },
-  hint: {
-    fontSize: 14,
-    fontWeight: "600",
-    color: colors.secondary,
-    textAlign: "center",
   },
 });

@@ -77,7 +77,7 @@ export default function CollapsibleTopBar({
               </Text>
             )}
 
-            <Text style={sharedStyles.cardTitle} numberOfLines={1}>
+            <Text style={sharedStyles.itemTitle} numberOfLines={1}>
               {title}
             </Text>
 
@@ -119,7 +119,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.border,
-    borderRadius: radius.md,
+    borderRadius: radius.sm,
   },
   details: {
     flex: 1,

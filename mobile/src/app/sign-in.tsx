@@ -155,8 +155,10 @@ export default function SignInScreen() {
             <View style={styles.hero}>
               <OnHandWordmark width="100%" height={76} />
 
-              <Text style={styles.title}>{isSignUp ? "Make it yours." : "Welcome back."}</Text>
-              <Text style={styles.description}>
+              <Text style={[sharedStyles.title, styles.centered]}>
+                {isSignUp ? "Make it yours." : "Welcome back."}
+              </Text>
+              <Text style={[sharedStyles.paragraph, styles.centered]}>
                 {isSignUp
                   ? "A little more organized. A little more you."
                   : "Everything you need, right where you left it."}
@@ -210,7 +212,7 @@ export default function SignInScreen() {
               disabled={loading}
             >
               <GoogleIcon width={20} height={20} />
-              <Text style={styles.googleButtonText}>Continue with Google</Text>
+              <Text style={sharedStyles.itemTitle}>Continue with Google</Text>
             </Pressable>
 
             <Pressable
@@ -218,9 +220,9 @@ export default function SignInScreen() {
               disabled={loading}
               onPress={() => setIsSignUp((current) => !current)}
             >
-              <Text style={styles.switchText}>
+              <Text style={[sharedStyles.subtitle, styles.centered]}>
                 {isSignUp ? "Already have an account? " : "Don't have an account? "}
-                <Text style={styles.switchAction}>{isSignUp ? "Sign in" : "Sign up"}</Text>
+                <Text style={sharedStyles.actionText}>{isSignUp ? "Sign in" : "Sign up"}</Text>
               </Text>
             </Pressable>
           </View>
@@ -232,8 +234,8 @@ export default function SignInScreen() {
 
 const styles = StyleSheet.create({
   backButton: {
-    width: 40,
-    height: 40,
+    width: layout.touchTarget,
+    height: layout.touchTarget,
     alignItems: "flex-start",
     justifyContent: "center",
   },
@@ -244,47 +246,25 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     justifyContent: "center",
     alignItems: "center",
-    paddingVertical: 24,
+    paddingVertical: spacing.lg,
   },
   form: {
     width: "100%",
     maxWidth: 400,
-    gap: 14,
+    gap: spacing.md,
   },
   hero: {
     alignItems: "center",
-    gap: 8,
-    marginBottom: 16,
+    gap: spacing.sm,
+    marginBottom: spacing.md,
   },
-  title: {
-    fontSize: 32,
-    fontWeight: "700",
-    color: colors.text,
+  centered: {
     textAlign: "center",
-  },
-  description: {
-    fontSize: 14,
-    color: colors.muted,
-    textAlign: "center",
-    lineHeight: 21,
-  },
-  input: {
-    flex: 0,
-    padding: 14,
-    borderRadius: 10,
-    fontSize: 16,
-  },
-  button: {
-    minHeight: 52,
-    alignItems: "center",
-    borderRadius: 10,
-    paddingVertical: 14,
   },
   separator: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 12,
-    marginVertical: 2,
+    gap: spacing.md,
   },
   separatorLine: {
     flex: 1,
@@ -297,26 +277,14 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
     gap: spacing.md,
-    paddingHorizontal: spacing.lg,
+    paddingHorizontal: spacing.md,
     borderWidth: 1,
     borderColor: colors.border,
     borderRadius: radius.sm,
     backgroundColor: colors.surface,
   },
-  googleButtonText: {
-    color: colors.text,
-    fontWeight: "600",
-  },
   switchButton: {
-    paddingVertical: 10,
-  },
-  switchText: {
-    color: colors.muted,
-    textAlign: "center",
-  },
-  switchAction: {
-    color: colors.secondary,
-    fontWeight: "600",
+    paddingVertical: spacing.sm,
   },
   disabled: {
     opacity: 0.6,

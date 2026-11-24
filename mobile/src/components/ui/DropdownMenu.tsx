@@ -14,6 +14,7 @@ import MoreIcon from "@/assets/icons/more.svg";
 
 import { colors } from "@/theme/colors";
 import { sharedStyles } from "@/theme/styles";
+import { fontSize, layout, radius, spacing } from "@/theme/tokens";
 
 type MenuAction = {
   label: string;
@@ -35,9 +36,10 @@ type Anchor = {
 };
 
 const MENU_WIDTH = 180;
-const ACTION_HEIGHT = 44;
-const SCREEN_MARGIN = 12;
-const MENU_GAP = 6;
+const ACTION_HEIGHT = layout.touchTarget;
+const SCREEN_MARGIN = spacing.md;
+const MENU_GAP = spacing.sm;
+const MENU_PADDING = spacing.sm;
 
 export default function DropdownMenu({
   trigger = <MoreIcon width={24} height={24} color={colors.muted} />,
@@ -52,7 +54,7 @@ export default function DropdownMenu({
   const [anchor, setAnchor] = useState<Anchor | null>(null);
 
   const menuWidth = Math.min(MENU_WIDTH, width - SCREEN_MARGIN * 2);
-  const menuHeight = actions.length * ACTION_HEIGHT + 14;
+  const menuHeight = actions.length * ACTION_HEIGHT + MENU_PADDING * 2 + 2;
 
   const left = anchor
     ? Math.max(
@@ -141,18 +143,18 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.border,
-    borderRadius: 12,
-    padding: 6,
+    borderRadius: radius.lg,
+    padding: MENU_PADDING,
     elevation: 8,
   },
   action: {
     height: ACTION_HEIGHT,
     justifyContent: "center",
-    paddingHorizontal: 12,
-    borderRadius: 8,
+    paddingHorizontal: spacing.sm,
+    borderRadius: radius.sm,
   },
   actionText: {
-    fontSize: 14,
+    fontSize: fontSize.body,
     fontWeight: "500",
     color: colors.text,
   },

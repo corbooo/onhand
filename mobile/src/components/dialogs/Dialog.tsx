@@ -3,7 +3,7 @@ import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
 
 import { colors } from "@/theme/colors";
 import { sharedStyles } from "@/theme/styles";
-import { fontSize, layout, radius, spacing } from "@/theme/tokens";
+import { layout, radius, spacing } from "@/theme/tokens";
 
 type DialogFrameProps = {
   visible: boolean;
@@ -27,7 +27,7 @@ export function DialogFrame({ visible, title, children, busy = false, onClose }:
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} disabled={busy} />
 
         <View style={styles.panel}>
-          <Text style={styles.title}>{title}</Text>
+          <Text style={sharedStyles.sectionTitle}>{title}</Text>
 
           {children}
         </View>
@@ -101,33 +101,28 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: colors.overlay,
-    padding: spacing.lg,
+    padding: spacing.md,
   },
   panel: {
     width: "100%",
     maxWidth: 380,
-    padding: 20,
-    gap: spacing.lg,
+    padding: spacing.md,
+    gap: spacing.md,
     borderRadius: radius.lg,
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface,
   },
-  title: {
-    fontSize: fontSize.dialog,
-    fontWeight: "700",
-    color: colors.text,
-  },
   actions: {
     flexDirection: "row",
     justifyContent: "flex-end",
     alignItems: "center",
-    gap: spacing.md,
+    gap: spacing.sm,
   },
   button: {
     minHeight: layout.touchTarget,
     justifyContent: "center",
-    paddingHorizontal: spacing.lg,
+    paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
   },
   cancel: {

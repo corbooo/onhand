@@ -23,7 +23,7 @@ import { supabase } from "@/lib/supabase";
 
 import { colors } from "@/theme/colors";
 import { sharedStyles } from "@/theme/styles";
-import { spacing } from "@/theme/tokens";
+import { fontSize, layout, spacing } from "@/theme/tokens";
 
 const features = [
   {
@@ -102,8 +102,6 @@ export default function SettingsScreen() {
         scrollEventThrottle={16}
         showsVerticalScrollIndicator={false}
       >
-        <Text style={[sharedStyles.sectionLabel, styles.sectionLabel]}>Account</Text>
-
         <View onLayout={handleHeaderLayout}>
           <PageHeader
             title="Settings"
@@ -112,6 +110,8 @@ export default function SettingsScreen() {
 
           <View style={sharedStyles.divider} />
         </View>
+
+        <Text style={[sharedStyles.sectionLabel, styles.sectionLabel]}>Account</Text>
 
         {loading ? (
           <LoadingIndicator />
@@ -122,8 +122,8 @@ export default function SettingsScreen() {
                 <AccountIcon width={26} height={26} color={colors.secondary} />
               </View>
 
-              <View style={styles.accountInfo}>
-                <Text style={sharedStyles.cardTitle}>
+              <View style={sharedStyles.itemDetails}>
+                <Text style={sharedStyles.itemTitle}>
                   {session ? "Personal account" : "Not signed in"}
                 </Text>
                 <Text style={sharedStyles.subtitle}>
@@ -134,7 +134,7 @@ export default function SettingsScreen() {
               </View>
             </View>
 
-            <View style={styles.cardDivider} />
+            <View style={sharedStyles.separator} />
 
             {session ? (
               <Pressable
@@ -150,7 +150,7 @@ export default function SettingsScreen() {
               </Pressable>
             ) : (
               <Link href="/sign-in" push asChild>
-                <Pressable style={[sharedStyles.rowBetween, styles.action]}>
+                <Pressable style={StyleSheet.flatten([sharedStyles.rowBetween, styles.action])}>
                   <Text style={sharedStyles.actionText}>Sign in or create account</Text>
                 </Pressable>
               </Link>
@@ -166,26 +166,24 @@ export default function SettingsScreen() {
             <Text style={styles.tagline}>Everything in its place.</Text>
           </View>
 
-          <Text style={styles.description}>
+          <Text style={sharedStyles.paragraph}>
             Your lists, inventories, and everyday essentials - together in one connected workspace.
             Onhand is built to help you spend less time organizing the little things.
           </Text>
 
-          <View style={styles.cardDivider} />
+          <View style={sharedStyles.separator} />
 
           {features.map(({ Icon, color, title, description }) => (
             <View key={title} style={styles.featureRow}>
               <Icon width={26} height={26} color={color} />
-              <View style={styles.featureInfo}>
+              <View style={sharedStyles.itemDetails}>
                 <Text style={sharedStyles.itemTitle}>{title}</Text>
-                <Text style={[sharedStyles.subtitle, styles.featureDescription]}>
-                  {description}
-                </Text>
+                <Text style={sharedStyles.paragraph}>{description}</Text>
               </View>
             </View>
           ))}
 
-          <View style={styles.cardDivider} />
+          <View style={sharedStyles.separator} />
 
           <View style={sharedStyles.rowBetween}>
             <Text style={sharedStyles.itemTitle}>Release</Text>
@@ -206,76 +204,56 @@ export default function SettingsScreen() {
 const styles = StyleSheet.create({
   content: {
     flexGrow: 1,
-    gap: 12,
+    gap: spacing.md,
     paddingBottom: 104,
   },
   sectionLabel: {
     marginTop: spacing.md,
   },
   card: {
-    gap: 16,
+    gap: spacing.md,
   },
   accountRow: {
-    gap: 14,
+    gap: spacing.md,
   },
   accountIcon: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
+    width: layout.touchTarget,
+    height: layout.touchTarget,
+    borderRadius: layout.touchTarget / 2,
     borderWidth: 1,
     borderColor: colors.borderCool,
     alignItems: "center",
     justifyContent: "center",
   },
-  accountInfo: {
-    flex: 1,
-    gap: 6,
-  },
-  cardDivider: {
-    height: 1,
-    backgroundColor: colors.border,
-  },
   action: {
-    minHeight: 44,
+    minHeight: layout.touchTarget,
   },
   brand: {
     width: "100%",
     maxWidth: 220,
     alignSelf: "center",
     alignItems: "center",
-    gap: 8,
+    gap: spacing.sm,
   },
   tagline: {
     color: colors.text,
-    fontSize: 15,
+    fontSize: fontSize.body,
     fontWeight: "600",
     textAlign: "center",
-  },
-  description: {
-    color: colors.muted,
-    fontSize: 14,
-    lineHeight: 21,
   },
   featureRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 14,
-  },
-  featureInfo: {
-    flex: 1,
-    gap: 4,
-  },
-  featureDescription: {
-    lineHeight: 20,
+    gap: spacing.md,
   },
   footer: {
     marginTop: "auto",
-    paddingTop: 24,
+    paddingTop: spacing.lg,
     alignItems: "center",
-    gap: 8,
+    gap: spacing.sm,
   },
   copyright: {
-    fontSize: 11,
+    fontSize: fontSize.caption,
     color: colors.muted,
     textAlign: "center",
   },

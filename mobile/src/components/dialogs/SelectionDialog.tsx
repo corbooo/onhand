@@ -79,14 +79,14 @@ const styles = StyleSheet.create({
     marginBottom: spacing.sm,
     borderWidth: 1,
     borderColor: colors.border,
-    borderRadius: radius.md,
+    borderRadius: radius.sm,
     flexDirection: "row",
     alignItems: "center",
     gap: spacing.md,
   },
   optionText: {
     flex: 1,
-    fontSize: fontSize.item,
+    fontSize: fontSize.body,
     fontWeight: "500",
     color: colors.text,
   },
@@ -95,7 +95,7 @@ const styles = StyleSheet.create({
   },
   check: {
     color: colors.secondary,
-    fontSize: 18,
+    fontSize: fontSize.body,
   },
   cancel: {
     alignSelf: "flex-end",

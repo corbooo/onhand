@@ -6,7 +6,7 @@ import { fontSize, layout, radius, spacing } from "./tokens";
 export const sharedStyles = StyleSheet.create({
   screen: {
     flex: 1,
-    padding: layout.screenPadding,
+    padding: spacing.md,
     backgroundColor: colors.background,
   },
   title: {
@@ -18,8 +18,8 @@ export const sharedStyles = StyleSheet.create({
     paddingTop: 0,
   },
   card: {
-    padding: spacing.lg,
-    borderRadius: radius.md,
+    padding: spacing.md,
+    borderRadius: radius.lg,
     backgroundColor: colors.surface,
   },
   input: {
@@ -30,13 +30,13 @@ export const sharedStyles = StyleSheet.create({
     borderColor: colors.border,
     backgroundColor: colors.surface,
     color: colors.text,
-    fontSize: fontSize.item,
+    fontSize: fontSize.body,
   },
   primaryButton: {
     minHeight: layout.touchTarget,
     alignItems: "center",
     justifyContent: "center",
-    paddingHorizontal: spacing.lg,
+    paddingHorizontal: spacing.md,
     borderRadius: radius.sm,
     backgroundColor: colors.primary,
   },
@@ -49,25 +49,29 @@ export const sharedStyles = StyleSheet.create({
     fontSize: fontSize.body,
     color: colors.muted,
   },
-  sectionTitle: {
-    fontSize: fontSize.section,
-    fontWeight: "600",
-    color: colors.text,
+  paragraph: {
+    fontSize: fontSize.body,
+    lineHeight: 24,
+    color: colors.muted,
   },
-  cardTitle: {
-    fontSize: fontSize.card,
+  sectionTitle: {
+    fontSize: fontSize.heading,
     fontWeight: "600",
     color: colors.text,
   },
   itemTitle: {
-    fontSize: fontSize.item,
+    fontSize: fontSize.body,
     fontWeight: "600",
     color: colors.text,
+  },
+  separator: {
+    height: 1,
+    backgroundColor: colors.border,
   },
   divider: {
     height: 1,
     backgroundColor: colors.border,
-    marginBottom: spacing.xl,
+    marginBottom: spacing.lg,
   },
   row: {
     flexDirection: "row",
@@ -79,10 +83,12 @@ export const sharedStyles = StyleSheet.create({
     justifyContent: "space-between",
   },
   actionText: {
+    fontSize: fontSize.body,
     color: colors.secondary,
     fontWeight: "600",
   },
   dangerText: {
+    fontSize: fontSize.body,
     color: colors.danger,
     fontWeight: "600",
   },
@@ -109,7 +115,7 @@ export const sharedStyles = StyleSheet.create({
   },
   itemGroup: {
     backgroundColor: colors.surface,
-    borderRadius: radius.md,
+    borderRadius: radius.lg,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.xs,
   },

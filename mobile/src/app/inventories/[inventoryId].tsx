@@ -378,7 +378,9 @@ export default function InventoryScreen() {
           <View style={sharedStyles.divider} />
 
           {reorderError && (
-            <Text style={{ color: colors.danger, marginBottom: 12 }}>{reorderError}</Text>
+            <Text style={[sharedStyles.errorText, { marginBottom: spacing.md }]}>
+              {reorderError}
+            </Text>
           )}
 
           {inventory.items.length === 0 ? (
@@ -402,9 +404,9 @@ export default function InventoryScreen() {
                 showDropIndicator
                 customHandle
                 dropIndicatorStyle={{
-                  backgroundColor: "rgba(75, 200, 200, 0.12)",
+                  backgroundColor: colors.selection,
                   borderColor: colors.secondary,
-                  borderRadius: 12,
+                  borderRadius: radius.lg,
                 }}
                 onDragEnd={({ data, fromIndex, toIndex }) => {
                   if (fromIndex !== toIndex) {
@@ -456,6 +458,6 @@ const styles = StyleSheet.create({
   },
   draggableItem: {
     backgroundColor: colors.surface,
-    borderRadius: radius.md,
+    borderRadius: radius.lg,
   },
 });

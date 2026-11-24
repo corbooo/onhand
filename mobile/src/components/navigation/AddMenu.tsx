@@ -11,6 +11,7 @@ import SpacesIcon from "@/assets/icons/spaces.svg";
 import type { MenuAction } from "@/context/MenuContext";
 
 import { colors } from "@/theme/colors";
+import { fontSize, radius, spacing } from "@/theme/tokens";
 
 type AddMenuProps = {
   actions: MenuAction[];
@@ -54,26 +55,26 @@ export default function AddMenu({ actions, onSelect }: AddMenuProps) {
 const styles = StyleSheet.create({
   panel: {
     width: 280,
-    padding: 8,
-    gap: 8,
+    padding: spacing.sm,
+    gap: spacing.sm,
     backgroundColor: colors.surface,
     borderColor: colors.border,
     borderWidth: 1,
-    borderRadius: 20,
+    borderRadius: radius.lg,
   },
   option: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 14,
+    gap: spacing.md,
     minHeight: 56,
-    paddingHorizontal: 16,
-    borderRadius: 12,
+    paddingHorizontal: spacing.md,
+    borderRadius: radius.sm,
     borderWidth: 1,
     borderColor: colors.border,
   },
   optionText: {
     color: colors.text,
-    fontSize: 16,
+    fontSize: fontSize.body,
     fontWeight: "600",
   },
 });

@@ -4,6 +4,7 @@ import { useRouter } from "expo-router";
 import ForwardIcon from "@/assets/icons/forward.svg";
 
 import { colors } from "@/theme/colors";
+import { layout } from "@/theme/tokens";
 
 export default function SpaceBackButton() {
   const router = useRouter();
@@ -27,8 +28,8 @@ export default function SpaceBackButton() {
 
 const styles = StyleSheet.create({
   button: {
-    width: 40,
-    height: 40,
+    width: layout.touchTarget,
+    height: layout.touchTarget,
     alignItems: "flex-start",
     justifyContent: "center",
   },

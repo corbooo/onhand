@@ -346,10 +346,10 @@ export default function SpaceDetailScreen() {
 
 const styles = StyleSheet.create({
   sectionHeader: {
-    marginBottom: 16,
+    marginBottom: spacing.md,
   },
   subtitle: {
-    marginTop: 6,
+    marginTop: spacing.sm,
   },
   resources: {
     flex: 1,
@@ -361,6 +361,6 @@ const styles = StyleSheet.create({
     gap: spacing.md,
   },
   explore: {
-    marginTop: 16,
+    marginTop: spacing.md,
   },
 });

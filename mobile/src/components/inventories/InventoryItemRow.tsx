@@ -30,8 +30,8 @@ export default function InventoryItemRow({
   onRemove,
 }: InventoryItemRowProps) {
   return (
-    <View style={[sharedStyles.row, styles.item, divider && styles.itemDivider]}>
-      <View style={{ flex: 1 }}>
+    <View style={[sharedStyles.row, sharedStyles.itemRow, divider && sharedStyles.itemDivider]}>
+      <View style={sharedStyles.itemDetails}>
         <Text style={sharedStyles.itemTitle}>{name}</Text>
 
         {quantity !== null && (
@@ -63,27 +63,7 @@ export default function InventoryItemRow({
 }
 
 const styles = StyleSheet.create({
-  item: {
-    minHeight: 76,
-    paddingVertical: 12,
-    gap: 12,
-  },
-  itemDivider: {
-    borderTopWidth: 1,
-    borderTopColor: colors.border,
-  },
   lowStock: {
     color: colors.danger,
-  },
-  actions: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 0,
-  },
-  dragHandle: {
-    width: 36,
-    height: 44,
-    alignItems: "center",
-    justifyContent: "center",
   },
 });

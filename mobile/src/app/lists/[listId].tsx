@@ -24,7 +24,7 @@ import type { ListItem } from "@/features/lists/types";
 
 import { colors } from "@/theme/colors";
 import { sharedStyles } from "@/theme/styles";
-import { fontSize, spacing } from "@/theme/tokens";
+import { fontSize, layout, spacing } from "@/theme/tokens";
 
 export default function ListScreen() {
   const { listId } = useLocalSearchParams<{ listId: string }>();
@@ -352,7 +352,7 @@ export default function ListScreen() {
 const styles = StyleSheet.create({
   progressSection: {
     gap: spacing.xs,
-    marginBottom: spacing.lg,
+    marginBottom: spacing.md,
   },
   progressTrack: {
     height: 5,
@@ -371,7 +371,7 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
   subtitle: {
-    marginTop: 4,
+    marginTop: spacing.xs,
   },
   list: {
     flex: 1,
@@ -385,23 +385,23 @@ const styles = StyleSheet.create({
   checkedHeader: {
     flexDirection: "row",
     alignItems: "center",
-    marginTop: 12,
+    marginTop: spacing.md,
   },
   checkedToggle: {
     flex: 1,
     flexDirection: "row",
     alignItems: "center",
-    gap: 8,
-    minHeight: 44,
+    gap: spacing.sm,
+    minHeight: layout.touchTarget,
   },
   checkedTitle: {
-    fontSize: 16,
+    fontSize: fontSize.body,
     fontWeight: "600",
     color: colors.muted,
   },
   allChecked: {
     alignItems: "center",
-    paddingVertical: 24,
-    gap: 8,
+    paddingVertical: spacing.lg,
+    gap: spacing.sm,
   },
 });
