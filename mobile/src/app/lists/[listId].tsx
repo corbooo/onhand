@@ -17,25 +17,18 @@ import MessageDialog from "@/components/dialogs/MessageDialog";
 import { useAuth } from "@/context/AuthContext";
 import { useScreenActions } from "@/context/MenuContext";
 
-import { apiGet, apiPatch, apiPost, apiDelete } from "@/lib/api";
+import {
+  createListItem,
+  deleteCheckedListItems,
+  deleteListItem,
+  getListDetail,
+  updateListItem,
+} from "@/features/lists/api";
+
+import type { ListDetail, ListItem } from "@/features/lists/types";
 
 import { colors } from "@/theme/colors";
 import { sharedStyles } from "@/theme/styles";
-
-type ListItem = {
-  id: string;
-  name: string;
-  quantity: string;
-  checked: boolean;
-};
-
-type ListDetail = {
-  id: string;
-  space_id: string;
-  space_name: string;
-  name: string;
-  items: ListItem[];
-};
 
 export default function ListScreen() {
   const { listId } = useLocalSearchParams<{ listId: string }>();
@@ -92,7 +85,7 @@ export default function ListScreen() {
 
     setLoading(true);
 
-    apiGet<ListDetail>(`/lists/${listId}`)
+    getListDetail(listId)
       .then((data) => {
         if (active) setList(data);
       })
@@ -126,7 +119,7 @@ export default function ListScreen() {
     setAddError(null);
 
     try {
-      const newItem = await apiPost<ListItem>(`/lists/${list.id}/items`, {
+      const newItem = await createListItem(list.id, {
         name,
         quantity: newItemQuantity.trim(),
       });
@@ -149,7 +142,7 @@ export default function ListScreen() {
     setUpdatingItemId(item.id);
 
     try {
-      const updated = await apiPatch<ListItem>(`/lists/${list.id}/items/${item.id}`, {
+      const updated = await updateListItem(list.id, item.id, {
         checked: !item.checked,
       });
 
@@ -180,7 +173,7 @@ export default function ListScreen() {
     setRemoveError(null);
 
     try {
-      await apiDelete(`/lists/${list.id}/items/${itemId}`);
+      await deleteListItem(list.id, itemId);
 
       setList((current) =>
         current
@@ -205,7 +198,7 @@ export default function ListScreen() {
     setRemoveCheckedError(null);
 
     try {
-      const deleteIds = await apiDelete<string[]>(`/lists/${list.id}/items/checked`);
+      const deleteIds = await deleteCheckedListItems(list.id);
 
       const deleted = new Set(deleteIds);
 
@@ -242,7 +235,7 @@ export default function ListScreen() {
     setEditError(null);
 
     try {
-      const updated = await apiPatch<ListItem>(`/lists/${list.id}/items/${editing.id}`, {
+      const updated = await updateListItem(list.id, editing.id, {
         name,
         quantity: editing.quantity.trim(),
       });
