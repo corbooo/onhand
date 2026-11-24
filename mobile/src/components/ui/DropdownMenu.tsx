@@ -13,6 +13,7 @@ import {
 import MoreIcon from "@/assets/icons/more.svg";
 
 import { colors } from "@/theme/colors";
+import { sharedStyles } from "@/theme/styles";
 
 type MenuAction = {
   label: string;
@@ -90,7 +91,13 @@ export default function DropdownMenu({
 
   return (
     <View ref={triggerRef} collapsable={false}>
-      <Pressable style={styles.trigger} onPress={openMenu} disabled={disabled}>
+      <Pressable
+        style={sharedStyles.iconTarget}
+        onPress={openMenu}
+        disabled={disabled}
+        accessibilityRole="button"
+        accessibilityLabel="Open menu"
+      >
         {trigger}
       </Pressable>
 
@@ -148,11 +155,5 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: "500",
     color: colors.text,
-  },
-  trigger: {
-    width: 40,
-    height: 44,
-    alignItems: "center",
-    justifyContent: "center",
   },
 });

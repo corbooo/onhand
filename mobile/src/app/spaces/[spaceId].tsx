@@ -1,20 +1,22 @@
 import { useEffect, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
+import Animated from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Link, Stack, useLocalSearchParams } from "expo-router";
 
-import InventoryIcon from "@/assets/icons/inventory.svg";
 import ListIcon from "@/assets/icons/list.svg";
 import PersonalIcon from "@/assets/icons/personal_space.svg";
 import SharedIcon from "@/assets/icons/shared_space.svg";
 import SortIcon from "@/assets/icons/sort.svg";
 
+import CollapsibleTopBar, { useCollapsibleTopBar } from "@/components/ui/CollapsibleTopBar";
 import DropdownMenu from "@/components/ui/DropdownMenu";
 import EmptyState from "@/components/ui/EmptyState";
 import LoadingIndicator from "@/components/ui/LoadingIndicator";
 import MessageDialog from "@/components/dialogs/MessageDialog";
 import NameDialog from "@/components/dialogs/NameDialog";
 import PageHeader from "@/components/ui/PageHeader";
+import ResourceCard from "@/components/spaces/ResourceCard";
 
 import SpaceBackButton from "@/components/navigation/SpaceBackButton";
 
@@ -31,12 +33,14 @@ import type { ResourceType, SpaceResource } from "@/features/spaces/api";
 
 import { colors } from "@/theme/colors";
 import { sharedStyles } from "@/theme/styles";
+import { spacing } from "@/theme/tokens";
 
 type SortOrder = "default" | "asc" | "desc";
 
 export default function SpaceDetailScreen() {
   const { spaceId } = useLocalSearchParams<{ spaceId: string }>();
   const { spaces, userId, authLoading } = useSpaces();
+  const { handleScroll, handleHeaderLayout, compactHeaderStyle } = useCollapsibleTopBar();
 
   const [resources, setResources] = useState<SpaceResource[]>([]);
   const [loading, setLoading] = useState(true);
@@ -214,148 +218,128 @@ export default function SpaceDetailScreen() {
     },
   ]);
 
+  const workspaceDescription = space?.is_personal
+    ? "Your private workspace"
+    : space
+      ? "Shared workspace"
+      : "Workspace";
+
   return (
     <SafeAreaView style={sharedStyles.screen}>
       <Stack.Screen options={{ headerShown: false }} />
 
-      <SpaceBackButton />
-
-      <PageHeader
+      <CollapsibleTopBar
+        leading={<SpaceBackButton />}
+        icon={<SpaceIcon width={26} height={26} color={colors.secondary} />}
         title={space?.name ?? "Space"}
-        subtitle={
-          space?.is_personal ? "Your private workspace" : space ? "Shared workspace" : "Workspace"
-        }
-        icon={<SpaceIcon width={40} height={40} color={colors.secondary} />}
+        summary={workspaceDescription}
+        animatedStyle={compactHeaderStyle}
       />
 
-      <View style={sharedStyles.divider} />
+      <Animated.ScrollView
+        style={styles.resources}
+        contentContainerStyle={styles.resourceContent}
+        onScroll={handleScroll}
+        scrollEventThrottle={16}
+        showsVerticalScrollIndicator={false}
+      >
+        <PageHeader
+          title={space?.name ?? "Space"}
+          subtitle={workspaceDescription}
+          icon={<SpaceIcon width={40} height={40} color={colors.secondary} />}
+          onLayout={handleHeaderLayout}
+        />
 
-      <View style={[sharedStyles.rowBetween, styles.sectionHeader]}>
-        <Text style={sharedStyles.sectionTitle}>Your resources</Text>
+        <View style={sharedStyles.divider} />
 
-        {!loading && !error && userId && (
-          <Text style={[sharedStyles.subtitle, styles.subtitle]}>
-            {resources.length} {resources.length === 1 ? "resource" : "resources"}
-          </Text>
+        <View style={[sharedStyles.rowBetween, styles.sectionHeader]}>
+          <Text style={sharedStyles.sectionTitle}>Your resources</Text>
+
+          {!loading && !error && userId && (
+            <Text style={[sharedStyles.subtitle, styles.subtitle]}>
+              {resources.length} {resources.length === 1 ? "resource" : "resources"}
+            </Text>
+          )}
+
+          <DropdownMenu
+            trigger={<SortIcon width={24} height={24} color={colors.muted} />}
+            actions={[
+              { label: "Default", onPress: () => setSortOrder("default") },
+              { label: "Name: A-Z", onPress: () => setSortOrder("asc") },
+              { label: "Name: Z-A", onPress: () => setSortOrder("desc") },
+            ]}
+          />
+        </View>
+
+        <NameDialog
+          visible={createType !== null}
+          title={`New ${createType ?? "resource"}`}
+          value={newResourceName}
+          confirmLabel="Create"
+          busy={creating}
+          error={nameError}
+          onChangeText={setNewResourceName}
+          onConfirm={handleAddResource}
+          onClose={() => setCreateType(null)}
+        />
+
+        <NameDialog
+          visible={editingResource !== null}
+          title={`Rename ${editingResource?.type ?? "resource"}`}
+          value={draftResourceName}
+          confirmLabel="Save"
+          busy={busyResourceId !== null}
+          error={nameError}
+          onChangeText={setDraftResourceName}
+          onConfirm={saveRename}
+          onClose={() => setEditingResource(null)}
+        />
+
+        <MessageDialog
+          visible={deletingResource !== null}
+          title={`Delete ${deletingResource?.type ?? "resource"}?`}
+          message={`"${deletingResource?.name}" and all its items will be permanently deleted.`}
+          confirmLabel="Delete"
+          destructive
+          busy={busyResourceId !== null}
+          error={deleteError}
+          onConfirm={() => {
+            if (deletingResource) {
+              void removeResource(deletingResource);
+            }
+          }}
+          onClose={() => setDeletingResource(null)}
+        />
+
+        {authLoading || loading ? (
+          <LoadingIndicator />
+        ) : !userId ? (
+          <Link href="/sign-in" style={[sharedStyles.actionText, styles.explore]}>
+            Sign in to access your workspace.
+          </Link>
+        ) : error ? (
+          <Text style={[sharedStyles.subtitle, styles.subtitle]}>{error}</Text>
+        ) : resources.length === 0 ? (
+          <EmptyState
+            icon={<ListIcon width={52} height={52} color={colors.primary} />}
+            title="Nothing here yet"
+            hint="Add your first list"
+            onPress={() => openCreateDialog("list")}
+          />
+        ) : (
+          <View style={styles.resourceCards}>
+            {sortedResources.map((resource) => (
+              <ResourceCard
+                key={`${resource.type}:${resource.id}`}
+                resource={resource}
+                disabled={busyResourceId !== null}
+                onRename={() => startRename(resource)}
+                onDelete={() => confirmDeleteResource(resource)}
+              />
+            ))}
+          </View>
         )}
-
-        <DropdownMenu
-          trigger={<SortIcon width={24} height={24} color={colors.muted} />}
-          actions={[
-            { label: "Default", onPress: () => setSortOrder("default") },
-            { label: "Name: A-Z", onPress: () => setSortOrder("asc") },
-            { label: "Name: Z-A", onPress: () => setSortOrder("desc") },
-          ]}
-        />
-      </View>
-
-      <NameDialog
-        visible={createType !== null}
-        title={`New ${createType ?? "resource"}`}
-        value={newResourceName}
-        confirmLabel="Create"
-        busy={creating}
-        error={nameError}
-        onChangeText={setNewResourceName}
-        onConfirm={handleAddResource}
-        onClose={() => setCreateType(null)}
-      />
-
-      <NameDialog
-        visible={editingResource !== null}
-        title={`Rename ${editingResource?.type ?? "resource"}`}
-        value={draftResourceName}
-        confirmLabel="Save"
-        busy={busyResourceId !== null}
-        error={nameError}
-        onChangeText={setDraftResourceName}
-        onConfirm={saveRename}
-        onClose={() => setEditingResource(null)}
-      />
-
-      <MessageDialog
-        visible={deletingResource !== null}
-        title={`Delete ${deletingResource?.type ?? "resource"}?`}
-        message={`"${deletingResource?.name}" and all its items will be permanently deleted.`}
-        confirmLabel="Delete"
-        destructive
-        busy={busyResourceId !== null}
-        error={deleteError}
-        onConfirm={() => {
-          if (deletingResource) {
-            void removeResource(deletingResource);
-          }
-        }}
-        onClose={() => setDeletingResource(null)}
-      />
-
-      {authLoading || loading ? (
-        <LoadingIndicator />
-      ) : !userId ? (
-        <Link href="/sign-in" style={[sharedStyles.actionText, styles.explore]}>
-          Sign in to access your workspace.
-        </Link>
-      ) : error ? (
-        <Text style={[sharedStyles.subtitle, styles.subtitle]}>{error}</Text>
-      ) : resources.length === 0 ? (
-        <EmptyState
-          icon={<ListIcon width={52} height={52} color={colors.primary} />}
-          title="Nothing here yet"
-          hint="Add your first list"
-          onPress={() => openCreateDialog("list")}
-        />
-      ) : (
-        <ScrollView
-          style={styles.resources}
-          contentContainerStyle={styles.resourceContent}
-          showsVerticalScrollIndicator={false}
-        >
-          {sortedResources.map((resource) => (
-            <View
-              key={`${resource.type}:${resource.id}`}
-              style={[sharedStyles.card, styles.resourceCard]}
-            >
-              <View style={[sharedStyles.row, styles.resourceRow]}>
-                <Link
-                  href={
-                    resource.type === "list"
-                      ? { pathname: "/lists/[listId]", params: { listId: resource.id } }
-                      : {
-                          pathname: "/inventories/[inventoryId]",
-                          params: { inventoryId: resource.id },
-                        }
-                  }
-                  asChild
-                >
-                  <Pressable style={StyleSheet.flatten([sharedStyles.row, styles.resourceLink])}>
-                    {resource.type === "list" ? (
-                      <ListIcon width={26} height={26} color={colors.primary} />
-                    ) : (
-                      <InventoryIcon width={26} height={26} color={colors.inventory} />
-                    )}
-
-                    <View style={{ flex: 1 }}>
-                      <Text style={sharedStyles.itemTitle}>{resource.name}</Text>
-                    </View>
-                  </Pressable>
-                </Link>
-
-                <DropdownMenu
-                  actions={[
-                    { label: "Rename", onPress: () => startRename(resource) },
-                    {
-                      label: "Delete",
-                      onPress: () => confirmDeleteResource(resource),
-                      destructive: true,
-                    },
-                  ]}
-                  disabled={busyResourceId !== null}
-                />
-              </View>
-            </View>
-          ))}
-        </ScrollView>
-      )}
+      </Animated.ScrollView>
     </SafeAreaView>
   );
 }
@@ -371,18 +355,10 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   resourceContent: {
-    gap: 12,
     paddingBottom: 90,
   },
-  resourceCard: {
-    padding: 16,
-  },
-  resourceRow: {
-    gap: 12,
-  },
-  resourceLink: {
-    flex: 1,
-    gap: 14,
+  resourceCards: {
+    gap: spacing.md,
   },
   explore: {
     marginTop: 16,

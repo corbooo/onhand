@@ -8,14 +8,15 @@ import CheckmarkIcon from "@/assets/icons/checkmark.svg";
 import ForwardIcon from "@/assets/icons/forward.svg";
 import ListIcon from "@/assets/icons/list.svg";
 
-import ItemDialog from "@/components/dialogs/ItemDialog";
-import MessageDialog from "@/components/dialogs/MessageDialog";
-import ListItemRow from "@/components/lists/ListItemRow";
+import CollapsibleTopBar, { useCollapsibleTopBar } from "@/components/ui/CollapsibleTopBar";
 import DropdownMenu from "@/components/ui/DropdownMenu";
 import EmptyState from "@/components/ui/EmptyState";
+import ItemDialog from "@/components/dialogs/ItemDialog";
+import ListItemRow from "@/components/lists/ListItemRow";
 import LoadingIndicator from "@/components/ui/LoadingIndicator";
+import MessageDialog from "@/components/dialogs/MessageDialog";
 import ResourceHeader from "@/components/ui/ResourceHeader";
-import ResourceTopBar, { useResourceTopBar } from "@/components/ui/ResourceTopBar";
+import SpaceBackButton from "@/components/navigation/SpaceBackButton";
 
 import { useScreenActions } from "@/context/MenuContext";
 import { useList } from "@/features/lists/hooks/useList";
@@ -27,7 +28,7 @@ import { fontSize, spacing } from "@/theme/tokens";
 
 export default function ListScreen() {
   const { listId } = useLocalSearchParams<{ listId: string }>();
-  const { handleScroll, handleHeaderLayout, compactHeaderStyle } = useResourceTopBar();
+  const { handleScroll, handleHeaderLayout, compactHeaderStyle } = useCollapsibleTopBar();
   const {
     list,
     loading,
@@ -182,9 +183,10 @@ export default function ListScreen() {
     <SafeAreaView style={sharedStyles.screen}>
       <Stack.Screen options={{ headerShown: false }} />
 
-      <ResourceTopBar
+      <CollapsibleTopBar
+        leading={<SpaceBackButton />}
         icon={<ListIcon width={26} height={26} color={colors.primary} />}
-        spaceName={list?.space_name}
+        label={list?.space_name}
         title={list?.name}
         summary={progressSummary}
         animatedStyle={compactHeaderStyle}
@@ -298,7 +300,7 @@ export default function ListScreen() {
           ) : (
             <View style={styles.itemSections}>
               {activeItems.length > 0 ? (
-                <View style={styles.itemGroup}>{activeItems.map(renderItem)}</View>
+                <View style={sharedStyles.itemGroup}>{activeItems.map(renderItem)}</View>
               ) : (
                 <View style={styles.allChecked}>
                   <CheckmarkIcon width={24} height={24} color={colors.secondary} />
@@ -335,7 +337,7 @@ export default function ListScreen() {
                   </View>
 
                   {checkedExpanded && (
-                    <View style={styles.itemGroup}>{checkedItems.map(renderItem)}</View>
+                    <View style={sharedStyles.itemGroup}>{checkedItems.map(renderItem)}</View>
                   )}
                 </>
               )}
@@ -379,12 +381,6 @@ const styles = StyleSheet.create({
   },
   itemSections: {
     gap: spacing.md,
-  },
-  itemGroup: {
-    backgroundColor: colors.surface,
-    borderRadius: 16,
-    paddingHorizontal: 16,
-    paddingVertical: 4,
   },
   checkedHeader: {
     flexDirection: "row",

@@ -136,11 +136,4 @@ const styles = StyleSheet.create({
   spaces: {
     gap: spacing.md,
   },
-  spaceCard: {
-    width: "48%",
-    gap: 8,
-  },
-  cardHeader: {
-    marginBottom: 12,
-  },
 });

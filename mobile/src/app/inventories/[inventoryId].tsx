@@ -10,15 +10,16 @@ import ForwardIcon from "@/assets/icons/forward.svg";
 import InventoryIcon from "@/assets/icons/inventory.svg";
 import LinkIcon from "@/assets/icons/link.svg";
 
+import CollapsibleTopBar, { useCollapsibleTopBar } from "@/components/ui/CollapsibleTopBar";
+import EmptyState from "@/components/ui/EmptyState";
 import InventoryItemDialog from "@/components/dialogs/InventoryItemDialog";
 import type { InventoryItemDraft } from "@/components/dialogs/InventoryItemDialog";
-import MessageDialog from "@/components/dialogs/MessageDialog";
-import SelectionDialog from "@/components/dialogs/SelectionDialog";
 import InventoryItemRow from "@/components/inventories/InventoryItemRow";
-import EmptyState from "@/components/ui/EmptyState";
 import LoadingIndicator from "@/components/ui/LoadingIndicator";
+import MessageDialog from "@/components/dialogs/MessageDialog";
 import ResourceHeader from "@/components/ui/ResourceHeader";
-import ResourceTopBar, { useResourceTopBar } from "@/components/ui/ResourceTopBar";
+import SelectionDialog from "@/components/dialogs/SelectionDialog";
+import SpaceBackButton from "@/components/navigation/SpaceBackButton";
 
 import { useScreenActions } from "@/context/MenuContext";
 import { useInventory } from "@/features/inventories/hooks/useInventory";
@@ -28,7 +29,7 @@ import type { ListSummary } from "@/features/lists/types";
 
 import { colors } from "@/theme/colors";
 import { sharedStyles } from "@/theme/styles";
-import { fontSize, layout, spacing } from "@/theme/tokens";
+import { fontSize, layout, radius, spacing } from "@/theme/tokens";
 
 type LinkDialog = "link" | "unlink" | null;
 type ItemEditor = { mode: "create" } | { mode: "edit"; itemId: string };
@@ -56,7 +57,7 @@ export default function InventoryScreen() {
   const { inventoryId } = useLocalSearchParams<{ inventoryId: string }>();
   const router = useRouter();
   const scrollRef = useAnimatedRef<ScrollView>();
-  const { handleScroll, handleHeaderLayout, compactHeaderStyle } = useResourceTopBar();
+  const { handleScroll, handleHeaderLayout, compactHeaderStyle } = useCollapsibleTopBar();
   const {
     inventory,
     loading,
@@ -267,9 +268,10 @@ export default function InventoryScreen() {
     <SafeAreaView style={sharedStyles.screen}>
       <Stack.Screen options={{ headerShown: false }} />
 
-      <ResourceTopBar
+      <CollapsibleTopBar
+        leading={<SpaceBackButton />}
         icon={<InventoryIcon width={26} height={26} color={colors.inventory} />}
-        spaceName={inventory?.space_name}
+        label={inventory?.space_name}
         title={inventory?.name}
         summary={stockSummary}
         animatedStyle={compactHeaderStyle}
@@ -386,7 +388,7 @@ export default function InventoryScreen() {
               onPress={openCreateDialog}
             />
           ) : (
-            <View style={styles.itemGroup}>
+            <View style={sharedStyles.itemGroup}>
               <Sortable.Grid
                 columns={1}
                 data={inventory.items}
@@ -452,14 +454,8 @@ const styles = StyleSheet.create({
   inventoryContent: {
     paddingBottom: 90,
   },
-  itemGroup: {
-    backgroundColor: colors.surface,
-    borderRadius: 16,
-    paddingVertical: 4,
-  },
   draggableItem: {
     backgroundColor: colors.surface,
-    paddingHorizontal: 16,
-    borderRadius: 12,
+    borderRadius: radius.md,
   },
 });

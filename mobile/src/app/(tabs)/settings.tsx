@@ -13,13 +13,15 @@ import CMLogo from "@/assets/images/CM_Logo.svg";
 import OnHandWordmark from "@/assets/images/wordmark.svg";
 
 import LoadingIndicator from "@/components/ui/LoadingIndicator";
-import PageHeader from "@/components/ui/PageHeader";
 import MessageDialog from "@/components/dialogs/MessageDialog";
+import PageHeader from "@/components/ui/PageHeader";
 
 import { useAuth } from "@/context/AuthContext";
 import { supabase } from "@/lib/supabase";
+
 import { colors } from "@/theme/colors";
 import { sharedStyles } from "@/theme/styles";
+import { spacing } from "@/theme/tokens";
 
 const features = [
   {
@@ -93,7 +95,7 @@ export default function SettingsScreen() {
       />
 
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <Text style={styles.sectionLabel}>Account</Text>
+        <Text style={[sharedStyles.sectionLabel, styles.sectionLabel]}>Account</Text>
 
         {loading ? (
           <LoadingIndicator />
@@ -140,7 +142,7 @@ export default function SettingsScreen() {
           </View>
         )}
 
-        <Text style={styles.sectionLabel}>About onhand</Text>
+        <Text style={[sharedStyles.sectionLabel, styles.sectionLabel]}>About onhand</Text>
 
         <View style={[sharedStyles.card, styles.card]}>
           <View style={styles.brand}>
@@ -192,12 +194,7 @@ const styles = StyleSheet.create({
     paddingBottom: 104,
   },
   sectionLabel: {
-    fontSize: 12,
-    fontWeight: "600",
-    letterSpacing: 1.5,
-    color: colors.muted,
-    textTransform: "uppercase",
-    marginTop: 12,
+    marginTop: spacing.md,
   },
   card: {
     gap: 16,

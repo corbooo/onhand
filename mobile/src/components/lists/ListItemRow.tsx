@@ -29,17 +29,24 @@ export default function ListItemRow({
   onRemove,
 }: ListItemRowProps) {
   return (
-    <View style={[sharedStyles.row, styles.item, divider && styles.itemDivider]}>
-      <Pressable style={styles.checkButton} onPress={onToggle} disabled={disabled}>
+    <View style={[sharedStyles.row, sharedStyles.itemRow, divider && sharedStyles.itemDivider]}>
+      <Pressable
+        style={sharedStyles.iconTarget}
+        onPress={onToggle}
+        disabled={disabled}
+        accessibilityRole="checkbox"
+        accessibilityLabel={name}
+        accessibilityState={{ checked, disabled }}
+      >
         <View style={[styles.checkCircle, checked && styles.checkedCircle]}>
           {checked && <CheckmarkIcon width={12} height={12} color={colors.background} />}
         </View>
       </Pressable>
 
-      <View style={{ flex: 1 }}>
+      <View style={sharedStyles.itemDetails}>
         <Text style={[sharedStyles.itemTitle, checked && styles.checked]}>{name}</Text>
 
-        {!!quantity && <Text style={[sharedStyles.subtitle, styles.subtitle]}>{quantity}</Text>}
+        {!!quantity && <Text style={sharedStyles.subtitle}>{quantity}</Text>}
       </View>
 
       <DropdownMenu
@@ -54,27 +61,9 @@ export default function ListItemRow({
 }
 
 const styles = StyleSheet.create({
-  item: {
-    minHeight: 64,
-    paddingVertical: 8,
-    gap: 8,
-  },
-  itemDivider: {
-    borderTopWidth: 1,
-    borderTopColor: colors.border,
-  },
-  subtitle: {
-    marginTop: 4,
-  },
   checked: {
     textDecorationLine: "line-through",
     color: colors.muted,
-  },
-  checkButton: {
-    width: 40,
-    height: 44,
-    alignItems: "center",
-    justifyContent: "center",
   },
   checkCircle: {
     width: 20,

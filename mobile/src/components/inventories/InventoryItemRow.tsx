@@ -35,16 +35,15 @@ export default function InventoryItemRow({
         <Text style={sharedStyles.itemTitle}>{name}</Text>
 
         {quantity !== null && (
-          <Text style={[sharedStyles.subtitle, styles.subtitle, lowStock && styles.lowStock]}>
+          <Text style={[sharedStyles.subtitle, lowStock && styles.lowStock]}>
             {quantity}
             {unit ? ` ${unit}` : ""}
+            {lowStock ? " · Low stock" : ""}
           </Text>
         )}
       </View>
 
-      {lowStock && <Text style={styles.lowStock}>Low stock</Text>}
-
-      <View style={styles.actions}>
+      <View style={sharedStyles.row}>
         <DropdownMenu
           disabled={disabled}
           actions={[
@@ -54,7 +53,7 @@ export default function InventoryItemRow({
         />
 
         <Sortable.Handle>
-          <View style={styles.dragHandle}>
+          <View style={sharedStyles.iconTarget}>
             <DragIcon width={20} height={20} color={colors.muted} />
           </View>
         </Sortable.Handle>
@@ -72,9 +71,6 @@ const styles = StyleSheet.create({
   itemDivider: {
     borderTopWidth: 1,
     borderTopColor: colors.border,
-  },
-  subtitle: {
-    marginTop: 6,
   },
   lowStock: {
     color: colors.danger,

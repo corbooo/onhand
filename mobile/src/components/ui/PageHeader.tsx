@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { StyleSheet, Text, View } from "react-native";
+import type { LayoutChangeEvent } from "react-native";
 
 import { colors } from "@/theme/colors";
 import { sharedStyles } from "@/theme/styles";
@@ -10,6 +11,7 @@ type PageHeaderProps = {
   icon: ReactNode;
   subtitle?: string;
   titleColor?: string;
+  onLayout?: (event: LayoutChangeEvent) => void;
 };
 
 export default function PageHeader({
@@ -17,9 +19,10 @@ export default function PageHeader({
   icon,
   subtitle,
   titleColor = colors.text,
+  onLayout,
 }: PageHeaderProps) {
   return (
-    <View style={styles.header}>
+    <View style={styles.header} onLayout={onLayout}>
       <View style={styles.info}>
         <Text style={[sharedStyles.title, { color: titleColor }]}>{title}</Text>
 

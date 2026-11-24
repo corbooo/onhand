@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import type { LayoutChangeEvent, StyleProp, ViewStyle } from "react-native";
+import type { LayoutChangeEvent } from "react-native";
 import { StyleSheet, Text, View } from "react-native";
 import Animated, {
   Extrapolation,
@@ -9,13 +9,11 @@ import Animated, {
   useSharedValue,
 } from "react-native-reanimated";
 
-import SpaceBackButton from "@/components/navigation/SpaceBackButton";
-
 import { colors } from "@/theme/colors";
 import { sharedStyles } from "@/theme/styles";
 import { fontSize, radius, spacing } from "@/theme/tokens";
 
-export function useResourceTopBar() {
+export function useCollapsibleTopBar() {
   const scrollY = useSharedValue(0);
   const headerBottom = useSharedValue(0);
 
@@ -45,39 +43,47 @@ export function useResourceTopBar() {
   return { handleScroll, handleHeaderLayout, compactHeaderStyle };
 }
 
-type ResourceTopBarProps = {
+type CollapsibleTopBarProps = {
   icon: ReactNode;
-  spaceName?: string;
   title?: string;
-  summary: ReactNode;
-  animatedStyle: ReturnType<typeof useResourceTopBar>["compactHeaderStyle"];
+  label?: string;
+  summary?: ReactNode;
+  leading?: ReactNode;
+  animatedStyle: ReturnType<typeof useCollapsibleTopBar>["compactHeaderStyle"];
 };
 
-export default function ResourceTopBar({
+export default function CollapsibleTopBar({
   icon,
-  spaceName,
   title,
+  label,
   summary,
+  leading,
   animatedStyle,
-}: ResourceTopBarProps) {
+}: CollapsibleTopBarProps) {
   return (
     <View style={styles.topBar}>
-      <SpaceBackButton />
+      {leading}
 
       {title && (
         <Animated.View style={[styles.content, animatedStyle]}>
           <View style={styles.icon}>{icon}</View>
 
           <View style={styles.details}>
-            <Text style={sharedStyles.resourceLabel} numberOfLines={1}>
-              {spaceName}
-            </Text>
+            {label && (
+              <Text style={sharedStyles.resourceLabel} numberOfLines={1}>
+                {label}
+              </Text>
+            )}
+
             <Text style={sharedStyles.cardTitle} numberOfLines={1}>
               {title}
             </Text>
-            <Text style={styles.summary} numberOfLines={1}>
-              {summary}
-            </Text>
+
+            {summary != null && (
+              <Text style={styles.summary} numberOfLines={1}>
+                {summary}
+              </Text>
+            )}
           </View>
         </Animated.View>
       )}

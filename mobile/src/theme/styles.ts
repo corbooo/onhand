@@ -47,28 +47,28 @@ export const sharedStyles = StyleSheet.create({
     fontWeight: "600",
   },
   subtitle: {
-    fontSize: 14,
+    fontSize: fontSize.body,
     color: colors.muted,
   },
   sectionTitle: {
-    fontSize: 20,
+    fontSize: fontSize.section,
     fontWeight: "600",
     color: colors.text,
   },
   cardTitle: {
-    fontSize: 18,
+    fontSize: fontSize.card,
     fontWeight: "600",
     color: colors.text,
   },
   itemTitle: {
-    fontSize: 16,
+    fontSize: fontSize.item,
     fontWeight: "600",
     color: colors.text,
   },
   divider: {
     height: 1,
     backgroundColor: colors.border,
-    marginBottom: 24,
+    marginBottom: spacing.xl,
   },
   row: {
     flexDirection: "row",
@@ -100,5 +100,31 @@ export const sharedStyles = StyleSheet.create({
     color: colors.secondary,
     textTransform: "uppercase",
     letterSpacing: 1,
+  },
+  itemGroup: {
+    backgroundColor: colors.surface,
+    borderRadius: radius.md,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xs,
+  },
+  itemRow: {
+    minHeight: 64,
+    paddingVertical: spacing.sm,
+    gap: spacing.sm,
+  },
+  itemDetails: {
+    flex: 1,
+    minWidth: 0,
+    gap: spacing.xs,
+  },
+  itemDivider: {
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+  },
+  iconTarget: {
+    width: layout.touchTarget,
+    height: layout.touchTarget,
+    alignItems: "center",
+    justifyContent: "center",
   },
 });
