@@ -11,7 +11,7 @@ import OnHandWordmark from "@/assets/images/wordmark.svg";
 import EmptyState from "@/components/ui/EmptyState";
 import LoadingIndicator from "@/components/ui/LoadingIndicator";
 
-import { useSpaces } from "@/hooks/useSpaces";
+import { useSpaces } from "@/features/spaces/hooks/useSpaces";
 import { colors } from "@/theme/colors";
 import { sharedStyles } from "@/theme/styles";
 

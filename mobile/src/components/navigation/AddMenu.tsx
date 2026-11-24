@@ -8,12 +8,13 @@ import UnlinkIcon from "@/assets/icons/unlink.svg";
 import ListIcon from "@/assets/icons/list.svg";
 import SpacesIcon from "@/assets/icons/spaces.svg";
 
+import type { MenuAction } from "@/context/MenuContext";
+
 import { colors } from "@/theme/colors";
 
 type AddMenuProps = {
-  options: string[];
-  enabledOptions: string[];
-  onSelect: (option: string) => void;
+  actions: MenuAction[];
+  onSelect: (action: MenuAction) => void;
 };
 
 const optionDetails: Record<string, { Icon: typeof AddIcon; color: string }> = {
@@ -27,22 +28,22 @@ const optionDetails: Record<string, { Icon: typeof AddIcon; color: string }> = {
   "Unlink List": { Icon: UnlinkIcon, color: colors.secondary },
 };
 
-export default function AddMenu({ options, enabledOptions, onSelect }: AddMenuProps) {
+export default function AddMenu({ actions, onSelect }: AddMenuProps) {
   return (
     <View style={styles.panel}>
-      {options.map((option) => {
-        const enabled = enabledOptions.includes(option);
-        const { Icon, color } = optionDetails[option] ?? { Icon: AddIcon, color: colors.muted };
+      {actions.map((action) => {
+        const { label, enabled = true } = action;
+        const { Icon, color } = optionDetails[label] ?? { Icon: AddIcon, color: colors.muted };
 
         return (
           <Pressable
-            key={option}
+            key={label}
             style={[styles.option, !enabled && { opacity: 0.4 }]}
             disabled={!enabled}
-            onPress={() => onSelect(option)}
+            onPress={() => onSelect(action)}
           >
             <Icon width={26} height={26} color={color} />
-            <Text style={styles.optionText}>{option}</Text>
+            <Text style={styles.optionText}>{label}</Text>
           </Pressable>
         );
       })}

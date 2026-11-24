@@ -3,13 +3,8 @@ import { useFocusEffect } from "expo-router";
 
 import { useAuth } from "@/context/AuthContext";
 
-import { apiGet } from "@/lib/api";
-
-type Space = {
-  id: string;
-  name: string;
-  is_personal: boolean;
-};
+import { getSpaces } from "@/features/spaces/api";
+import type { Space } from "@/features/spaces/api";
 
 export function useSpaces() {
   const { session, loading: authLoading } = useAuth();
@@ -34,12 +29,14 @@ export function useSpaces() {
 
       setLoading(true);
 
-      apiGet<Space[]>("/spaces")
+      getSpaces()
         .then((data) => {
           if (active) setSpaces(data);
         })
         .catch((error) => {
-          if (active) setError(error.message);
+          if (active) {
+            setError(error instanceof Error ? error.message : "Could not load spaces");
+          }
         })
         .finally(() => {
           if (active) setLoading(false);
