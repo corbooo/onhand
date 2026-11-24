@@ -238,7 +238,7 @@ export default function SpaceDetailScreen() {
 
       <Animated.ScrollView
         style={styles.resources}
-        contentContainerStyle={styles.resourceContent}
+        contentContainerStyle={sharedStyles.scrollContent}
         onScroll={handleScroll}
         scrollEventThrottle={16}
         showsVerticalScrollIndicator={false}
@@ -353,9 +353,6 @@ const styles = StyleSheet.create({
   },
   resources: {
     flex: 1,
-  },
-  resourceContent: {
-    paddingBottom: 90,
   },
   resourceCards: {
     gap: spacing.md,

@@ -10,6 +10,7 @@ import ExpandableMenu from "@/components/navigation/ExpandableMenu";
 import { useMenu } from "@/context/MenuContext";
 
 import { colors } from "@/theme/colors";
+import { navigation, spacing } from "@/theme/tokens";
 
 type AddMenuHostProps = {
   children: ReactNode;
@@ -95,7 +96,8 @@ export default function AddMenuHost({ children }: AddMenuHostProps) {
             style={[
               styles.position,
               {
-                bottom: Math.max(insets.bottom, 16) + 85,
+                bottom:
+                  Math.max(insets.bottom, navigation.bottomMargin) + navigation.height + spacing.lg,
                 opacity: fade,
                 transform: [{ translateY: rise }],
               },

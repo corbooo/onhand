@@ -97,7 +97,7 @@ export default function SettingsScreen() {
       />
 
       <Animated.ScrollView
-        contentContainerStyle={styles.content}
+        contentContainerStyle={[sharedStyles.scrollContent, styles.content]}
         onScroll={handleScroll}
         scrollEventThrottle={16}
         showsVerticalScrollIndicator={false}
@@ -205,7 +205,6 @@ const styles = StyleSheet.create({
   content: {
     flexGrow: 1,
     gap: spacing.md,
-    paddingBottom: 104,
   },
   sectionLabel: {
     marginTop: spacing.md,

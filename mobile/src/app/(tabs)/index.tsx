@@ -42,7 +42,7 @@ export default function HomeScreen() {
       />
 
       <Animated.ScrollView
-        contentContainerStyle={styles.content}
+        contentContainerStyle={sharedStyles.scrollContent}
         onScroll={handleScroll}
         scrollEventThrottle={16}
         showsVerticalScrollIndicator={false}
@@ -108,9 +108,6 @@ export default function HomeScreen() {
 }
 
 const styles = StyleSheet.create({
-  content: {
-    paddingBottom: 110,
-  },
   header: {
     alignItems: "center",
   },

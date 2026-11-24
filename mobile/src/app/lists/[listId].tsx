@@ -268,7 +268,7 @@ export default function ListScreen() {
       ) : (
         <Animated.ScrollView
           style={styles.list}
-          contentContainerStyle={styles.listContent}
+          contentContainerStyle={sharedStyles.scrollContent}
           onScroll={handleScroll}
           scrollEventThrottle={16}
           showsVerticalScrollIndicator={false}
@@ -375,9 +375,6 @@ const styles = StyleSheet.create({
   },
   list: {
     flex: 1,
-  },
-  listContent: {
-    paddingBottom: 90,
   },
   itemSections: {
     gap: spacing.md,

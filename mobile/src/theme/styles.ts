@@ -1,7 +1,7 @@
 import { StyleSheet } from "react-native";
 
 import { colors } from "./colors";
-import { fontSize, layout, radius, spacing } from "./tokens";
+import { fontSize, layout, navigation, radius, spacing } from "./tokens";
 
 export const sharedStyles = StyleSheet.create({
   screen: {
@@ -16,6 +16,9 @@ export const sharedStyles = StyleSheet.create({
   },
   topLevelScreen: {
     paddingTop: 0,
+  },
+  scrollContent: {
+    paddingBottom: navigation.height + spacing.md,
   },
   card: {
     padding: spacing.md,

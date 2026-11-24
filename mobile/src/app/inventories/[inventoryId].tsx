@@ -342,7 +342,7 @@ export default function InventoryScreen() {
         <Animated.ScrollView
           ref={scrollRef}
           style={styles.inventory}
-          contentContainerStyle={styles.inventoryContent}
+          contentContainerStyle={sharedStyles.scrollContent}
           onScroll={handleScroll}
           scrollEventThrottle={16}
           showsVerticalScrollIndicator={false}
@@ -452,9 +452,6 @@ const styles = StyleSheet.create({
   },
   inventory: {
     flex: 1,
-  },
-  inventoryContent: {
-    paddingBottom: 90,
   },
   draggableItem: {
     backgroundColor: colors.surface,

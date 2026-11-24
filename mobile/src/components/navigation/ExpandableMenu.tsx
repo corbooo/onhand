@@ -10,15 +10,14 @@ import SettingsIcon from "@/assets/icons/settings.svg";
 import SpacesIcon from "@/assets/icons/spaces.svg";
 
 import { colors } from "@/theme/colors";
+import { navigation, spacing } from "@/theme/tokens";
 
 type ExpandableMenuProps = {
   onAdd: () => void;
 };
 
-const BUTTON_SIZE = 52;
-const ADD_SIZE = BUTTON_SIZE + 10;
+const BUTTON_SIZE = navigation.buttonSize;
 const ADD_WIDTH = 88;
-const DOCK_GAP = 10;
 
 const destinations = [
   { id: "home", path: "/", Icon: HomeIcon, color: colors.primary },
@@ -73,7 +72,7 @@ export default function ExpandableMenu({ onAdd }: ExpandableMenuProps) {
   return (
     <View
       pointerEvents="box-none"
-      style={[styles.container, { bottom: Math.max(insets.bottom, 16) }]}
+      style={[styles.container, { bottom: Math.max(insets.bottom, navigation.bottomMargin) }]}
     >
       <View style={styles.dock}>
         <View style={styles.menu}>
@@ -151,11 +150,11 @@ const styles = StyleSheet.create({
   menu: {
     flexDirection: "row",
     alignItems: "center",
-    padding: 4,
+    padding: spacing.xs,
     backgroundColor: colors.surface,
     borderColor: colors.border,
     borderWidth: 1,
-    borderRadius: 32,
+    borderRadius: navigation.height / 2,
     overflow: "hidden",
   },
   navigation: {
@@ -178,12 +177,12 @@ const styles = StyleSheet.create({
   dock: {
     flexDirection: "row",
     alignItems: "center",
-    gap: DOCK_GAP,
+    gap: spacing.sm,
   },
   addBubble: {
     width: ADD_WIDTH,
-    height: ADD_SIZE,
-    borderRadius: ADD_SIZE / 2,
+    height: navigation.height,
+    borderRadius: navigation.height / 2,
     backgroundColor: colors.primary,
     alignItems: "center",
     justifyContent: "center",

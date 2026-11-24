@@ -45,7 +45,7 @@ export default function SpacesScreen() {
       />
 
       <Animated.ScrollView
-        contentContainerStyle={styles.page}
+        contentContainerStyle={[sharedStyles.scrollContent, styles.page]}
         onScroll={handleScroll}
         scrollEventThrottle={16}
         showsVerticalScrollIndicator={false}
@@ -107,7 +107,6 @@ export default function SpacesScreen() {
 const styles = StyleSheet.create({
   page: {
     flexGrow: 1,
-    paddingBottom: 90,
   },
   hero: {
     marginBottom: spacing.lg,

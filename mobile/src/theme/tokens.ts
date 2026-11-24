@@ -20,3 +20,11 @@ export const fontSize = {
 export const layout = {
   touchTarget: 48,
 } as const;
+
+const navigationButtonSize = 52;
+
+export const navigation = {
+  buttonSize: navigationButtonSize,
+  height: navigationButtonSize + 2 * (spacing.xs + 1),
+  bottomMargin: spacing.md,
+} as const;
