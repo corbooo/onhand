@@ -1,4 +1,5 @@
 export const spacing = {
+  xxs: 2,
   xs: 4,
   sm: 8,
   md: 12,
@@ -21,10 +22,17 @@ export const fontSize = {
   card: 18,
   section: 20,
   dialog: 22,
+  hero: 24,
   title: 32,
+} as const;
+
+export const lineHeight = {
+  body: 21,
+  item: 24,
 } as const;
 
 export const layout = {
   screenPadding: spacing.lg,
   touchTarget: 48,
+  itemRowHeight: 64,
 } as const;

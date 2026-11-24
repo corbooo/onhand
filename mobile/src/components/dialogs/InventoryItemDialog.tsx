@@ -64,7 +64,7 @@ export default function InventoryItemDialog({
     >
       <View style={{ gap: 12 }}>
         {fieldRows.map((row, index) => (
-          <View key={row[0].key} style={{ gap: 8 }}>
+          <View key={row[0].key} style={sharedStyles.formField}>
             {index === 1 && (
               <>
                 <View style={{ height: 1, backgroundColor: colors.border }} />
@@ -75,14 +75,10 @@ export default function InventoryItemDialog({
             <View style={{ flexDirection: "row", gap: 12 }}>
               {row.map((field) => (
                 <View key={field.key} style={{ flex: 1, minWidth: 0, gap: 6 }}>
-                  <Text
-                    style={field.key === "name" ? sharedStyles.itemTitle : sharedStyles.subtitle}
-                  >
-                    {field.label}
-                  </Text>
+                  <Text style={sharedStyles.subtitle}>{field.label}</Text>
 
                   <TextInput
-                    style={[sharedStyles.input, { flex: 0 }]}
+                    style={sharedStyles.input}
                     value={draft[field.key]}
                     onChangeText={(value) => onChange({ ...draft, [field.key]: value })}
                     keyboardType={field.numeric ? "decimal-pad" : "default"}

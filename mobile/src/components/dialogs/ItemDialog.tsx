@@ -49,7 +49,7 @@ export default function ItemDialog({
         <Text style={sharedStyles.subtitle}>Item name</Text>
 
         <TextInput
-          style={[sharedStyles.input, { flex: 0 }]}
+          style={sharedStyles.input}
           placeholder="Name"
           placeholderTextColor={colors.muted}
           value={name}
@@ -60,11 +60,11 @@ export default function ItemDialog({
         />
       </View>
 
-      <View style={{ gap: 8 }}>
+      <View style={sharedStyles.formField}>
         <Text style={sharedStyles.subtitle}>Quantity (optional)</Text>
 
         <TextInput
-          style={[sharedStyles.input, { flex: 0 }]}
+          style={sharedStyles.input}
           placeholder="Quantity"
           placeholderTextColor={colors.muted}
           value={quantity}

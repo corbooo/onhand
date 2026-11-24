@@ -21,8 +21,10 @@ import OnHandWordmark from "@/assets/images/wordmark.svg";
 import MessageDialog from "@/components/dialogs/MessageDialog";
 
 import { supabase } from "@/lib/supabase";
+
 import { colors } from "@/theme/colors";
 import { sharedStyles } from "@/theme/styles";
+import { layout, radius, spacing } from "@/theme/tokens";
 
 export default function SignInScreen() {
   const router = useRouter();
@@ -162,7 +164,7 @@ export default function SignInScreen() {
             </View>
 
             <TextInput
-              style={[sharedStyles.input, styles.input]}
+              style={sharedStyles.input}
               placeholder="Email"
               placeholderTextColor={colors.muted}
               keyboardType="email-address"
@@ -175,7 +177,7 @@ export default function SignInScreen() {
             />
 
             <TextInput
-              style={[sharedStyles.input, styles.input]}
+              style={sharedStyles.input}
               placeholder="Password"
               placeholderTextColor={colors.muted}
               secureTextEntry
@@ -187,11 +189,11 @@ export default function SignInScreen() {
             />
 
             <Pressable
-              style={[sharedStyles.primaryButton, styles.button, loading && styles.disabled]}
+              style={[sharedStyles.primaryButton, loading && styles.disabled]}
               onPress={handleSubmit}
               disabled={loading}
             >
-              <Text style={[sharedStyles.primaryButtonText, styles.buttonText]}>
+              <Text style={sharedStyles.primaryButtonText}>
                 {loading ? "Please wait..." : isSignUp ? "Create account" : "Sign in"}
               </Text>
             </Pressable>
@@ -278,10 +280,6 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     paddingVertical: 14,
   },
-  buttonText: {
-    fontSize: 15,
-    fontWeight: "700",
-  },
   separator: {
     flexDirection: "row",
     alignItems: "center",
@@ -294,15 +292,15 @@ const styles = StyleSheet.create({
     backgroundColor: colors.border,
   },
   googleButton: {
-    minHeight: 52,
+    minHeight: layout.touchTarget,
     flexDirection: "row",
     justifyContent: "center",
     alignItems: "center",
-    gap: 12,
-    padding: 14,
+    gap: spacing.md,
+    paddingHorizontal: spacing.lg,
     borderWidth: 1,
     borderColor: colors.border,
-    borderRadius: 10,
+    borderRadius: radius.sm,
     backgroundColor: colors.surface,
   },
   googleButtonText: {

@@ -15,7 +15,7 @@ export const sharedStyles = StyleSheet.create({
     color: colors.text,
   },
   topLevelScreen: {
-    paddingTop: spacing.xxxl,
+    paddingTop: 0,
   },
   card: {
     padding: spacing.lg,
@@ -23,7 +23,6 @@ export const sharedStyles = StyleSheet.create({
     backgroundColor: colors.surface,
   },
   input: {
-    flex: 1,
     padding: spacing.md,
     minHeight: layout.touchTarget,
     borderWidth: 1,
@@ -31,7 +30,7 @@ export const sharedStyles = StyleSheet.create({
     borderColor: colors.border,
     backgroundColor: colors.surface,
     color: colors.text,
-    fontSize: fontSize.body,
+    fontSize: fontSize.item,
   },
   primaryButton: {
     minHeight: layout.touchTarget,
@@ -86,6 +85,13 @@ export const sharedStyles = StyleSheet.create({
   dangerText: {
     color: colors.danger,
     fontWeight: "600",
+  },
+  formField: {
+    gap: spacing.sm,
+  },
+  errorText: {
+    fontSize: fontSize.body,
+    color: colors.danger,
   },
   sectionLabel: {
     fontSize: fontSize.caption,

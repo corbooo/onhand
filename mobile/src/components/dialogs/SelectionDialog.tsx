@@ -3,6 +3,8 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text } from "reac
 import { DialogFrame } from "@/components/dialogs/Dialog";
 
 import { colors } from "@/theme/colors";
+import { sharedStyles } from "@/theme/styles";
+import { fontSize, layout, radius, spacing } from "@/theme/tokens";
 
 export type SelectionOption = {
   id: string;
@@ -39,7 +41,7 @@ export default function SelectionDialog({
       {loading ? (
         <ActivityIndicator color={colors.secondary} />
       ) : options.length === 0 ? (
-        <Text style={styles.muted}>{emptyMessage}</Text>
+        <Text style={sharedStyles.subtitle}>{emptyMessage}</Text>
       ) : (
         <ScrollView style={styles.options}>
           {options.map((option) => (
@@ -49,9 +51,7 @@ export default function SelectionDialog({
               onPress={() => onSelect(option.id)}
               disabled={busy}
             >
-              <Text style={styles.optionText} numberOfLines={1}>
-                {option.label}
-              </Text>
+              <Text style={styles.optionText}>{option.label}</Text>
               {selectedId === option.id && <Text style={styles.check}>✓</Text>}
             </Pressable>
           ))}
@@ -59,10 +59,10 @@ export default function SelectionDialog({
       )}
 
       {busy && <ActivityIndicator color={colors.secondary} />}
-      {error && <Text style={styles.error}>{error}</Text>}
+      {error && <Text style={sharedStyles.errorText}>{error}</Text>}
 
       <Pressable onPress={onClose} disabled={busy} style={styles.cancel}>
-        <Text style={styles.muted}>Cancel</Text>
+        <Text style={sharedStyles.subtitle}>Cancel</Text>
       </Pressable>
     </DialogFrame>
   );
@@ -73,39 +73,34 @@ const styles = StyleSheet.create({
     maxHeight: 280,
   },
   option: {
-    minHeight: 52,
-    paddingHorizontal: 14,
-    marginBottom: 8,
+    minHeight: layout.touchTarget,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    marginBottom: spacing.sm,
     borderWidth: 1,
     borderColor: colors.border,
-    borderRadius: 12,
+    borderRadius: radius.md,
     flexDirection: "row",
     alignItems: "center",
-    gap: 12,
-  },
-  selected: {
-    borderColor: colors.secondary,
+    gap: spacing.md,
   },
   optionText: {
     flex: 1,
-    fontSize: 15,
+    fontSize: fontSize.item,
     fontWeight: "500",
     color: colors.text,
+  },
+  selected: {
+    borderColor: colors.secondary,
   },
   check: {
     color: colors.secondary,
     fontSize: 18,
   },
-  muted: {
-    color: colors.muted,
-    fontSize: 14,
-  },
-  error: {
-    color: colors.danger,
-    fontSize: 14,
-  },
   cancel: {
     alignSelf: "flex-end",
-    padding: 8,
+    minHeight: layout.touchTarget,
+    justifyContent: "center",
+    paddingHorizontal: spacing.md,
   },
 });

@@ -42,7 +42,7 @@ export default function NameDialog({
       onClose={onClose}
     >
       <TextInput
-        style={[sharedStyles.input, { flex: 0 }]}
+        style={sharedStyles.input}
         placeholder="Name"
         placeholderTextColor={colors.muted}
         value={value}

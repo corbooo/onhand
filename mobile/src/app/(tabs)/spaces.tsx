@@ -1,4 +1,5 @@
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
+import Animated from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 
@@ -6,6 +7,7 @@ import SharedIcon from "@/assets/icons/shared_space.svg";
 import SpacesIcon from "@/assets/icons/spaces.svg";
 import PersonalIcon from "@/assets/icons/personal_space.svg";
 
+import CollapsibleTopBar, { useCollapsibleTopBar } from "@/components/ui/CollapsibleTopBar";
 import EmptyState from "@/components/ui/EmptyState";
 import LoadingIndicator from "@/components/ui/LoadingIndicator";
 import PageHeader from "@/components/ui/PageHeader";
@@ -22,6 +24,7 @@ import { spacing } from "@/theme/tokens";
 export default function SpacesScreen() {
   const { spaces, loading, error, userId, authLoading } = useSpaces();
   const router = useRouter();
+  const { handleScroll, handleHeaderLayout, compactHeaderStyle } = useCollapsibleTopBar();
 
   const personalSpace = spaces.find((space) => space.is_personal);
   const sharedSpaces = spaces.filter((space) => !space.is_personal);
@@ -35,18 +38,31 @@ export default function SpacesScreen() {
 
   return (
     <SafeAreaView style={[sharedStyles.screen, sharedStyles.topLevelScreen]}>
-      <View style={styles.page}>
-        <PageHeader
-          title="Spaces"
-          titleColor={colors.secondary}
-          icon={<SpacesIcon width={30} height={30} color={colors.secondary} />}
-        />
+      <CollapsibleTopBar
+        title="Spaces"
+        icon={<SpacesIcon width={26} height={26} color={colors.secondary} />}
+        animatedStyle={compactHeaderStyle}
+      />
 
-        <View style={styles.hero}>
-          <Text style={styles.heroTitle}>Organize your way.</Text>
+      <Animated.ScrollView
+        contentContainerStyle={styles.page}
+        onScroll={handleScroll}
+        scrollEventThrottle={16}
+        showsVerticalScrollIndicator={false}
+      >
+        <View onLayout={handleHeaderLayout}>
+          <PageHeader
+            title="Spaces"
+            titleColor={colors.secondary}
+            icon={<SpacesIcon width={30} height={30} color={colors.secondary} />}
+          />
+
+          <View style={styles.hero}>
+            <Text style={styles.heroTitle}>Organize your way.</Text>
+          </View>
+
+          <View style={sharedStyles.divider} />
         </View>
-
-        <View style={sharedStyles.divider} />
 
         {authLoading || loading ? (
           <LoadingIndicator />
@@ -59,9 +75,9 @@ export default function SpacesScreen() {
             variant="page"
           />
         ) : error ? (
-          <Text style={[sharedStyles.subtitle, styles.subtitle]}>{error}</Text>
+          <Text style={sharedStyles.subtitle}>{error}</Text>
         ) : (
-          <View style={styles.workspace}>
+          <>
             {personalSpace ? (
               <SpaceCard space={personalSpace} />
             ) : (
@@ -71,56 +87,38 @@ export default function SpacesScreen() {
             <View style={styles.sharedSection}>
               <Text style={sharedStyles.sectionLabel}>Shared Spaces</Text>
 
-              <ScrollView
-                showsVerticalScrollIndicator={false}
-                contentContainerStyle={styles.sharedContent}
-              >
-                {sharedSpaces.length === 0 ? (
-                  <EmptyState
-                    icon={<SharedIcon width={48} height={48} color={colors.secondary} />}
-                    title="No shared spaces yet"
-                    hint="Spaces you share will appear here"
-                  />
-                ) : (
-                  sharedSpaces.map((space) => <SpaceCard key={space.id} space={space} />)
-                )}
-              </ScrollView>
+              {sharedSpaces.length === 0 ? (
+                <EmptyState
+                  icon={<SharedIcon width={48} height={48} color={colors.secondary} />}
+                  title="No shared spaces yet"
+                  hint="Spaces you share will appear here"
+                />
+              ) : (
+                sharedSpaces.map((space) => <SpaceCard key={space.id} space={space} />)
+              )}
             </View>
-          </View>
+          </>
         )}
-      </View>
+      </Animated.ScrollView>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   page: {
-    flex: 1,
+    flexGrow: 1,
     paddingBottom: 90,
   },
   hero: {
-    marginBottom: 24,
-    gap: 8,
+    marginBottom: spacing.xl,
   },
   heroTitle: {
     fontSize: 24,
     fontWeight: "700",
     color: colors.text,
   },
-  subtitle: {
-    marginTop: 8,
-  },
-  workspace: {
-    flex: 1,
-    minHeight: 0,
-  },
   sharedSection: {
-    flex: 1,
-    minHeight: 0,
     marginTop: spacing.xl,
-    gap: spacing.md,
-  },
-  sharedContent: {
     gap: spacing.md,
   },
 });

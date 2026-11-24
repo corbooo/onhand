@@ -1,11 +1,14 @@
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import Animated from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Link, useRouter } from "expo-router";
 
 import AccountIcon from "@/assets/icons/account.svg";
+import HomeIcon from "@/assets/icons/home.svg";
 import PersonalIcon from "@/assets/icons/personal_space.svg";
 import OnHandWordmark from "@/assets/images/wordmark.svg";
 
+import CollapsibleTopBar, { useCollapsibleTopBar } from "@/components/ui/CollapsibleTopBar";
 import EmptyState from "@/components/ui/EmptyState";
 import LoadingIndicator from "@/components/ui/LoadingIndicator";
 import SpaceCard from "@/components/spaces/SpaceCard";
@@ -19,32 +22,49 @@ import { spacing } from "@/theme/tokens";
 export default function HomeScreen() {
   const router = useRouter();
   const { spaces, loading, error, userId } = useSpaces();
+  const { handleScroll, handleHeaderLayout, compactHeaderStyle } = useCollapsibleTopBar();
 
   const previewSpaces = spaces.slice(0, 4);
 
   return (
     <SafeAreaView style={sharedStyles.screen}>
-      <ScrollView contentContainerStyle={styles.content}>
-        <View style={styles.header}>
-          <View style={styles.brand}>
-            <OnHandWordmark width="100%" height={112} />
-          </View>
-
+      <CollapsibleTopBar
+        title="Home"
+        icon={<HomeIcon width={26} height={26} color={colors.primary} />}
+        animatedStyle={compactHeaderStyle}
+        trailing={
           <Link href="/(tabs)/settings" asChild>
             <Pressable style={styles.account}>
               <AccountIcon width={26} height={26} color={colors.text} />
             </Pressable>
           </Link>
-        </View>
+        }
+      />
 
-        <View style={styles.hero}>
-          <Text style={styles.heroTitle}>
-            Life, <Text style={styles.accent}>within reach.</Text>
-          </Text>
+      <Animated.ScrollView
+        contentContainerStyle={styles.content}
+        onScroll={handleScroll}
+        scrollEventThrottle={16}
+        showsVerticalScrollIndicator={false}
+      >
+        <View onLayout={handleHeaderLayout}>
+          <View style={styles.header}>
+            <View style={styles.brand}>
+              <OnHandWordmark width="100%" height={112} />
+            </View>
+          </View>
 
-          <Text style={[sharedStyles.subtitle, { textAlign: "center" }]}>
-            Everything in one place.
-          </Text>
+          <View style={styles.hero}>
+            <Text style={styles.heroTitle}>
+              Life, <Text style={styles.accent}>within reach.</Text>
+            </Text>
+
+            <Text style={[sharedStyles.subtitle, { textAlign: "center" }]}>
+              Everything in one place.
+            </Text>
+          </View>
+
+          <View style={sharedStyles.divider} />
         </View>
 
         <View style={sharedStyles.divider} />
@@ -82,7 +102,7 @@ export default function HomeScreen() {
             ))}
           </View>
         )}
-      </ScrollView>
+      </Animated.ScrollView>
     </SafeAreaView>
   );
 }
@@ -93,8 +113,6 @@ const styles = StyleSheet.create({
   },
   header: {
     alignItems: "center",
-    position: "relative",
-    paddingTop: 49,
   },
   brand: {
     width: "95%",
@@ -107,9 +125,6 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     alignItems: "center",
     justifyContent: "center",
-    position: "absolute",
-    right: 0,
-    top: 0,
   },
   hero: {
     alignItems: "center",

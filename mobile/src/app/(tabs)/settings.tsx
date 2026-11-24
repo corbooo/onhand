@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import Animated from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Link } from "expo-router";
 
@@ -12,6 +13,7 @@ import SharedIcon from "@/assets/icons/shared_space.svg";
 import CMLogo from "@/assets/images/CM_Logo.svg";
 import OnHandWordmark from "@/assets/images/wordmark.svg";
 
+import CollapsibleTopBar, { useCollapsibleTopBar } from "@/components/ui/CollapsibleTopBar";
 import LoadingIndicator from "@/components/ui/LoadingIndicator";
 import MessageDialog from "@/components/dialogs/MessageDialog";
 import PageHeader from "@/components/ui/PageHeader";
@@ -46,6 +48,7 @@ const features = [
 
 export default function SettingsScreen() {
   const { session, loading } = useAuth();
+  const { handleScroll, handleHeaderLayout, compactHeaderStyle } = useCollapsibleTopBar();
 
   const [signOutOpen, setSignOutOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
@@ -72,12 +75,11 @@ export default function SettingsScreen() {
 
   return (
     <SafeAreaView style={[sharedStyles.screen, sharedStyles.topLevelScreen]}>
-      <PageHeader
+      <CollapsibleTopBar
         title="Settings"
-        icon={<SettingsIcon width={30} height={30} color={colors.text} />}
+        icon={<SettingsIcon width={26} height={26} color={colors.text} />}
+        animatedStyle={compactHeaderStyle}
       />
-
-      <View style={sharedStyles.divider} />
 
       <MessageDialog
         visible={signOutOpen}
@@ -94,8 +96,22 @@ export default function SettingsScreen() {
         }}
       />
 
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+      <Animated.ScrollView
+        contentContainerStyle={styles.content}
+        onScroll={handleScroll}
+        scrollEventThrottle={16}
+        showsVerticalScrollIndicator={false}
+      >
         <Text style={[sharedStyles.sectionLabel, styles.sectionLabel]}>Account</Text>
+
+        <View onLayout={handleHeaderLayout}>
+          <PageHeader
+            title="Settings"
+            icon={<SettingsIcon width={30} height={30} color={colors.text} />}
+          />
+
+          <View style={sharedStyles.divider} />
+        </View>
 
         {loading ? (
           <LoadingIndicator />
@@ -182,7 +198,7 @@ export default function SettingsScreen() {
           <Text style={styles.copyright}>Designed and developed by Corbin Moseman</Text>
           <Text style={styles.copyright}>© {new Date().getFullYear()} Corbin Moseman</Text>
         </View>
-      </ScrollView>
+      </Animated.ScrollView>
     </SafeAreaView>
   );
 }

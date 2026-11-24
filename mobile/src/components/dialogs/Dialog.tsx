@@ -3,6 +3,7 @@ import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
 
 import { colors } from "@/theme/colors";
 import { sharedStyles } from "@/theme/styles";
+import { fontSize, layout, radius, spacing } from "@/theme/tokens";
 
 type DialogFrameProps = {
   visible: boolean;
@@ -66,7 +67,7 @@ export default function Dialog({
     <DialogFrame visible={visible} title={title} busy={busy} onClose={onClose}>
       {children}
 
-      {error && <Text style={styles.error}>{error}</Text>}
+      {error && <Text style={sharedStyles.errorText}>{error}</Text>}
 
       <View style={styles.actions}>
         {onConfirm && (
@@ -100,36 +101,34 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: colors.overlay,
-    padding: 24,
+    padding: spacing.lg,
   },
   panel: {
     width: "100%",
     maxWidth: 380,
-    padding: 24,
-    gap: 20,
-    borderRadius: 20,
+    padding: 20,
+    gap: spacing.lg,
+    borderRadius: radius.lg,
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface,
   },
   title: {
-    fontSize: 22,
+    fontSize: fontSize.dialog,
     fontWeight: "700",
     color: colors.text,
-  },
-  error: {
-    fontSize: 14,
-    color: colors.danger,
   },
   actions: {
     flexDirection: "row",
     justifyContent: "flex-end",
     alignItems: "center",
-    gap: 12,
+    gap: spacing.md,
   },
   button: {
-    paddingVertical: 12,
-    paddingHorizontal: 20,
+    minHeight: layout.touchTarget,
+    justifyContent: "center",
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.sm,
   },
   cancel: {
     color: colors.muted,

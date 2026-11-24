@@ -11,7 +11,7 @@ import Animated, {
 
 import { colors } from "@/theme/colors";
 import { sharedStyles } from "@/theme/styles";
-import { fontSize, radius, spacing } from "@/theme/tokens";
+import { fontSize, layout, radius, spacing } from "@/theme/tokens";
 
 export function useCollapsibleTopBar() {
   const scrollY = useSharedValue(0);
@@ -49,6 +49,7 @@ type CollapsibleTopBarProps = {
   label?: string;
   summary?: ReactNode;
   leading?: ReactNode;
+  trailing?: ReactNode;
   animatedStyle: ReturnType<typeof useCollapsibleTopBar>["compactHeaderStyle"];
 };
 
@@ -58,10 +59,11 @@ export default function CollapsibleTopBar({
   label,
   summary,
   leading,
+  trailing,
   animatedStyle,
 }: CollapsibleTopBarProps) {
   return (
-    <View style={styles.topBar}>
+    <View style={[styles.topBar, !leading && styles.tabBar]}>
       {leading}
 
       {title && (
@@ -87,6 +89,8 @@ export default function CollapsibleTopBar({
           </View>
         </Animated.View>
       )}
+
+      {trailing}
     </View>
   );
 }
@@ -97,6 +101,9 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: spacing.sm,
     minHeight: 72,
+  },
+  tabBar: {
+    minHeight: layout.touchTarget,
   },
   content: {
     flex: 1,
