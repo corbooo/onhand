@@ -4,15 +4,14 @@ from fastapi import APIRouter, Depends, HTTPException
 
 from auth import get_current_user_id
 from database import get_connection
-from routers.spaces import require_owned_space
+from permissions import require_owned_space
 from schemas import (
-    ListCreateRequest,
+    ResourceNameRequest,
     ListDetailResponse,
     ListItemCreateRequest,
     ListItemResponse,
     ListItemUpdate,
     ListResponse,
-    ListUpdate,
 )
 
 router = APIRouter(tags=["Shopping Lists"])
@@ -24,42 +23,29 @@ def get_space_lists(space_id: UUID, user_id: UUID = Depends(get_current_user_id)
         with conn.cursor() as cursor:
             require_owned_space(cursor, space_id, user_id)
 
-            cursor.execute(
-                """
+            cursor.execute("""
                 SELECT id, space_id, name
                 FROM public.lists
                 WHERE space_id = %s
                 ORDER BY created_at;
-            """,
-                (space_id,),
-            )
+            """, (space_id,))
 
             return cursor.fetchall()
 
 
 @router.post("/spaces/{space_id}/lists", response_model=ListResponse, status_code=201)
-def create_space_list(
-    space_id: UUID,
-    data: ListCreateRequest,
-    user_id: UUID = Depends(get_current_user_id),
-):
-    name = data.name.strip()
-
-    if not name:
-        raise HTTPException(status_code=422, detail="Name cannot be blank")
+def create_space_list(space_id: UUID, data: ResourceNameRequest, user_id: UUID = Depends(get_current_user_id)):
+    name = data.name
 
     with get_connection() as conn:
         with conn.cursor() as cursor:
-            cursor.execute(
-                """
+            cursor.execute("""
                 INSERT INTO public.lists (space_id, name)
                 SELECT id, %s
                 FROM public.spaces
                 WHERE id = %s AND owner_id = %s
                 RETURNING id, space_id, name;
-            """,
-                (name, space_id, user_id),
-            )
+            """, (name, space_id, user_id))
 
             new_list = cursor.fetchone()
 
@@ -70,18 +56,12 @@ def create_space_list(
 
 
 @router.patch("/lists/{list_id}", response_model=ListResponse)
-def rename_list(
-    list_id: UUID, data: ListUpdate, user_id: UUID = Depends(get_current_user_id)
-):
-    name = data.name.strip()
-
-    if not name:
-        raise HTTPException(status_code=422, detail="Name cannot be blank")
+def rename_list(list_id: UUID, data: ResourceNameRequest, user_id: UUID = Depends(get_current_user_id)):
+    name = data.name
 
     with get_connection() as conn:
         with conn.cursor() as cursor:
-            cursor.execute(
-                """
+            cursor.execute("""
                 UPDATE public.lists AS l
                 SET name = %s
                 FROM public.spaces AS s
@@ -89,9 +69,7 @@ def rename_list(
                     AND l.space_id = s.id
                     AND s.owner_id = %s
                 RETURNING l.id, l.space_id, l.name;
-            """,
-                (name, list_id, user_id),
-            )
+            """, (name, list_id, user_id))
 
             updated_list = cursor.fetchone()
 
@@ -102,71 +80,53 @@ def rename_list(
 
 
 @router.delete("/lists/{list_id}", status_code=204)
-def delete_list(
-    list_id: UUID,
-    user_id: UUID = Depends(get_current_user_id),
-):
+def delete_list(list_id: UUID, user_id: UUID = Depends(get_current_user_id)):
     with get_connection() as conn:
         with conn.cursor() as cursor:
-            cursor.execute(
-                """
+            cursor.execute("""
                 SELECT l.id
                 FROM public.lists AS l
                 JOIN public.spaces AS s ON l.space_id = s.id
                 WHERE l.id = %s AND s.owner_id = %s
                 FOR UPDATE OF l;
-            """,
-                (list_id, user_id),
-            )
+            """, (list_id, user_id))
 
             if cursor.fetchone() is None:
                 raise HTTPException(status_code=404, detail="List not found")
 
-            cursor.execute(
-                """
+            cursor.execute("""
                 DELETE FROM public.list_items
                 WHERE list_id = %s;
-            """,
-                (list_id,),
-            )
+            """, (list_id,))
 
-            cursor.execute(
-                """
+            cursor.execute("""
                 DELETE FROM public.lists
                 WHERE id = %s;
-            """,
-                (list_id,),
-            )
+            """, (list_id,))
 
 
 @router.get("/lists/{list_id}", response_model=ListDetailResponse)
 def get_list_detail(list_id: UUID, user_id: UUID = Depends(get_current_user_id)):
     with get_connection() as conn:
         with conn.cursor() as cursor:
-            cursor.execute(
-                """
+            cursor.execute("""
                 SELECT l.id, l.space_id, l.name, s.name AS space_name
                 FROM public.lists AS l
                 JOIN public.spaces AS s ON l.space_id = s.id
                 WHERE l.id = %s AND s.owner_id = %s;
-            """,
-                (list_id, user_id),
-            )
+            """, (list_id, user_id))
 
             list_record = cursor.fetchone()
 
             if list_record is None:
                 raise HTTPException(status_code=404, detail="List not found")
 
-            cursor.execute(
-                """
+            cursor.execute("""
                 SELECT id, name, quantity, checked
                 FROM public.list_items
                 WHERE list_id = %s
                 ORDER BY created_at, id;
-            """,
-                (list_id,),
-            )
+            """, (list_id,))
 
             items = cursor.fetchall()
 
@@ -174,29 +134,19 @@ def get_list_detail(list_id: UUID, user_id: UUID = Depends(get_current_user_id))
 
 
 @router.post("/lists/{list_id}/items", response_model=ListItemResponse)
-def create_list_item(
-    list_id: UUID,
-    data: ListItemCreateRequest,
-    user_id: UUID = Depends(get_current_user_id),
-):
-    name = data.name.strip()
-
-    if not name:
-        raise HTTPException(status_code=422, detail="Name cannot be blank")
+def create_list_item(list_id: UUID, data: ListItemCreateRequest, user_id: UUID = Depends(get_current_user_id)):
+    name = data.name
 
     with get_connection() as conn:
         with conn.cursor() as cursor:
-            cursor.execute(
-                """
+            cursor.execute("""
                 INSERT INTO public.list_items (list_id, name, quantity)
                 SELECT l.id, %s, %s
                 FROM public.lists AS l
                 JOIN public.spaces AS s ON l.space_id = s.id
                 WHERE l.id = %s AND s.owner_id = %s
                 RETURNING id, name, quantity, checked;
-            """,
-                (name, data.quantity.strip(), list_id, user_id),
-            )
+            """, (name, data.quantity.strip(), list_id, user_id))
 
             new_item = cursor.fetchone()
 
@@ -207,25 +157,17 @@ def create_list_item(
 
 
 @router.patch("/lists/{list_id}/items/{item_id}", response_model=ListItemResponse)
-def update_list_item(
-    list_id: UUID,
-    item_id: UUID,
-    data: ListItemUpdate,
-    user_id: UUID = Depends(get_current_user_id),
-):
+def update_list_item(list_id: UUID, item_id: UUID, data: ListItemUpdate, user_id: UUID = Depends(get_current_user_id)):
     if data.name is None and data.quantity is None and data.checked is None:
         raise HTTPException(status_code=422, detail="No fields to update")
 
-    name = data.name.strip() if data.name is not None else None
+    name = data.name
     quantity = data.quantity.strip() if data.quantity is not None else None
 
-    if name is not None and not name:
-        raise HTTPException(status_code=422, detail="Name cannot be blank")
 
     with get_connection() as conn:
         with conn.cursor() as cursor:
-            cursor.execute(
-                """
+            cursor.execute("""
                 UPDATE public.list_items AS i
                 SET name = COALESCE(%s, i.name),
                     quantity = COALESCE(%s, i.quantity),
@@ -237,9 +179,7 @@ def update_list_item(
                     AND l.id = %s
                     AND s.owner_id = %s
                 RETURNING i.id, i.name, i.quantity, i.checked;
-            """,
-                (name, quantity, data.checked, item_id, list_id, user_id),
-            )
+            """, (name, quantity, data.checked, item_id, list_id, user_id))
 
             updated_item = cursor.fetchone()
 
@@ -253,21 +193,17 @@ def update_list_item(
 def delete_checked_items(list_id: UUID, user_id: UUID = Depends(get_current_user_id)):
     with get_connection() as conn:
         with conn.cursor() as cursor:
-            cursor.execute(
-                """
+            cursor.execute("""
                 SELECT l.id
                 FROM public.lists AS l
                 JOIN public.spaces AS s ON l.space_id = s.id
                 WHERE l.id = %s AND s.owner_id = %s
-            """,
-                (list_id, user_id),
-            )
+            """, (list_id, user_id))
 
             if cursor.fetchone() is None:
                 raise HTTPException(status_code=404, detail="List not found")
 
-            cursor.execute(
-                """
+            cursor.execute("""
                 DELETE FROM public.list_items AS i
                 USING public.lists as l, public.spaces as s
                 WHERE i.list_id = l.id
@@ -276,21 +212,16 @@ def delete_checked_items(list_id: UUID, user_id: UUID = Depends(get_current_user
                     AND s.owner_id = %s
                     AND i.checked = true
                 RETURNING i.id
-            """,
-                (list_id, user_id),
-            )
+            """, (list_id, user_id))
 
             return [row["id"] for row in cursor.fetchall()]
 
 
 @router.delete("/lists/{list_id}/items/{item_id}", status_code=204)
-def delete_list_item(
-    list_id: UUID, item_id: UUID, user_id: UUID = Depends(get_current_user_id)
-):
+def delete_list_item(list_id: UUID, item_id: UUID, user_id: UUID = Depends(get_current_user_id)):
     with get_connection() as conn:
         with conn.cursor() as cursor:
-            cursor.execute(
-                """
+            cursor.execute("""
                 DELETE FROM public.list_items AS i
                 USING public.lists AS l, public.spaces AS s
                 WHERE i.id = %s
@@ -299,9 +230,7 @@ def delete_list_item(
                     AND l.id = %s
                     AND s.owner_id = %s
                 RETURNING i.id;
-            """,
-                (item_id, list_id, user_id),
-            )
+            """, (item_id, list_id, user_id))
 
             if cursor.fetchone() is None:
                 raise HTTPException(status_code=404, detail="Item not found")
