@@ -50,10 +50,7 @@ export function useSpaces() {
     }, [userId, authLoading]),
   );
 
-  const current =
-    !authLoading && userId && result?.userId === userId
-      ? result
-      : null;
+  const current = !authLoading && userId && result?.userId === userId ? result : null;
 
   return {
     spaces: current?.spaces ?? [],

@@ -38,9 +38,7 @@ export default function ListScreen() {
     loading,
     error,
     userId,
-    adding,
-    updatingItemId,
-    removingChecked,
+    busy,
     createItem,
     updateItem,
     deleteItem,
@@ -58,8 +56,6 @@ export default function ListScreen() {
 
   const [message, setMessage] = useState<{ title: string; message: string } | null>(null);
   const [checkedExpanded, setCheckedExpanded] = useState(true);
-
-  const busy = adding || updatingItemId !== null || removingChecked;
 
   const activeItems = list?.items.filter((item) => !item.checked) ?? [];
   const checkedItems = list?.items.filter((item) => item.checked) ?? [];
@@ -118,7 +114,7 @@ export default function ListScreen() {
   }
 
   async function toggleChecked(item: ListItem) {
-    if (!list || updatingItemId) return;
+    if (!list || busy) return;
 
     try {
       await updateItem(item.id, { checked: !item.checked });
@@ -131,7 +127,7 @@ export default function ListScreen() {
   }
 
   async function removeItem(itemId: string) {
-    if (!list || updatingItemId) return;
+    if (!list || busy) return;
 
     setRemoveError(null);
     try {
@@ -143,7 +139,7 @@ export default function ListScreen() {
   }
 
   async function removeCheckedItems() {
-    if (!list || removingChecked || updatingItemId !== null || adding) return;
+    if (!list || busy) return;
 
     setRemoveCheckedError(null);
     try {
@@ -214,7 +210,7 @@ export default function ListScreen() {
         message={`Remove "${removingItem?.name ?? ""}" from this list?`}
         confirmLabel="Remove"
         destructive
-        busy={updatingItemId !== null}
+        busy={busy}
         error={removeError}
         onConfirm={() => {
           if (removingItem) {
@@ -230,7 +226,7 @@ export default function ListScreen() {
         message="All checked items will be removed from this list."
         confirmLabel="Remove"
         destructive
-        busy={removingChecked}
+        busy={busy}
         error={removeCheckedError}
         onConfirm={removeCheckedItems}
         onClose={() => setRemoveCheckedOpen(false)}
@@ -317,7 +313,7 @@ export default function ListScreen() {
                     </Pressable>
 
                     <DropdownMenu
-                      disabled={removingChecked || updatingItemId !== null || adding}
+                      disabled={busy}
                       actions={[
                         {
                           label: "Remove checked items",
