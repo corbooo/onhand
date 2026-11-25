@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useFocusEffect } from "expo-router";
 
 import { useAuth } from "@/context/AuthContext";
 
@@ -17,130 +18,170 @@ import type {
   InventoryItemInput,
 } from "@/features/inventories/types";
 
+type InventoryResult = {
+  scope: string;
+  inventory: InventoryDetail | null;
+  error: string | null;
+};
+
 export function useInventory(inventoryId: string | undefined) {
   const { session, loading: authLoading } = useAuth();
   const userId = session?.user.id;
 
-  const [inventory, setInventory] = useState<InventoryDetail | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const scope = !authLoading && userId && inventoryId ? `${userId}:${inventoryId}` : null;
 
-  const [saving, setSaving] = useState(false);
-  const [removing, setRemoving] = useState(false);
-  const [reordering, setReordering] = useState(false);
+  const [result, setResult] = useState<InventoryResult | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const requestVersion = useRef(0);
+  const writing = useRef(false);
+
+  const current = result?.scope === scope ? result : null;
+
+  const inventory = current?.inventory ?? null;
+  const error = current?.error ?? null;
+  const loading = authLoading || (!!scope && current === null);
 
   useEffect(() => {
-    let active = true;
-
-    setInventory(null);
-    setError(null);
-
-    if (authLoading || !userId || !inventoryId) {
-      setLoading(authLoading);
-
-      return;
-    }
-
-    setLoading(true);
-
-    getInventoryDetail(inventoryId)
-      .then((data) => {
-        if (active) setInventory(data);
-      })
-      .catch((error) => {
-        if (active) {
-          setError(error instanceof Error ? error.message : "Could not load inventory");
-        }
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
+    setResult(null);
+    setBusy(false);
 
     return () => {
-      active = false;
+      requestVersion.current++;
+      writing.current = false;
     };
-  }, [inventoryId, userId, authLoading]);
+  }, [scope]);
 
-  async function saveItem(input: InventoryItemInput, itemId?: string) {
-    if (!inventory || saving || removing) return;
+  useFocusEffect(
+    useCallback(() => {
+      if (!scope || !inventoryId || writing.current) return;
 
-    setSaving(true);
+      let active = true;
+      const version = ++requestVersion.current;
 
-    try {
-      const savedItem = itemId
-        ? await updateInventoryItem(inventory.id, itemId, input)
-        : await createInventoryItem(inventory.id, input);
+      getInventoryDetail(inventoryId)
+        .then((inventory) => {
+          if (active && requestVersion.current === version) {
+            setResult({ scope, inventory, error: null });
+          }
+        })
+        .catch((error) => {
+          if (active && requestVersion.current === version) {
+            setResult({
+              scope,
+              inventory: null,
+              error: error instanceof Error ? error.message : "Could not load inventory",
+            });
+          }
+        });
 
-      setInventory((current) =>
-        current?.id === inventory.id
-          ? {
-              ...current,
-              items: itemId
-                ? current.items.map((item) => (item.id === savedItem.id ? savedItem : item))
-                : [...current.items, savedItem],
-            }
-          : current,
-      );
-    } finally {
-      setSaving(false);
+      return () => {
+        active = false;
+      };
+    }, [scope, inventoryId]),
+  );
+
+  async function mutate(
+    change: (current: InventoryDetail) => Promise<InventoryDetail>,
+    optimistic?: InventoryDetail,
+  ) {
+    if (!inventory || !scope || writing.current) {
+      throw new Error("Inventory is not ready");
     }
-  }
 
-  async function removeItem(itemId: string) {
-    if (!inventory || removing || saving) return;
+    writing.current = true;
+    const version = ++requestVersion.current;
 
-    setRemoving(true);
-
-    try {
-      await deleteInventoryItem(inventory.id, itemId);
-
-      setInventory((current) =>
-        current?.id === inventory.id
-          ? {
-              ...current,
-              items: current.items.filter((item) => item.id !== itemId),
-            }
-          : current,
-      );
-    } finally {
-      setRemoving(false);
-    }
-  }
-
-  async function reorderItems(items: InventoryItem[]) {
-    if (!inventory || reordering || saving || removing) return;
-
-    const currentInventoryId = inventory.id;
-    const previousItems = inventory.items;
-
-    setReordering(true);
-
-    setInventory((current) =>
-      current?.id === currentInventoryId ? { ...current, items } : current,
-    );
+    setBusy(true);
 
     try {
-      await reorderInventoryItems(
-        currentInventoryId,
-        items.map((item) => item.id),
-      );
+      if (optimistic) {
+        setResult({
+          scope,
+          inventory: optimistic,
+          error: null,
+        });
+      }
+
+      const updated = await change(inventory);
+
+      if (requestVersion.current === version) {
+        setResult({
+          scope,
+          inventory: updated,
+          error: null,
+        });
+      }
     } catch (error) {
-      setInventory((current) =>
-        current?.id === currentInventoryId ? { ...current, items: previousItems } : current,
-      );
+      if (optimistic && requestVersion.current === version) {
+        setResult({
+          scope,
+          inventory,
+          error: null,
+        });
+      }
 
       throw error;
     } finally {
-      setReordering(false);
+      if (requestVersion.current === version) {
+        writing.current = false;
+        setBusy(false);
+      }
     }
   }
 
-  async function updateLinkedList(inventoryId: string, listId: string | null) {
-    const result = await setInventoryLinkedList(inventoryId, listId);
+  function saveItem(input: InventoryItemInput, itemId?: string) {
+    return mutate(async (current) => {
+      const savedItem = itemId
+        ? await updateInventoryItem(current.id, itemId, input)
+        : await createInventoryItem(current.id, input);
 
-    setInventory((current) =>
-      current?.id === inventoryId ? { ...current, linked_list_id: result.linked_list_id } : current,
-    );
+      return {
+        ...current,
+        items: itemId
+          ? current.items.map((item) => (item.id === savedItem.id ? savedItem : item))
+          : [...current.items, savedItem],
+      };
+    });
+  }
+
+  function removeItem(itemId: string) {
+    return mutate(async (current) => {
+      await deleteInventoryItem(current.id, itemId);
+
+      return {
+        ...current,
+        items: current.items.filter((item) => item.id !== itemId),
+      };
+    });
+  }
+
+  async function reorderItems(items: InventoryItem[]) {
+    if (!inventory) {
+      throw new Error("Inventory is not ready");
+    }
+
+    const reordered = { ...inventory, items };
+
+    return mutate(async (current) => {
+      await reorderInventoryItems(
+        current.id,
+        items.map((item) => item.id),
+      );
+
+      return reordered;
+    }, reordered);
+  }
+
+  function updateLinkedList(listId: string | null) {
+    return mutate(async (current) => {
+      const result = await setInventoryLinkedList(current.id, listId);
+
+      return {
+        ...current,
+        linked_list_id: result.linked_list_id,
+      };
+    });
   }
 
   return {
@@ -148,9 +189,7 @@ export function useInventory(inventoryId: string | undefined) {
     loading,
     error,
     userId,
-    saving,
-    removing,
-    reordering,
+    busy,
     saveItem,
     removeItem,
     reorderItems,

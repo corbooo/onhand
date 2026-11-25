@@ -62,9 +62,7 @@ export default function InventoryScreen() {
     loading,
     error,
     userId,
-    saving,
-    removing,
-    reordering,
+    busy,
     saveItem: persistItem,
     removeItem: deleteItem,
     reorderItems: persistOrder,
@@ -82,7 +80,6 @@ export default function InventoryScreen() {
   const [lists, setLists] = useState<ListSummary[]>([]);
   const [linkDialog, setLinkDialog] = useState<LinkDialog>(null);
   const [listsLoading, setListsLoading] = useState(false);
-  const [linkBusy, setLinkBusy] = useState(false);
   const [linkError, setLinkError] = useState<string | null>(null);
 
   const linkedList = lists.find((list) => list.id === inventory?.linked_list_id);
@@ -116,12 +113,16 @@ export default function InventoryScreen() {
   }, [inventory?.space_id]);
 
   function openCreateDialog() {
+    if (busy) return;
+
     setDraft(emptyDraft);
     setFormError(null);
     setEditor({ mode: "create" });
   }
 
   function openEditDialog(item: InventoryItem) {
+    if (busy) return;
+
     setDraft({
       name: item.name,
       quantity: item.quantity?.toString() ?? "",
@@ -133,7 +134,7 @@ export default function InventoryScreen() {
   }
 
   async function saveItem() {
-    if (!inventory || !editor || saving || removing) return;
+    if (!inventory || !editor || busy) return;
 
     const name = draft.name.trim();
     const unit = draft.unit.trim() || null;
@@ -186,6 +187,8 @@ export default function InventoryScreen() {
   }
 
   function openUnlinkDialog() {
+    if (busy) return;
+
     setLinkError(null);
     setLinkDialog("unlink");
   }
@@ -195,31 +198,32 @@ export default function InventoryScreen() {
   }
 
   async function updateLinkedList(listId: string | null) {
-    if (!inventory || linkBusy) return;
+    if (!inventory || busy) return;
+
     if (listId === inventory.linked_list_id) {
       closeLinkDialog();
       return;
     }
 
-    setLinkBusy(true);
     setLinkError(null);
+
     try {
-      await persistLink(inventory.id, listId);
+      await persistLink(listId);
       closeLinkDialog();
     } catch (error) {
       setLinkError(error instanceof Error ? error.message : "Could not update link");
-    } finally {
-      setLinkBusy(false);
     }
   }
 
   function openRemoveDialog(item: InventoryItem) {
+    if (busy) return;
+
     setRemoveError(null);
     setRemovingItem(item);
   }
 
   async function removeItem() {
-    if (!inventory || !removingItem || removing || saving) return;
+    if (!inventory || !removingItem || busy) return;
     setRemoveError(null);
 
     try {
@@ -231,7 +235,7 @@ export default function InventoryScreen() {
   }
 
   async function reorderItems(items: InventoryItem[]) {
-    if (!inventory || reordering || saving || removing) return;
+    if (!inventory || busy) return;
     setReorderError(null);
 
     try {
@@ -253,13 +257,13 @@ export default function InventoryScreen() {
             ? {
                 id: "unlink-list",
                 label: "Unlink List",
-                enabled: !linkBusy,
+                enabled: !busy,
                 onPress: openUnlinkDialog,
               }
             : {
                 id: "link-list",
                 label: "Link List",
-                enabled: !linkBusy,
+                enabled: !busy,
                 onPress: () => void openLinkDialog(),
               },
         ]
@@ -284,7 +288,7 @@ export default function InventoryScreen() {
         title={editor?.mode === "edit" ? "Edit item" : "Add item"}
         draft={draft}
         confirmLabel={editor?.mode === "edit" ? "Save" : "Add"}
-        busy={saving}
+        busy={busy}
         error={formError}
         onChange={setDraft}
         onConfirm={saveItem}
@@ -297,7 +301,7 @@ export default function InventoryScreen() {
         message={`Remove "${removingItem?.name ?? ""}" from this inventory?`}
         confirmLabel="Remove"
         destructive
-        busy={removing}
+        busy={busy}
         error={removeError}
         onConfirm={removeItem}
         onClose={() => setRemovingItem(null)}
@@ -309,7 +313,7 @@ export default function InventoryScreen() {
         options={lists.map((list) => ({ id: list.id, label: list.name }))}
         selectedId={inventory?.linked_list_id}
         loading={listsLoading}
-        busy={linkBusy}
+        busy={busy}
         error={linkError}
         emptyMessage="No lists in this Space yet"
         onSelect={(id) => void updateLinkedList(id)}
@@ -326,7 +330,7 @@ export default function InventoryScreen() {
         }
         confirmLabel={inventory?.linked_list_id ? "Unlink" : "OK"}
         destructive={!!inventory?.linked_list_id}
-        busy={linkBusy}
+        busy={busy}
         error={linkError}
         onConfirm={inventory?.linked_list_id ? () => void updateLinkedList(null) : undefined}
         onClose={closeLinkDialog}
@@ -399,7 +403,7 @@ export default function InventoryScreen() {
                 overDrag="none"
                 keyExtractor={getInventoryItemKey}
                 scrollableRef={scrollRef}
-                sortEnabled={!reordering && !saving && !removing}
+                sortEnabled={!busy}
                 dragActivationDelay={300}
                 activeItemScale={1.03}
                 inactiveItemOpacity={1}
@@ -423,7 +427,7 @@ export default function InventoryScreen() {
                       unit={item.unit}
                       lowStock={isLowStock(item)}
                       divider={index > 0}
-                      disabled={saving || removing || reordering}
+                      disabled={busy}
                       onEdit={() => openEditDialog(item)}
                       onRemove={() => openRemoveDialog(item)}
                     />
