@@ -14,9 +14,9 @@ def get_current_user_id(credentials: HTTPAuthorizationCredentials | None = Depen
 
     try:
         response = httpx.get(
-            f"{config['SUPABASE_URL']}/auth/v1/user",
+            f"{config.SUPABASE_URL}/auth/v1/user",
             headers={
-                "apikey": config["SUPABASE_PUBLISHABLE_KEY"],
+                "apikey": config.SUPABASE_PUBLISHABLE_KEY,
                 "Authorization": f"Bearer {credentials.credentials}",
             },
             timeout=5,

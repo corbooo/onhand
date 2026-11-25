@@ -53,6 +53,7 @@ class ListItemCreateRequest(BaseModel):
     quantity: str = Field(default="", max_length=100)
 
 class ListItemUpdate(BaseModel):
+    name: Name | None = None
     quantity: str | None = Field(default=None, max_length=100)
     checked: bool | None = None
 
