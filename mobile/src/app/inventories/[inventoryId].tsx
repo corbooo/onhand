@@ -3,7 +3,6 @@ import type { ScrollView } from "react-native";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Animated, { useAnimatedRef } from "react-native-reanimated";
-import Sortable from "react-native-sortables";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 
 import ForwardIcon from "@/assets/icons/forward.svg";
@@ -18,6 +17,7 @@ import LoadingIndicator from "@/components/ui/LoadingIndicator";
 import MessageDialog from "@/components/dialogs/MessageDialog";
 import ResourceHeader from "@/components/ui/ResourceHeader";
 import SelectionDialog from "@/components/dialogs/SelectionDialog";
+import SortableGroup from "@/components/ui/SortableGroup";
 import SpaceBackButton from "@/components/navigation/SpaceBackButton";
 
 import { useScreenActions } from "@/context/MenuContext";
@@ -28,7 +28,7 @@ import type { ListSummary } from "@/features/lists/types";
 
 import { colors } from "@/theme/colors";
 import { sharedStyles } from "@/theme/styles";
-import { fontSize, layout, radius, spacing } from "@/theme/tokens";
+import { fontSize, layout, spacing } from "@/theme/tokens";
 
 type LinkDialog = "link" | "unlink" | null;
 type ItemEditor = { mode: "create" } | { mode: "edit"; itemId: string };
@@ -48,10 +48,6 @@ function isLowStock(item: InventoryItem): boolean {
   );
 }
 
-function getInventoryItemKey(item: InventoryItem): string {
-  return item.id;
-}
-
 export default function InventoryScreen() {
   const { inventoryId } = useLocalSearchParams<{ inventoryId: string }>();
   const router = useRouter();
@@ -65,7 +61,7 @@ export default function InventoryScreen() {
     busy,
     saveItem: persistItem,
     removeItem: deleteItem,
-    reorderItems: persistOrder,
+    reorderItems,
     updateLinkedList: persistLink,
   } = useInventory(inventoryId);
 
@@ -234,12 +230,13 @@ export default function InventoryScreen() {
     }
   }
 
-  async function reorderItems(items: InventoryItem[]) {
+  async function handleReorder(items: InventoryItem[]) {
     if (!inventory || busy) return;
+
     setReorderError(null);
 
     try {
-      await persistOrder(items);
+      await reorderItems(items);
     } catch {
       setReorderError("Could not save item order. Previous order restored.");
     }
@@ -397,41 +394,22 @@ export default function InventoryScreen() {
             />
           ) : (
             <View style={sharedStyles.itemGroup}>
-              <Sortable.Grid
-                columns={1}
+              <SortableGroup
                 data={inventory.items}
-                overDrag="none"
-                keyExtractor={getInventoryItemKey}
-                scrollableRef={scrollRef}
-                sortEnabled={!busy}
-                dragActivationDelay={300}
-                activeItemScale={1.03}
-                inactiveItemOpacity={1}
-                showDropIndicator
-                customHandle
-                dropIndicatorStyle={{
-                  backgroundColor: colors.selection,
-                  borderColor: colors.secondary,
-                  borderRadius: radius.lg,
-                }}
-                onDragEnd={({ data, fromIndex, toIndex }) => {
-                  if (fromIndex !== toIndex) {
-                    void reorderItems(data);
-                  }
-                }}
-                renderItem={({ item, index }) => (
-                  <View style={styles.draggableItem}>
-                    <InventoryItemRow
-                      name={item.name}
-                      quantity={item.quantity}
-                      unit={item.unit}
-                      lowStock={isLowStock(item)}
-                      divider={index > 0}
-                      disabled={busy}
-                      onEdit={() => openEditDialog(item)}
-                      onRemove={() => openRemoveDialog(item)}
-                    />
-                  </View>
+                scrollRef={scrollRef}
+                disabled={busy}
+                onReorder={handleReorder}
+                renderItem={(item, index) => (
+                  <InventoryItemRow
+                    name={item.name}
+                    quantity={item.quantity}
+                    unit={item.unit}
+                    lowStock={isLowStock(item)}
+                    divider={index > 0}
+                    disabled={busy}
+                    onEdit={() => openEditDialog(item)}
+                    onRemove={() => openRemoveDialog(item)}
+                  />
                 )}
               />
             </View>
@@ -458,9 +436,5 @@ const styles = StyleSheet.create({
   },
   inventory: {
     flex: 1,
-  },
-  draggableItem: {
-    backgroundColor: colors.surface,
-    borderRadius: radius.lg,
   },
 });

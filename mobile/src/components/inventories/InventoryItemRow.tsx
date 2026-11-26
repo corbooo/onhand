@@ -1,6 +1,6 @@
 import { StyleSheet, Text, View } from "react-native";
 
-import DragHandle from "../ui/DragHandle";
+import DragHandle from "@/components/ui/DragHandle";
 import DropdownMenu from "@/components/ui/DropdownMenu";
 
 import { colors } from "@/theme/colors";

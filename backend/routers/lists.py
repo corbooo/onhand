@@ -233,7 +233,7 @@ def delete_checked_items(list_id: UUID, user_id: UUID = Depends(get_current_user
 
             cursor.execute("""
                 DELETE FROM public.list_items
-                WHERE i.list_id = %s AND checked = true
+                WHERE list_id = %s AND checked = true
                 RETURNING id;
             """, (list_id,))
 

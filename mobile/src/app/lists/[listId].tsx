@@ -3,7 +3,6 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import type { ScrollView } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Animated, { useAnimatedRef } from "react-native-reanimated";
-import Sortable from "react-native-sortables";
 import { Stack, useLocalSearchParams } from "expo-router";
 
 import CheckmarkIcon from "@/assets/icons/checkmark.svg";
@@ -18,6 +17,7 @@ import ListItemRow from "@/components/lists/ListItemRow";
 import LoadingIndicator from "@/components/ui/LoadingIndicator";
 import MessageDialog from "@/components/dialogs/MessageDialog";
 import ResourceHeader from "@/components/ui/ResourceHeader";
+import SortableGroup from "@/components/ui/SortableGroup";
 import SpaceBackButton from "@/components/navigation/SpaceBackButton";
 
 import { useScreenActions } from "@/context/MenuContext";
@@ -26,15 +26,11 @@ import type { ListItem, ListItemInput } from "@/features/lists/types";
 
 import { colors } from "@/theme/colors";
 import { sharedStyles } from "@/theme/styles";
-import { fontSize, layout, radius, spacing } from "@/theme/tokens";
+import { fontSize, layout, spacing } from "@/theme/tokens";
 
 type ItemEditor = ListItemInput & {
   itemId?: string;
 };
-
-function getListItemKey(item: ListItem): string {
-  return item.id;
-}
 
 export default function ListScreen() {
   const { listId } = useLocalSearchParams<{ listId: string }>();
@@ -50,7 +46,7 @@ export default function ListScreen() {
     updateItem,
     deleteItem,
     deleteCheckedItems,
-    reorderItems: persistOrder,
+    reorderItems,
   } = useList(listId);
 
   const [editor, setEditor] = useState<ItemEditor | null>(null);
@@ -160,11 +156,11 @@ export default function ListScreen() {
     }
   }
 
-  async function reorderItems(items: ListItem[]) {
+  async function handleReorder(items: ListItem[]) {
     if (!list || busy) return;
 
     try {
-      await persistOrder(items.map((item) => item.id));
+      await reorderItems(items.map((item) => item.id));
     } catch (error) {
       showMessage(
         "Could not save item order",
@@ -313,31 +309,12 @@ export default function ListScreen() {
             <View style={styles.itemSections}>
               {activeItems.length > 0 ? (
                 <View style={sharedStyles.itemGroup}>
-                  <Sortable.Grid
-                    columns={1}
+                  <SortableGroup
                     data={activeItems}
-                    overDrag="none"
-                    keyExtractor={getListItemKey}
-                    scrollableRef={scrollRef}
-                    sortEnabled={!busy}
-                    dragActivationDelay={300}
-                    activeItemScale={1.03}
-                    inactiveItemOpacity={1}
-                    showDropIndicator
-                    customHandle
-                    dropIndicatorStyle={{
-                      backgroundColor: colors.selection,
-                      borderColor: colors.secondary,
-                      borderRadius: radius.lg,
-                    }}
-                    onDragEnd={({ data, fromIndex, toIndex }) => {
-                      if (fromIndex !== toIndex) {
-                        void reorderItems(data);
-                      }
-                    }}
-                    renderItem={({ item, index }) => (
-                      <View style={styles.draggableItem}>{renderItem(item, index)}</View>
-                    )}
+                    scrollRef={scrollRef}
+                    disabled={busy}
+                    onReorder={handleReorder}
+                    renderItem={renderItem}
                   />
                 </View>
               ) : (
@@ -439,9 +416,5 @@ const styles = StyleSheet.create({
     alignItems: "center",
     paddingVertical: spacing.lg,
     gap: spacing.sm,
-  },
-  draggableItem: {
-    backgroundColor: colors.surface,
-    borderRadius: radius.lg,
   },
 });
