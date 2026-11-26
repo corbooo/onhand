@@ -183,13 +183,13 @@ def reorder_list_items(list_id: UUID, data: ItemReorderRequest, user_id: UUID = 
                 raise HTTPException(status_code=409, detail="List items have changed. Refresh and try again.")
 
             cursor.execute("""
-                UPDATE puvlic.list_items AS item
+                UPDATE public.list_items AS item
                 SET position = ordered.new_postition - 1
                 FROM unnest(%s::uuid[]) WITH ORDINALITY
                     AS ordered(id, new_postition)
                 WHERE item.id = ordered.id
                     AND item.list_id = %s;
-            """), (data.item_ids, list_id)
+            """, (data.item_ids, list_id)) 
 
 
 @router.patch("/lists/{list_id}/items/{item_id}", response_model=ListItemResponse)
@@ -235,7 +235,7 @@ def delete_checked_items(list_id: UUID, user_id: UUID = Depends(get_current_user
                 DELETE FROM public.list_items
                 WHERE i.list_id = %s AND checked = true
                 RETURNING id;
-            """, (list_id, user_id))
+            """, (list_id,))
 
             return [row["id"] for row in cursor.fetchall()]
 
@@ -249,7 +249,7 @@ def delete_list_item(list_id: UUID, item_id: UUID, user_id: UUID = Depends(get_c
             cursor.execute("""
                 DELETE FROM public.list_items
                 WHERE id =%s AND list_id = %s
-                RETURNING i.id;
+                RETURNING id;
             """, (item_id, list_id))
 
             if cursor.fetchone() is None:
