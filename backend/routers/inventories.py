@@ -9,9 +9,9 @@ from database import get_connection
 from permissions import require_owned_space
 from schemas import (
     ResourceNameRequest,
+    ItemReorderRequest,
     InventoryDetailResponse,
     InventoryItemCreateRequest,
-    InventoryItemReorder,
     InventoryItemResponse,
     InventoryItemUpdate,
     InventoryLinkUpdate,
@@ -19,6 +19,18 @@ from schemas import (
 )
 
 router = APIRouter(tags=["Inventories"])
+
+def lock_owned_inventory(cursor: Cursor[DictRow], inventory_id: UUID, user_id: UUID) -> None:
+    cursor.execute("""
+        SELECT i.id
+        FROM public.inventories AS i
+        JOIN public.spaces AS s ON i.space_id = s.id
+        WHERE i.id = %s AND s.owner_id = %s
+        FOR UPDATE OF i;
+    """, [inventory_id, user_id])
+
+    if cursor.fetchone() is None:
+        raise HTTPException(status_code=404, detail="Inventory not found")
 
 
 @router.get("/spaces/{space_id}/inventories", response_model=list[InventoryResponse])
@@ -60,19 +72,6 @@ def create_space_inventory(space_id: UUID, data: ResourceNameRequest, user_id: U
                 raise HTTPException(status_code=404, detail="Space not found")
 
             return new_inventory
-
-
-def lock_owned_inventory(cursor: Cursor[DictRow], inventory_id: UUID, user_id: UUID) -> None:
-    cursor.execute("""
-        SELECT i.id
-        FROM public.inventories AS i
-        JOIN public.spaces AS s ON i.space_id = s.id
-        WHERE i.id = %s AND s.owner_id = %s
-        FOR UPDATE OF i;
-    """, [inventory_id, user_id])
-
-    if cursor.fetchone() is None:
-        raise HTTPException(status_code=404, detail="Inventory not found")
 
 
 @router.get("/inventories/{inventory_id}", response_model=InventoryDetailResponse)
@@ -224,7 +223,7 @@ def create_inventory_item(inventory_id: UUID, data: InventoryItemCreateRequest, 
 
 
 @router.patch("/inventories/{inventory_id}/items/reorder", status_code=204)
-def reorder_inventory_items(inventory_id: UUID, data: InventoryItemReorder, user_id: UUID = Depends(get_current_user_id)):
+def reorder_inventory_items(inventory_id: UUID, data: ItemReorderRequest, user_id: UUID = Depends(get_current_user_id)):
     if len(data.item_ids) != len(set(data.item_ids)):
         raise HTTPException(status_code=422, detail="Duplicate item IDs")
 

@@ -94,5 +94,5 @@ class InventoryItemUpdate(BaseModel):
     unit: str | None = Field(default=None, max_length=50)
     low_stock_threshold: float | None = Field(default=None, ge=0, allow_inf_nan=False)
 
-class InventoryItemReorder(BaseModel):
+class ItemReorderRequest(BaseModel):
     item_ids: list[UUID]

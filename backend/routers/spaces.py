@@ -6,7 +6,7 @@ from auth import get_current_user_id
 from database import get_connection
 from schemas import SpaceResponse
 
-router = APIRouter()
+router = APIRouter(tags=["Spaces"])
 
 @router.get("/spaces", response_model=list[SpaceResponse])
 def get_spaces(user_id: UUID = Depends(get_current_user_id)):
