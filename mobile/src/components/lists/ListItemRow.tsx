@@ -2,6 +2,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import CheckmarkIcon from "@/assets/icons/checkmark.svg";
 
+import DragHandle from "@/components/ui/DragHandle";
 import DropdownMenu from "@/components/ui/DropdownMenu";
 
 import { colors } from "@/theme/colors";
@@ -49,13 +50,17 @@ export default function ListItemRow({
         {!!quantity && <Text style={sharedStyles.subtitle}>{quantity}</Text>}
       </View>
 
-      <DropdownMenu
-        disabled={disabled}
-        actions={[
-          { label: "Edit", onPress: onEdit },
-          { label: "Remove", onPress: onRemove, destructive: true },
-        ]}
-      />
+      <View style={sharedStyles.row}>
+        <DropdownMenu
+          disabled={disabled}
+          actions={[
+            { label: "Edit", onPress: onEdit },
+            { label: "Remove", onPress: onRemove, destructive: true },
+          ]}
+        />
+
+        {!checked && <DragHandle />}
+      </View>
     </View>
   );
 }

@@ -1,8 +1,6 @@
 import { StyleSheet, Text, View } from "react-native";
-import Sortable from "react-native-sortables";
 
-import DragIcon from "@/assets/icons/drag.svg";
-
+import DragHandle from "../ui/DragHandle";
 import DropdownMenu from "@/components/ui/DropdownMenu";
 
 import { colors } from "@/theme/colors";
@@ -52,11 +50,7 @@ export default function InventoryItemRow({
           ]}
         />
 
-        <Sortable.Handle>
-          <View style={sharedStyles.iconTarget}>
-            <DragIcon width={20} height={20} color={colors.muted} />
-          </View>
-        </Sortable.Handle>
+        <DragHandle />
       </View>
     </View>
   );

@@ -96,29 +96,17 @@ export function useInventory(inventoryId: string | undefined) {
 
     try {
       if (optimistic) {
-        setResult({
-          scope,
-          inventory: optimistic,
-          error: null,
-        });
+        setResult({ scope, inventory: optimistic, error: null });
       }
 
       const updated = await change(inventory);
 
       if (requestVersion.current === version) {
-        setResult({
-          scope,
-          inventory: updated,
-          error: null,
-        });
+        setResult({ scope, inventory: updated, error: null });
       }
     } catch (error) {
       if (optimistic && requestVersion.current === version) {
-        setResult({
-          scope,
-          inventory,
-          error: null,
-        });
+        setResult({ scope, inventory, error: null });
       }
 
       throw error;

@@ -9,6 +9,7 @@ import {
   deleteListItem,
   getListDetail,
   updateListItem,
+  reorderListItems,
 } from "@/features/lists/api";
 
 import type { ListDetail, ListItemChanges, ListItemInput } from "@/features/lists/types";
@@ -76,7 +77,10 @@ export function useList(listId: string | undefined) {
     }, [scope, listId]),
   );
 
-  async function mutate(change: (current: ListDetail) => Promise<ListDetail>) {
+  async function mutate(
+    change: (current: ListDetail) => Promise<ListDetail>,
+    optimistic?: ListDetail,
+  ) {
     if (!list || !scope || writing.current) {
       throw new Error("List is not ready");
     }
@@ -87,15 +91,21 @@ export function useList(listId: string | undefined) {
     setBusy(true);
 
     try {
+      if (optimistic) {
+        setResult({ scope, list: optimistic, error: null });
+      }
+
       const updated = await change(list);
 
       if (requestVersion.current === version) {
-        setResult({
-          scope,
-          list: updated,
-          error: null,
-        });
+        setResult({ scope, list: updated, error: null });
       }
+    } catch (error) {
+      if (optimistic && requestVersion.current === version) {
+        setResult({ scope, list, error: null });
+      }
+
+      throw error;
     } finally {
       if (requestVersion.current === version) {
         writing.current = false;
@@ -149,6 +159,42 @@ export function useList(listId: string | undefined) {
     });
   }
 
+  async function reorderItems(activeIds: string[]) {
+    if (!list) {
+      throw new Error("List is not ready");
+    }
+
+    const activeItems = new Map(
+      list.items.filter((item) => !item.checked).map((item) => [item.id, item]),
+    );
+
+    if (
+      activeIds.length !== activeItems.size ||
+      new Set(activeIds).size !== activeIds.length ||
+      activeIds.some((id) => !activeItems.has(id))
+    ) {
+      throw new Error("List items have changed");
+    }
+
+    const orderedItems = activeIds.map((id) => activeItems.get(id)!);
+
+    let index = 0;
+
+    const reordered = {
+      ...list,
+      items: list.items.map((item) => (item.checked ? item : orderedItems[index++])),
+    };
+
+    return mutate(async (current) => {
+      await reorderListItems(
+        current.id,
+        reordered.items.map((item) => item.id),
+      );
+
+      return reordered;
+    }, reordered);
+  }
+
   return {
     list,
     loading,
@@ -159,5 +205,6 @@ export function useList(listId: string | undefined) {
     updateItem,
     deleteItem,
     deleteCheckedItems,
+    reorderItems,
   };
 }

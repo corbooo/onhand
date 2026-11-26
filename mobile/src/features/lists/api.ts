@@ -29,3 +29,9 @@ export function deleteListItem(listId: string, itemId: string): Promise<void> {
 export function deleteCheckedListItems(listId: string): Promise<string[]> {
   return apiDelete<string[]>(`/lists/${listId}/items/checked`);
 }
+
+export function reorderListItems(listId: string, itemIds: string[]): Promise<void> {
+  return apiPatch<void>(`/lists/${listId}/items/reorder`, {
+    item_ids: itemIds,
+  });
+}
