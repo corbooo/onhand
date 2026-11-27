@@ -31,7 +31,7 @@ class SpaceResponse(BaseModel):
     is_personal: bool
 
 
-# Shopping lists
+# Lists
 
 class ListResponse(BaseModel):
     id: UUID
@@ -43,6 +43,7 @@ class ListItemResponse(BaseModel):
     name: str
     quantity: str
     checked: bool
+    saved_for_later: bool
 
 class ListDetailResponse(ListResponse):
     space_name: str
@@ -56,6 +57,7 @@ class ListItemUpdate(BaseModel):
     name: Name | None = None
     quantity: str | None = Field(default=None, max_length=100)
     checked: bool | None = None
+    saved_for_later: bool | None = None
 
 
 # Inventories
@@ -64,7 +66,6 @@ class InventoryResponse(BaseModel):
     id: UUID
     space_id: UUID
     name: str
-
 
 class InventoryLinkUpdate(BaseModel):
     linked_list_id: UUID | None

@@ -3,6 +3,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException
 from psycopg import Cursor
 from psycopg.rows import DictRow
+from typing import Literal
 
 from auth import get_current_user_id
 from database import get_connection
@@ -18,6 +19,8 @@ from schemas import (
 )
 
 router = APIRouter(tags=["Lists"])
+
+ListItemSection = Literal["checked", "saved_for_later"]
 
 def lock_owned_list(cursor: Cursor[DictRow], list_id: UUID, user_id: UUID) -> None:
     cursor.execute("""
@@ -128,7 +131,7 @@ def get_list_detail(list_id: UUID, user_id: UUID = Depends(get_current_user_id))
                 raise HTTPException(status_code=404, detail="List not found")
 
             cursor.execute("""
-                SELECT id, name, quantity, checked
+                SELECT id, name, quantity, checked, saved_for_later
                 FROM public.list_items
                 WHERE list_id = %s
                 ORDER BY position, id;
@@ -156,7 +159,7 @@ def create_list_item(list_id: UUID, data: ListItemCreateRequest, user_id: UUID =
                         WHERE list_id = %s
                     )
                 )
-                RETURNING id, name, quantity, checked;
+                RETURNING id, name, quantity, checked, saved_for_later;
             """, (list_id, data.name, data.quantity.strip(), list_id))
 
             return cursor.fetchone()
@@ -189,46 +192,32 @@ def reorder_list_items(list_id: UUID, data: ItemReorderRequest, user_id: UUID = 
                     AS ordered(id, new_position)
                 WHERE item.id = ordered.id
                     AND item.list_id = %s;
-            """, (data.item_ids, list_id)) 
+            """, (data.item_ids, list_id))
 
 
-@router.patch("/lists/{list_id}/items/uncheck-all", status_code=204)
-def uncheck_all_items(list_id: UUID, user_id: UUID = Depends(get_current_user_id)):
+@router.patch("/lists/{list_id}/items/{item_id}", response_model=ListItemResponse)
+def update_list_item(list_id: UUID, item_id: UUID, data: ListItemUpdate, user_id: UUID = Depends(get_current_user_id)):
+    if all(value is None for value in (data.name, data.quantity, data.checked, data.saved_for_later)):
+        raise HTTPException(status_code=422, detail="No fields to update")
+
+    if data.checked and data.saved_for_later:
+        raise HTTPException(status_code=422, detail="An item cannot be both checked and saved")
+
+    quantity = data.quantity.strip() if data.quantity is not None else None
+
     with get_connection() as conn:
         with conn.cursor() as cursor:
             lock_owned_list(cursor, list_id, user_id)
 
             cursor.execute("""
                 UPDATE public.list_items
-                SET checked = false
-                WHERE list_id = %s AND checked = true;
-            """, (list_id,))
-
-
-@router.patch("/lists/{list_id}/items/{item_id}", response_model=ListItemResponse)
-def update_list_item(list_id: UUID, item_id: UUID, data: ListItemUpdate, user_id: UUID = Depends(get_current_user_id)):
-    if data.name is None and data.quantity is None and data.checked is None:
-        raise HTTPException(status_code=422, detail="No fields to update")
-
-    name = data.name
-    quantity = data.quantity.strip() if data.quantity is not None else None
-
-
-    with get_connection() as conn:
-        with conn.cursor() as cursor:
-            cursor.execute("""
-                UPDATE public.list_items AS i
-                SET name = COALESCE(%s, i.name),
-                    quantity = COALESCE(%s, i.quantity),
-                    checked = COALESCE(%s, i.checked)
-                FROM public.lists AS l
-                JOIN public.spaces AS s ON l.space_id = s.id
-                WHERE i.id = %s
-                    AND i.list_id = l.id
-                    AND l.id = %s
-                    AND s.owner_id = %s
-                RETURNING i.id, i.name, i.quantity, i.checked;
-            """, (name, quantity, data.checked, item_id, list_id, user_id))
+                SET name = COALESCE(%s, name),
+                    quantity = COALESCE(%s, quantity),
+                    checked = CASE WHEN %s THEN false ELSE COALESCE(%s, checked) END,
+                    saved_for_later = CASE WHEN %s THEN false ELSE COALESCE(%s, saved_for_later) END
+                WHERE id = %s AND list_id = %s
+                RETURNING id, name, quantity, checked, saved_for_later;
+            """, (data.name, quantity, data.saved_for_later, data.checked, data.checked, data.saved_for_later, item_id, list_id))
 
             updated_item = cursor.fetchone()
 
@@ -238,19 +227,45 @@ def update_list_item(list_id: UUID, item_id: UUID, data: ListItemUpdate, user_id
             return updated_item
 
 
-@router.delete("/lists/{list_id}/items/checked", response_model=list[UUID])
-def delete_checked_items(list_id: UUID, user_id: UUID = Depends(get_current_user_id)):
+@router.patch("/lists/{list_id}/items/sections/{section}", response_model=list[UUID])
+def restore_section_items(list_id: UUID, section: ListItemSection, user_id: UUID = Depends(get_current_user_id)):
+    with get_connection() as conn:
+        with conn.cursor() as cursor:
+            lock_owned_list(cursor, list_id, user_id)
+
+            cursor.execute("""
+                UPDATE public.list_items
+                SET checked = false,
+                    saved_for_later = false
+                WHERE list_id = %s
+                    AND CASE WHEN %s = 'checked' THEN checked
+                        ELSE saved_for_later END
+                RETURNING id;
+            """, (list_id, section))
+
+            return [row["id"] for row in cursor.fetchall()]
+
+
+@router.delete("/lists/{list_id}/items/sections/{section}", response_model=list[UUID])
+def delete_section_items(list_id: UUID, section: ListItemSection, user_id: UUID = Depends(get_current_user_id)):
     with get_connection() as conn:
         with conn.cursor() as cursor:
             lock_owned_list(cursor, list_id, user_id)
 
             cursor.execute("""
                 DELETE FROM public.list_items
-                WHERE list_id = %s AND checked = true
+                WHERE list_id = %s
+                    AND CASE WHEN %s = 'checked' THEN checked
+                        ELSE saved_for_later END
                 RETURNING id;
-            """, (list_id,))
+            """, (list_id, section))
 
             return [row["id"] for row in cursor.fetchall()]
+
+
+@router.delete("/lists/{list_id}/items/checked", response_model=list[UUID])
+def delete_checked_items(list_id: UUID, user_id: UUID = Depends(get_current_user_id)):
+    return delete_section_items(list_id, "checked", user_id)
 
 
 @router.delete("/lists/{list_id}/items/{item_id}", status_code=204)

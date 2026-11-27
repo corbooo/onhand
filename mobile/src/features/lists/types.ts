@@ -3,6 +3,7 @@ export type ListItem = {
   name: string;
   quantity: string;
   checked: boolean;
+  saved_for_later: boolean;
 };
 
 export type ListSummary = {
@@ -24,5 +25,8 @@ export type ListItemInput = {
 export type ListItemChanges = Partial<
   ListItemInput & {
     checked: boolean;
+    saved_for_later: boolean;
   }
 >;
+
+export type ListItemSection = "checked" | "saved_for_later";

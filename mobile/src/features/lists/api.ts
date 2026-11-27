@@ -1,6 +1,6 @@
 import { apiDelete, apiGet, apiPatch, apiPost } from "@/lib/api";
 
-import type { ListDetail, ListItem, ListItemChanges, ListItemInput, ListSummary } from "./types";
+import type { ListItem, ListSummary, ListDetail, ListItemInput, ListItemChanges, ListItemSection } from "./types";
 
 export function getSpaceLists(spaceId: string): Promise<ListSummary[]> {
   return apiGet<ListSummary[]>(`/spaces/${spaceId}/lists`);
@@ -14,11 +14,7 @@ export function createListItem(listId: string, data: ListItemInput): Promise<Lis
   return apiPost<ListItem>(`/lists/${listId}/items`, data);
 }
 
-export function updateListItem(
-  listId: string,
-  itemId: string,
-  changes: ListItemChanges,
-): Promise<ListItem> {
+export function updateListItem(listId: string, itemId: string, changes: ListItemChanges): Promise<ListItem> {
   return apiPatch<ListItem>(`/lists/${listId}/items/${itemId}`, changes);
 }
 
@@ -26,12 +22,12 @@ export function deleteListItem(listId: string, itemId: string): Promise<void> {
   return apiDelete<void>(`/lists/${listId}/items/${itemId}`);
 }
 
-export function deleteCheckedListItems(listId: string): Promise<string[]> {
-  return apiDelete<string[]>(`/lists/${listId}/items/checked`);
+export function restoreListSection(listId: string, section: ListItemSection): Promise<void> {
+  return apiPatch<void>(`/lists/${listId}/items/sections/${section}`, {});
 }
 
-export function uncheckAllListItems(listId: string): Promise<void> {
-  return apiPatch<void>(`/lists/${listId}/items/uncheck-all`, {});
+export function deleteListSection(listId: string, section: ListItemSection): Promise<string[]> {
+  return apiDelete<string[]>(`/lists/${listId}/items/sections/${section}`);
 }
 
 export function reorderListItems(listId: string, itemIds: string[]): Promise<void> {
