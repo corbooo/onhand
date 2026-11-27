@@ -22,8 +22,8 @@ export function deleteListItem(listId: string, itemId: string): Promise<void> {
   return apiDelete<void>(`/lists/${listId}/items/${itemId}`);
 }
 
-export function restoreListSection(listId: string, section: ListItemSection): Promise<void> {
-  return apiPatch<void>(`/lists/${listId}/items/sections/${section}`, {});
+export function restoreListSection(listId: string, section: ListItemSection): Promise<string[]> {
+  return apiPatch<string[]>(`/lists/${listId}/items/sections/${section}`, {});
 }
 
 export function deleteListSection(listId: string, section: ListItemSection): Promise<string[]> {
