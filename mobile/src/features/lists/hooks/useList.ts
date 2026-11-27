@@ -10,6 +10,7 @@ import {
   getListDetail,
   updateListItem,
   reorderListItems,
+  uncheckAllListItems,
 } from "@/features/lists/api";
 
 import type { ListDetail, ListItemChanges, ListItemInput } from "@/features/lists/types";
@@ -159,6 +160,20 @@ export function useList(listId: string | undefined) {
     });
   }
 
+  function uncheckAllItems() {
+    return mutate(async (current) => {
+      await uncheckAllListItems(current.id);
+
+      return {
+        ...current,
+        items: current.items.map((item) => ({
+          ...item,
+          checked: false,
+        })),
+      };
+    });
+  }
+
   async function reorderItems(activeIds: string[]) {
     if (!list) {
       throw new Error("List is not ready");
@@ -205,6 +220,7 @@ export function useList(listId: string | undefined) {
     updateItem,
     deleteItem,
     deleteCheckedItems,
+    uncheckAllItems,
     reorderItems,
   };
 }

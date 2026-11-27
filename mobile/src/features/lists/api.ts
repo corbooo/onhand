@@ -30,6 +30,10 @@ export function deleteCheckedListItems(listId: string): Promise<string[]> {
   return apiDelete<string[]>(`/lists/${listId}/items/checked`);
 }
 
+export function uncheckAllListItems(listId: string): Promise<void> {
+  return apiPatch<void>(`/lists/${listId}/items/uncheck-all`, {});
+}
+
 export function reorderListItems(listId: string, itemIds: string[]): Promise<void> {
   return apiPatch<void>(`/lists/${listId}/items/reorder`, {
     item_ids: itemIds,

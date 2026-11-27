@@ -184,12 +184,25 @@ def reorder_list_items(list_id: UUID, data: ItemReorderRequest, user_id: UUID = 
 
             cursor.execute("""
                 UPDATE public.list_items AS item
-                SET position = ordered.new_postition - 1
+                SET position = ordered.new_position - 1
                 FROM unnest(%s::uuid[]) WITH ORDINALITY
-                    AS ordered(id, new_postition)
+                    AS ordered(id, new_position)
                 WHERE item.id = ordered.id
                     AND item.list_id = %s;
             """, (data.item_ids, list_id)) 
+
+
+@router.patch("/lists/{list_id}/items/uncheck-all", status_code=204)
+def uncheck_all_items(list_id: UUID, user_id: UUID = Depends(get_current_user_id)):
+    with get_connection() as conn:
+        with conn.cursor() as cursor:
+            lock_owned_list(cursor, list_id, user_id)
+
+            cursor.execute("""
+                UPDATE public.list_items
+                SET checked = false
+                WHERE list_id = %s AND checked = true;
+            """, (list_id,))
 
 
 @router.patch("/lists/{list_id}/items/{item_id}", response_model=ListItemResponse)

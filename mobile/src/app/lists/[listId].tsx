@@ -46,6 +46,7 @@ export default function ListScreen() {
     updateItem,
     deleteItem,
     deleteCheckedItems,
+    uncheckAllItems,
     reorderItems,
   } = useList(listId);
 
@@ -55,8 +56,8 @@ export default function ListScreen() {
   const [removingItem, setRemovingItem] = useState<ListItem | null>(null);
   const [removeError, setRemoveError] = useState<string | null>(null);
 
-  const [removeCheckedOpen, setRemoveCheckedOpen] = useState(false);
-  const [removeCheckedError, setRemoveCheckedError] = useState<string | null>(null);
+  const [checkedAction, setCheckedAction] = useState<"uncheck" | "remove" | null>(null);
+  const [checkedActionError, setCheckedActionError] = useState<string | null>(null);
 
   const [message, setMessage] = useState<{ title: string; message: string } | null>(null);
   const [checkedExpanded, setCheckedExpanded] = useState(true);
@@ -142,17 +143,21 @@ export default function ListScreen() {
     }
   }
 
-  async function removeCheckedItems() {
-    if (!list || busy) return;
+  async function handleCheckedItems() {
+    if (!list || !checkedAction || busy) return;
 
-    setRemoveCheckedError(null);
+    setCheckedActionError(null);
+
     try {
-      await deleteCheckedItems();
-      setRemoveCheckedOpen(false);
+      if (checkedAction === "uncheck") {
+        await uncheckAllItems();
+      } else {
+        await deleteCheckedItems();
+      }
+
+      setCheckedAction(null);
     } catch (error) {
-      setRemoveCheckedError(
-        error instanceof Error ? error.message : "Could not remove checked items",
-      );
+      setCheckedActionError(error instanceof Error ? error.message : "Could not update checked items",);
     }
   }
 
@@ -238,15 +243,15 @@ export default function ListScreen() {
       />
 
       <MessageDialog
-        visible={removeCheckedOpen}
-        title="Remove checked items?"
-        message="All checked items will be removed from this list."
-        confirmLabel="Remove"
-        destructive
+        visible={checkedAction != null}
+        title={checkedAction === "uncheck" ? "Uncheck all items?" : "Remove checked items?"}
+        message={checkedAction === "uncheck" ? "All checked items will be returned to the active list." : "All checked items will be removed from this list."}
+        confirmLabel={checkedAction === "uncheck" ? "Uncheck all" : "Remove"}
+        destructive={checkedAction === "remove"}
         busy={busy}
-        error={removeCheckedError}
-        onConfirm={removeCheckedItems}
-        onClose={() => setRemoveCheckedOpen(false)}
+        error={checkedActionError}
+        onConfirm={handleCheckedItems}
+        onClose={() => setCheckedAction(null)}
       />
 
       <ItemDialog
@@ -341,13 +346,14 @@ export default function ListScreen() {
                       disabled={busy}
                       actions={[
                         {
+                          label: "Uncheck all",
+                          onPress: () => {setCheckedActionError(null); setCheckedAction("uncheck")},
+                        },
+                        {
                           label: "Remove checked items",
                           destructive: true,
-                          onPress: () => {
-                            setRemoveCheckedError(null);
-                            setRemoveCheckedOpen(true);
-                          },
-                        },
+                          onPress: () => {setCheckedActionError(null); setCheckedAction("remove")}
+                        }
                       ]}
                     />
                   </View>
