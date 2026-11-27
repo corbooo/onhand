@@ -1,14 +1,15 @@
 import { useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import type { ScrollView } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Animated, { useAnimatedRef } from "react-native-reanimated";
 import { Stack, useLocalSearchParams } from "expo-router";
 
 import CheckmarkIcon from "@/assets/icons/checkmark.svg";
-import ForwardIcon from "@/assets/icons/forward.svg";
 import ListIcon from "@/assets/icons/list.svg";
+import SavedIcon from "@/assets/icons/saved.svg";
 
+import CollapsibleSection from "@/components/ui/CollapsibleSection";
 import CollapsibleTopBar, { useCollapsibleTopBar } from "@/components/ui/CollapsibleTopBar";
 import DropdownMenu from "@/components/ui/DropdownMenu";
 import EmptyState from "@/components/ui/EmptyState";
@@ -22,14 +23,24 @@ import SpaceBackButton from "@/components/navigation/SpaceBackButton";
 
 import { useScreenActions } from "@/context/MenuContext";
 import { useList } from "@/features/lists/hooks/useList";
-import type { ListItem, ListItemInput } from "@/features/lists/types";
+import type {
+  ListItem,
+  ListItemInput,
+  ListItemChanges,
+  ListItemSection,
+} from "@/features/lists/types";
 
 import { colors } from "@/theme/colors";
 import { sharedStyles } from "@/theme/styles";
-import { fontSize, layout, spacing } from "@/theme/tokens";
+import { fontSize, spacing } from "@/theme/tokens";
 
 type ItemEditor = ListItemInput & {
   itemId?: string;
+};
+
+type SectionAction = {
+  section: ListItemSection;
+  action: "restore" | "remove";
 };
 
 export default function ListScreen() {
@@ -45,8 +56,8 @@ export default function ListScreen() {
     createItem,
     updateItem,
     deleteItem,
-    deleteCheckedItems,
-    uncheckAllItems,
+    restoreSection,
+    deleteSection,
     reorderItems,
   } = useList(listId);
 
@@ -56,15 +67,15 @@ export default function ListScreen() {
   const [removingItem, setRemovingItem] = useState<ListItem | null>(null);
   const [removeError, setRemoveError] = useState<string | null>(null);
 
-  const [checkedAction, setCheckedAction] = useState<"uncheck" | "remove" | null>(null);
-  const [checkedActionError, setCheckedActionError] = useState<string | null>(null);
+  const [sectionAction, setSectionAction] = useState<SectionAction | null>(null);
+  const [sectionActionError, setSectionActionError] = useState<string | null>(null);
 
   const [message, setMessage] = useState<{ title: string; message: string } | null>(null);
-  const [checkedExpanded, setCheckedExpanded] = useState(true);
 
-  const activeItems = list?.items.filter((item) => !item.checked) ?? [];
+  const activeItems = list?.items.filter((item) => !item.checked && !item.saved_for_later) ?? [];
   const checkedItems = list?.items.filter((item) => item.checked) ?? [];
-  const totalItems = list?.items.length ?? 0;
+  const savedItems = list?.items.filter((item) => item.saved_for_later) ?? [];
+  const totalItems = activeItems.length + checkedItems.length;
   const checkedCount = checkedItems.length;
   const checkedProgress = totalItems > 0 ? checkedCount / totalItems : 0;
   const progressSummary =
@@ -118,11 +129,11 @@ export default function ListScreen() {
     }
   }
 
-  async function toggleChecked(item: ListItem) {
+  async function handleItemChange(itemId: string, changes: ListItemChanges) {
     if (!list || busy) return;
 
     try {
-      await updateItem(item.id, { checked: !item.checked });
+      await updateItem(itemId, changes);
     } catch (error) {
       showMessage(
         "Could not update item",
@@ -143,21 +154,21 @@ export default function ListScreen() {
     }
   }
 
-  async function handleCheckedItems() {
-    if (!list || !checkedAction || busy) return;
+  async function handleSectionAction() {
+    if (!list || !sectionAction || busy) return;
 
-    setCheckedActionError(null);
+    setSectionActionError(null);
 
     try {
-      if (checkedAction === "uncheck") {
-        await uncheckAllItems();
+      if (sectionAction.action === "restore") {
+        await restoreSection(sectionAction.section);
       } else {
-        await deleteCheckedItems();
+        await deleteSection(sectionAction.section);
       }
 
-      setCheckedAction(null);
+      setSectionAction(null);
     } catch (error) {
-      setCheckedActionError(error instanceof Error ? error.message : "Could not update checked items",);
+      setSectionActionError(error instanceof Error ? error.message : "Could not update items");
     }
   }
 
@@ -174,6 +185,11 @@ export default function ListScreen() {
     }
   }
 
+  function openSectionAction(section: ListItemSection, action: SectionAction["action"]) {
+    setSectionActionError(null);
+    setSectionAction({ section, action });
+  }
+
   function showMessage(title: string, message: string) {
     setMessage({ title, message });
   }
@@ -187,13 +203,52 @@ export default function ListScreen() {
         checked={item.checked}
         divider={index > 0}
         disabled={busy}
-        onToggle={() => toggleChecked(item)}
+        savedForLater={item.saved_for_later}
+        onToggle={() =>
+          handleItemChange(
+            item.id,
+            item.saved_for_later ? { saved_for_later: false } : { checked: !item.checked },
+          )
+        }
+        onSaveForLater={() => handleItemChange(item.id, { saved_for_later: true })}
         onEdit={() => openEditDialog(item)}
         onRemove={() => {
           setRemoveError(null);
           setRemovingItem(item);
         }}
       />
+    );
+  }
+
+  function renderSection(section: ListItemSection, items: ListItem[]) {
+    if (items.length === 0) return null;
+
+    const saved = section === "saved_for_later";
+
+    return (
+      <CollapsibleSection
+        title={`${saved ? "Saved for later" : "Checked"} (${items.length})`}
+        defaultExpanded={!saved}
+        icon={saved ? <SavedIcon width={18} height={18} color={colors.muted} /> : undefined}
+        action={
+          <DropdownMenu
+            disabled={busy}
+            actions={[
+              {
+                label: saved ? "Restore all" : "Uncheck all",
+                onPress: () => openSectionAction(section, "restore"),
+              },
+              {
+                label: "Remove all",
+                destructive: true,
+                onPress: () => openSectionAction(section, "remove"),
+              },
+            ]}
+          />
+        }
+      >
+        <View style={sharedStyles.itemGroup}>{items.map(renderItem)}</View>
+      </CollapsibleSection>
     );
   }
 
@@ -205,6 +260,11 @@ export default function ListScreen() {
       onPress: openCreateDialog,
     },
   ]);
+
+  const restoringSection = sectionAction?.action === "restore";
+  const savedSection = sectionAction?.section === "saved_for_later";
+  const sectionName = savedSection ? "saved" : "checked";
+  const restoreLabel = savedSection ? "Restore all" : "Uncheck all";
 
   return (
     <SafeAreaView style={sharedStyles.screen}>
@@ -243,15 +303,19 @@ export default function ListScreen() {
       />
 
       <MessageDialog
-        visible={checkedAction != null}
-        title={checkedAction === "uncheck" ? "Uncheck all items?" : "Remove checked items?"}
-        message={checkedAction === "uncheck" ? "All checked items will be returned to the active list." : "All checked items will be removed from this list."}
-        confirmLabel={checkedAction === "uncheck" ? "Uncheck all" : "Remove"}
-        destructive={checkedAction === "remove"}
+        visible={sectionAction !== null}
+        title={restoringSection ? `${restoreLabel} items?` : `Remove ${sectionName} items?`}
+        message={
+          restoringSection
+            ? `All ${sectionName} items will be returned to the active list.`
+            : `All ${sectionName} items will be permanently removed from this list.`
+        }
+        confirmLabel={restoringSection ? restoreLabel : "Remove"}
+        destructive={sectionAction?.action === "remove"}
         busy={busy}
-        error={checkedActionError}
-        onConfirm={handleCheckedItems}
-        onClose={() => setCheckedAction(null)}
+        error={sectionActionError}
+        onConfirm={handleSectionAction}
+        onClose={() => setSectionAction(null)}
       />
 
       <ItemDialog
@@ -280,6 +344,7 @@ export default function ListScreen() {
         <Text style={[sharedStyles.subtitle, styles.subtitle]}>List not found.</Text>
       ) : (
         <Animated.ScrollView
+          ref={scrollRef}
           style={styles.list}
           contentContainerStyle={sharedStyles.scrollContent}
           onScroll={handleScroll}
@@ -324,43 +389,23 @@ export default function ListScreen() {
                 </View>
               ) : (
                 <View style={styles.allChecked}>
-                  <CheckmarkIcon width={24} height={24} color={colors.secondary} />
-                  <Text style={sharedStyles.subtitle}>No remaining items.</Text>
+                  {checkedItems.length > 0 && (
+                    <CheckmarkIcon width={24} height={24} color={colors.secondary} />
+                  )}
+
+                  <Text style={sharedStyles.subtitle}>
+                    {totalItems === 0 ? "No active items." : "No remaining items."}
+                  </Text>
                 </View>
               )}
 
-              {checkedItems.length > 0 && (
+              {renderSection("checked", checkedItems)}
+
+              {savedItems.length > 0 && (
                 <>
-                  <View style={styles.checkedHeader}>
-                    <Pressable
-                      style={styles.checkedToggle}
-                      onPress={() => setCheckedExpanded((current) => !current)}
-                    >
-                      <View style={{ transform: [{ rotate: checkedExpanded ? "90deg" : "0deg" }] }}>
-                        <ForwardIcon width={16} height={16} color={colors.muted} />
-                      </View>
-                      <Text style={styles.checkedTitle}>Checked ({checkedItems.length})</Text>
-                    </Pressable>
+                  <View style={sharedStyles.divider} />
 
-                    <DropdownMenu
-                      disabled={busy}
-                      actions={[
-                        {
-                          label: "Uncheck all",
-                          onPress: () => {setCheckedActionError(null); setCheckedAction("uncheck")},
-                        },
-                        {
-                          label: "Remove checked items",
-                          destructive: true,
-                          onPress: () => {setCheckedActionError(null); setCheckedAction("remove")}
-                        }
-                      ]}
-                    />
-                  </View>
-
-                  {checkedExpanded && (
-                    <View style={sharedStyles.itemGroup}>{checkedItems.map(renderItem)}</View>
-                  )}
+                  {renderSection("saved_for_later", savedItems)}
                 </>
               )}
             </View>
@@ -400,23 +445,6 @@ const styles = StyleSheet.create({
   },
   itemSections: {
     gap: spacing.md,
-  },
-  checkedHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    marginTop: spacing.md,
-  },
-  checkedToggle: {
-    flex: 1,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.sm,
-    minHeight: layout.touchTarget,
-  },
-  checkedTitle: {
-    fontSize: fontSize.body,
-    fontWeight: "600",
-    color: colors.muted,
   },
   allChecked: {
     alignItems: "center",

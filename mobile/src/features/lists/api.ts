@@ -1,6 +1,13 @@
 import { apiDelete, apiGet, apiPatch, apiPost } from "@/lib/api";
 
-import type { ListItem, ListSummary, ListDetail, ListItemInput, ListItemChanges, ListItemSection } from "./types";
+import type {
+  ListItem,
+  ListSummary,
+  ListDetail,
+  ListItemInput,
+  ListItemChanges,
+  ListItemSection,
+} from "./types";
 
 export function getSpaceLists(spaceId: string): Promise<ListSummary[]> {
   return apiGet<ListSummary[]>(`/spaces/${spaceId}/lists`);
@@ -14,7 +21,11 @@ export function createListItem(listId: string, data: ListItemInput): Promise<Lis
   return apiPost<ListItem>(`/lists/${listId}/items`, data);
 }
 
-export function updateListItem(listId: string, itemId: string, changes: ListItemChanges): Promise<ListItem> {
+export function updateListItem(
+  listId: string,
+  itemId: string,
+  changes: ListItemChanges,
+): Promise<ListItem> {
   return apiPatch<ListItem>(`/lists/${listId}/items/${itemId}`, changes);
 }
 

@@ -5,15 +5,20 @@ import { useAuth } from "@/context/AuthContext";
 
 import {
   createListItem,
-  deleteCheckedListItems,
   deleteListItem,
   getListDetail,
   updateListItem,
+  restoreListSection,
+  deleteListSection,
   reorderListItems,
-  uncheckAllListItems,
 } from "@/features/lists/api";
 
-import type { ListDetail, ListItemChanges, ListItemInput } from "@/features/lists/types";
+import type {
+  ListDetail,
+  ListItemChanges,
+  ListItemInput,
+  ListItemSection,
+} from "@/features/lists/types";
 
 type ListResult = {
   scope: string;
@@ -127,6 +132,24 @@ export function useList(listId: string | undefined) {
   }
 
   function updateItem(itemId: string, changes: ListItemChanges) {
+    if (!list) throw new Error("List is not ready");
+
+    const optimistic = {
+      ...list,
+      items: list.items.map((item) =>
+        item.id === itemId
+          ? {
+              ...item,
+              ...changes,
+              checked: changes.saved_for_later ? false : (changes.checked ?? item.checked),
+              saved_for_later: changes.checked
+                ? false
+                : (changes.saved_for_later ?? item.saved_for_later),
+            }
+          : item,
+      ),
+    };
+
     return mutate(async (current) => {
       const updated = await updateListItem(current.id, itemId, changes);
 
@@ -134,7 +157,7 @@ export function useList(listId: string | undefined) {
         ...current,
         items: current.items.map((item) => (item.id === updated.id ? updated : item)),
       };
-    });
+    }, optimistic);
   }
 
   function deleteItem(itemId: string) {
@@ -148,10 +171,22 @@ export function useList(listId: string | undefined) {
     });
   }
 
-  function deleteCheckedItems() {
+  function restoreSection(section: ListItemSection) {
     return mutate(async (current) => {
-      const deletedIds = await deleteCheckedListItems(current.id);
-      const deleted = new Set(deletedIds);
+      const restored = new Set(await restoreListSection(current.id, section));
+
+      return {
+        ...current,
+        items: current.items.map((item) =>
+          restored.has(item.id) ? { ...item, checked: false, saved_for_later: false } : item,
+        ),
+      };
+    });
+  }
+
+  function deleteSection(section: ListItemSection) {
+    return mutate(async (current) => {
+      const deleted = new Set(await deleteListSection(current.id, section));
 
       return {
         ...current,
@@ -160,27 +195,13 @@ export function useList(listId: string | undefined) {
     });
   }
 
-  function uncheckAllItems() {
-    return mutate(async (current) => {
-      await uncheckAllListItems(current.id);
-
-      return {
-        ...current,
-        items: current.items.map((item) => ({
-          ...item,
-          checked: false,
-        })),
-      };
-    });
-  }
-
   async function reorderItems(activeIds: string[]) {
-    if (!list) {
-      throw new Error("List is not ready");
-    }
+    if (!list) throw new Error("List is not ready");
 
     const activeItems = new Map(
-      list.items.filter((item) => !item.checked).map((item) => [item.id, item]),
+      list.items
+        .filter((item) => !item.checked && !item.saved_for_later)
+        .map((item) => [item.id, item]),
     );
 
     if (
@@ -197,7 +218,9 @@ export function useList(listId: string | undefined) {
 
     const reordered = {
       ...list,
-      items: list.items.map((item) => (item.checked ? item : orderedItems[index++])),
+      items: list.items.map((item) =>
+        item.checked || item.saved_for_later ? item : orderedItems[index++],
+      ),
     };
 
     return mutate(async (current) => {
@@ -219,8 +242,8 @@ export function useList(listId: string | undefined) {
     createItem,
     updateItem,
     deleteItem,
-    deleteCheckedItems,
-    uncheckAllItems,
+    restoreSection,
+    deleteSection,
     reorderItems,
   };
 }
