@@ -2,24 +2,23 @@ from uuid import UUID
 import config
 
 import httpx
-from fastapi import Depends, HTTPException
+from fastapi import Depends, HTTPException, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 bearer_scheme = HTTPBearer(auto_error=False)
 
 
-def get_current_user_id(credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme)) -> UUID:
+def get_current_user_id(request: Request, credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme)) -> UUID:
     if credentials is None:
         raise HTTPException(status_code=401, detail="Authentication required")
 
     try:
-        response = httpx.get(
+        response = request.app.state.auth_client.get(
             f"{config.SUPABASE_URL}/auth/v1/user",
             headers={
                 "apikey": config.SUPABASE_PUBLISHABLE_KEY,
                 "Authorization": f"Bearer {credentials.credentials}",
             },
-            timeout=5,
         )
     except httpx.RequestError:
         raise HTTPException(status_code=503, detail="Authentication service unavailable")
