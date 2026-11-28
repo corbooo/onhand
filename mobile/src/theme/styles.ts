@@ -57,6 +57,10 @@ export const sharedStyles = StyleSheet.create({
     lineHeight: 24,
     color: colors.muted,
   },
+  caption: {
+    fontSize: fontSize.caption,
+    color: colors.muted,
+  },
   sectionTitle: {
     fontSize: fontSize.heading,
     fontWeight: "600",

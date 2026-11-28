@@ -11,7 +11,7 @@ import Animated, {
 
 import { colors } from "@/theme/colors";
 import { sharedStyles } from "@/theme/styles";
-import { fontSize, layout, radius, spacing } from "@/theme/tokens";
+import { layout, radius, spacing } from "@/theme/tokens";
 
 export function useCollapsibleTopBar() {
   const scrollY = useSharedValue(0);
@@ -82,7 +82,7 @@ export default function CollapsibleTopBar({
             </Text>
 
             {summary != null && (
-              <Text style={styles.summary} numberOfLines={1}>
+              <Text style={sharedStyles.caption} numberOfLines={1}>
                 {summary}
               </Text>
             )}
@@ -125,9 +125,5 @@ const styles = StyleSheet.create({
     flex: 1,
     minWidth: 0,
     gap: 2,
-  },
-  summary: {
-    fontSize: fontSize.caption,
-    color: colors.muted,
   },
 });

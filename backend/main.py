@@ -10,18 +10,23 @@ import httpx
 from auth import get_current_user_id
 from routers import inventories, lists, spaces
 
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    with pool, httpx.Client(
-        timeout=5,
-        limits=httpx.Limits(
-            max_connections=10,
-            max_keepalive_connections=5,
-            keepalive_expiry=60,
-        ),
-    ) as client:
+    with (
+        pool,
+        httpx.Client(
+            timeout=5,
+            limits=httpx.Limits(
+                max_connections=10,
+                max_keepalive_connections=5,
+                keepalive_expiry=60,
+            ),
+        ) as client,
+    ):
         app.state.auth_client = client
         yield
+
 
 app = FastAPI(title="onhand API", lifespan=lifespan)
 
@@ -35,6 +40,7 @@ app.add_middleware(
     allow_headers=["Authorization", "Content-Type"],
 )
 
+
 @app.middleware("http")
 async def measure_request_time(request: Request, call_next):
     start = perf_counter()
@@ -45,12 +51,10 @@ async def measure_request_time(request: Request, call_next):
     route = request.scope.get("route")
     path = getattr(route, "path", "unknown")
 
-    print(
-        f"{request.method} {path} | "
-        f"{response.status_code} | {elapsed:.1f} ms"
-    )
+    print(f"{request.method} {path} | {response.status_code} | {elapsed:.1f} ms")
 
     return response
+
 
 app.include_router(spaces.router)
 app.include_router(lists.router)

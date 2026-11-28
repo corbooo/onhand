@@ -63,27 +63,25 @@ export default function ItemDialog({
         />
       </View>
 
-      <View style={sharedStyles.formField}>
-        {showQuantity || quantity ? (
-          <View style={sharedStyles.formField}>
-            <Text style={sharedStyles.subtitle}>Quantity (optional)</Text>
+      {showQuantity || quantity ? (
+        <View style={sharedStyles.formField}>
+          <Text style={sharedStyles.subtitle}>Quantity (optional)</Text>
 
-            <TextInput
-              style={sharedStyles.input}
-              placeholder="e.g. 2 bottles"
-              placeholderTextColor={colors.muted}
-              value={quantity}
-              onChangeText={onChangeQuantity}
-              editable={!busy}
-              maxLength={100}
-            />
-          </View>
-        ) : (
-          <Pressable onPress={() => setShowQuantity(true)} disabled={busy}>
-            <Text style={sharedStyles.actionText}>+ Add quantity</Text>
-          </Pressable>
-        )}
-      </View>
+          <TextInput
+            style={sharedStyles.input}
+            placeholder="e.g. 2 bottles"
+            placeholderTextColor={colors.muted}
+            value={quantity}
+            onChangeText={onChangeQuantity}
+            editable={!busy}
+            maxLength={100}
+          />
+        </View>
+      ) : (
+        <Pressable onPress={() => setShowQuantity(true)} disabled={busy}>
+          <Text style={sharedStyles.actionText}>+ Add quantity</Text>
+        </Pressable>
+      )}
     </Dialog>
   );
 }

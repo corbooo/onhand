@@ -22,7 +22,7 @@ import { sharedStyles } from "@/theme/styles";
 import { fontSize, spacing } from "@/theme/tokens";
 
 export default function SpacesScreen() {
-  const { spaces, loading, error, userId, authLoading } = useSpaces();
+  const { spaces, loading, error, userId } = useSpaces();
   const router = useRouter();
   const { handleScroll, handleHeaderLayout, compactHeaderStyle } = useCollapsibleTopBar();
 
@@ -65,7 +65,7 @@ export default function SpacesScreen() {
           <View style={sharedStyles.divider} />
         </View>
 
-        {authLoading || loading ? (
+        {loading ? (
           <LoadingIndicator />
         ) : !userId ? (
           <EmptyState

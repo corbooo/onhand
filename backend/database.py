@@ -1,6 +1,3 @@
-from contextlib import contextmanager
-from time import perf_counter
-
 from psycopg.rows import dict_row
 from psycopg_pool import ConnectionPool
 
@@ -25,14 +22,5 @@ pool = ConnectionPool(
 )
 
 
-@contextmanager
 def get_connection():
-    start = perf_counter()
-
-    with pool.connection() as conn:
-        print(
-            f"DB checkout | "
-            f"{(perf_counter() - start) * 1000:.1f} ms"
-        )
-
-        yield conn
+    return pool.connection()

@@ -3,6 +3,7 @@ from uuid import UUID
 
 from pydantic import AfterValidator, BaseModel, Field
 
+
 def normalize_name(value: str) -> str:
     name = value.strip()
 
@@ -25,6 +26,7 @@ class ResourceNameRequest(BaseModel):
 
 # Spaces
 
+
 class SpaceResponse(BaseModel):
     id: UUID
     name: str
@@ -33,10 +35,12 @@ class SpaceResponse(BaseModel):
 
 # Lists
 
+
 class ListResponse(BaseModel):
     id: UUID
     space_id: UUID
     name: str
+
 
 class ListItemResponse(BaseModel):
     id: UUID
@@ -45,13 +49,16 @@ class ListItemResponse(BaseModel):
     checked: bool
     saved_for_later: bool
 
+
 class ListDetailResponse(ListResponse):
     space_name: str
     items: list[ListItemResponse]
 
+
 class ListItemCreateRequest(BaseModel):
     name: Name
     quantity: str = Field(default="", max_length=100)
+
 
 class ListItemUpdate(BaseModel):
     name: Name | None = None
@@ -62,13 +69,16 @@ class ListItemUpdate(BaseModel):
 
 # Inventories
 
+
 class InventoryResponse(BaseModel):
     id: UUID
     space_id: UUID
     name: str
 
+
 class InventoryLinkUpdate(BaseModel):
     linked_list_id: UUID | None
+
 
 class InventoryItemResponse(BaseModel):
     id: UUID
@@ -76,6 +86,7 @@ class InventoryItemResponse(BaseModel):
     quantity: float | None
     unit: str | None
     low_stock_threshold: float | None
+
 
 class InventoryDetailResponse(InventoryResponse):
     space_name: str
@@ -89,11 +100,13 @@ class InventoryItemCreateRequest(BaseModel):
     unit: str | None = Field(default=None, max_length=50)
     low_stock_threshold: float | None = Field(default=None, ge=0, allow_inf_nan=False)
 
+
 class InventoryItemUpdate(BaseModel):
     name: Name | None = None
     quantity: float | None = Field(default=None, ge=0, allow_inf_nan=False)
     unit: str | None = Field(default=None, max_length=50)
     low_stock_threshold: float | None = Field(default=None, ge=0, allow_inf_nan=False)
+
 
 class ItemReorderRequest(BaseModel):
     item_ids: list[UUID]

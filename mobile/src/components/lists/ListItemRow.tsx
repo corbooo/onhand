@@ -8,7 +8,7 @@ import DropdownMenu from "@/components/ui/DropdownMenu";
 
 import { colors } from "@/theme/colors";
 import { sharedStyles } from "@/theme/styles";
-import { fontSize, spacing } from "@/theme/tokens";
+import { spacing } from "@/theme/tokens";
 
 type ListItemRowProps = {
   name: string;
@@ -30,13 +30,15 @@ export default function ListItemRow({
   checked,
   savedForLater,
   divider = false,
-  toggleDisabled = false,
   disabled = false,
+  toggleDisabled = false,
   onToggle,
   onSaveForLater,
   onEdit,
   onRemove,
 }: ListItemRowProps) {
+  const isActive = !checked && !savedForLater;
+
   return (
     <View
       style={[
@@ -58,12 +60,16 @@ export default function ListItemRow({
 
       <View style={sharedStyles.itemDetails}>
         <Text
-          style={[sharedStyles.itemTitle, checked && styles.checked, savedForLater && styles.saved]}
+          style={[
+            sharedStyles.itemTitle,
+            !isActive && styles.secondaryText,
+            checked && styles.checkedText,
+          ]}
         >
           {name}
         </Text>
 
-        {!!quantity && <Text style={styles.quantity}>{quantity}</Text>}
+        {!!quantity && <Text style={sharedStyles.caption}>{quantity}</Text>}
       </View>
 
       <View style={sharedStyles.row}>
@@ -85,18 +91,12 @@ export default function ListItemRow({
 }
 
 const styles = StyleSheet.create({
-  checked: {
+  secondaryText: {
+    color: colors.muted,
+    fontWeight: "400",
+  },
+  checkedText: {
     textDecorationLine: "line-through",
-    color: colors.muted,
-    fontWeight: "400",
-  },
-  saved: {
-    color: colors.muted,
-    fontWeight: "400",
-  },
-  quantity: {
-    fontSize: fontSize.caption,
-    color: colors.muted,
   },
   checkCircle: {
     width: 20,

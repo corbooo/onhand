@@ -172,7 +172,8 @@ export default function InventoryScreen() {
   }
 
   async function openLinkDialog() {
-    if (!inventory) return;
+    if (!inventory || busy) return;
+
     setLinkDialog("link");
     setLinkError(null);
     setListsLoading(true);
@@ -254,6 +255,7 @@ export default function InventoryScreen() {
           {
             id: "add-item",
             label: "Add Item",
+            enabled: !busy,
             onPress: openCreateDialog,
           },
           inventory.linked_list_id

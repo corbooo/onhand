@@ -34,7 +34,7 @@ import type {
 
 import { colors } from "@/theme/colors";
 import { sharedStyles } from "@/theme/styles";
-import { fontSize, radius, spacing } from "@/theme/tokens";
+import { radius, spacing } from "@/theme/tokens";
 
 type ItemEditor = ListItemInput & {
   itemId?: string;
@@ -203,6 +203,7 @@ export default function ListScreen() {
         quantity={item.quantity}
         checked={item.checked}
         divider={index > 0 && !item.checked && !item.saved_for_later}
+        toggleDisabled={blocking || pendingItemIds.has(item.id)}
         disabled={busy}
         savedForLater={item.saved_for_later}
         onToggle={() =>
@@ -385,7 +386,7 @@ export default function ListScreen() {
                   {activeItems.length > 1 && (
                     <View style={styles.reorderHint}>
                       <DragIcon width={14} height={14} color={colors.muted} />
-                      <Text style={styles.hintText}>Hold to reorder</Text>
+                      <Text style={sharedStyles.caption}>Hold to reorder</Text>
                     </View>
                   )}
                 </View>
@@ -444,10 +445,6 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: spacing.xs,
-  },
-  hintText: {
-    fontSize: fontSize.caption,
-    color: colors.muted,
   },
   activeGroup: {
     borderWidth: 1,

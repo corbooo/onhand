@@ -8,7 +8,10 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 bearer_scheme = HTTPBearer(auto_error=False)
 
 
-def get_current_user_id(request: Request, credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme)) -> UUID:
+def get_current_user_id(
+    request: Request,
+    credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
+) -> UUID:
     if credentials is None:
         raise HTTPException(status_code=401, detail="Authentication required")
 
@@ -21,7 +24,9 @@ def get_current_user_id(request: Request, credentials: HTTPAuthorizationCredenti
             },
         )
     except httpx.RequestError:
-        raise HTTPException(status_code=503, detail="Authentication service unavailable")
+        raise HTTPException(
+            status_code=503, detail="Authentication service unavailable"
+        )
 
     if response.status_code in (401, 403):
         raise HTTPException(status_code=401, detail="Invalid or expired token")

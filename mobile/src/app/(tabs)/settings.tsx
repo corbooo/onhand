@@ -193,8 +193,12 @@ export default function SettingsScreen() {
 
         <View style={styles.footer}>
           <CMLogo width={44} height={44} />
-          <Text style={styles.copyright}>Designed and developed by Corbin Moseman</Text>
-          <Text style={styles.copyright}>© {new Date().getFullYear()} Corbin Moseman</Text>
+          <Text style={[sharedStyles.caption, styles.copyright]}>
+            Designed and developed by Corbin Moseman
+          </Text>
+          <Text style={[sharedStyles.caption, styles.copyright]}>
+            © {new Date().getFullYear()} Corbin Moseman
+          </Text>
         </View>
       </Animated.ScrollView>
     </SafeAreaView>
@@ -252,8 +256,6 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   copyright: {
-    fontSize: fontSize.caption,
-    color: colors.muted,
     textAlign: "center",
   },
 });

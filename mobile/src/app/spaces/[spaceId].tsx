@@ -55,17 +55,12 @@ export default function SpaceDetailScreen() {
   const space = spaces.find((item) => item.id === spaceId);
   const SpaceIcon = space?.is_personal ? PersonalIcon : SharedIcon;
 
-  const sortedResources = [...resources].sort((a, b) => {
-    if (sortOrder === "asc") {
-      return a.name.localeCompare(b.name);
-    }
-
-    if (sortOrder === "desc") {
-      return b.name.localeCompare(a.name);
-    }
-
-    return 0;
-  });
+  const sortedResources =
+    sortOrder === "default"
+      ? resources
+      : [...resources].sort((a, b) =>
+          sortOrder === "asc" ? a.name.localeCompare(b.name) : b.name.localeCompare(a.name),
+        );
 
   function openCreateDialog(type: ResourceType) {
     setNameError(null);

@@ -19,13 +19,12 @@ export function useResourceDetail<Item extends { id: string }, T extends { items
   const scope = !authLoading && userId && resourceId ? `${userId}:${resourceId}` : null;
 
   const [result, setResult] = useState<ResourceResult<T> | null>(null);
-  const [busy, setBusy] = useState(false);
+  const [blocking, setBlocking] = useState(false);
+  const [pendingItemIds, setPendingItemIds] = useState<Set<string>>(new Set());
 
   const requestVersion = useRef(0);
-  const writing = useRef(false);
-
-  const [pendingItemIds, setPendingItemIds] = useState<Set<string>>(new Set());
-  const pending = useRef(new Map<string, symbol>());
+  const exclusiveMutation = useRef(false);
+  const pendingRequests = useRef(new Map<string, symbol>());
 
   const current = result?.scope === scope ? result : null;
 
@@ -35,19 +34,20 @@ export function useResourceDetail<Item extends { id: string }, T extends { items
 
   useEffect(() => {
     setResult(null);
-    setBusy(false);
+    setBlocking(false);
     setPendingItemIds(new Set());
 
     return () => {
       requestVersion.current++;
-      writing.current = false;
-      pending.current.clear();
+      exclusiveMutation.current = false;
+      pendingRequests.current.clear();
     };
   }, [scope]);
 
   useFocusEffect(
     useCallback(() => {
-      if (!scope || !resourceId || writing.current || pending.current.size > 0) return;
+      if (!scope || !resourceId || exclusiveMutation.current || pendingRequests.current.size > 0)
+        return;
 
       let active = true;
       const version = ++requestVersion.current;
@@ -75,13 +75,13 @@ export function useResourceDetail<Item extends { id: string }, T extends { items
   );
 
   async function mutate(change: (current: T) => Promise<T>, optimistic?: (current: T) => T) {
-    if (!data || !scope || writing.current || pending.current.size > 0)
+    if (!data || !scope || exclusiveMutation.current || pendingRequests.current.size > 0)
       throw new Error("Resource is not ready");
 
-    writing.current = true;
+    exclusiveMutation.current = true;
     const version = ++requestVersion.current;
 
-    setBusy(true);
+    setBlocking(true);
 
     try {
       if (optimistic) {
@@ -101,8 +101,8 @@ export function useResourceDetail<Item extends { id: string }, T extends { items
       throw error;
     } finally {
       if (requestVersion.current === version) {
-        writing.current = false;
-        setBusy(false);
+        exclusiveMutation.current = false;
+        setBlocking(false);
       }
     }
   }
@@ -143,7 +143,7 @@ export function useResourceDetail<Item extends { id: string }, T extends { items
     optimistic: (item: Item) => Item,
     change: (current: T) => Promise<Item>,
   ) {
-    if (!data || !scope || writing.current || pending.current.has(itemId))
+    if (!data || !scope || exclusiveMutation.current || pendingRequests.current.has(itemId))
       throw new Error("Item is not ready");
 
     const original = data.items.find((item) => item.id === itemId);
@@ -153,8 +153,8 @@ export function useResourceDetail<Item extends { id: string }, T extends { items
     const updated = optimistic(original);
     const token = Symbol();
 
-    pending.current.set(itemId, token);
-    setPendingItemIds(new Set(pending.current.keys()));
+    pendingRequests.current.set(itemId, token);
+    setPendingItemIds(new Set(pendingRequests.current.keys()));
 
     requestVersion.current++;
 
@@ -179,19 +179,19 @@ export function useResourceDetail<Item extends { id: string }, T extends { items
 
       const confirmed = await change(data);
 
-      if (pending.current.get(itemId) === token) {
+      if (pendingRequests.current.get(itemId) === token) {
         replaceItem(confirmed);
       }
     } catch (error) {
-      if (pending.current.get(itemId) === token) {
+      if (pendingRequests.current.get(itemId) === token) {
         replaceItem(original);
       }
 
       throw error;
     } finally {
-      if (pending.current.get(itemId) === token) {
-        pending.current.delete(itemId);
-        setPendingItemIds(new Set(pending.current.keys()));
+      if (pendingRequests.current.get(itemId) === token) {
+        pendingRequests.current.delete(itemId);
+        setPendingItemIds(new Set(pendingRequests.current.keys()));
       }
     }
   }
@@ -201,8 +201,8 @@ export function useResourceDetail<Item extends { id: string }, T extends { items
     loading,
     error,
     userId,
-    busy: busy || pendingItemIds.size > 0,
-    blocking: busy,
+    busy: blocking || pendingItemIds.size > 0,
+    blocking,
     pendingItemIds,
     mutate,
     insertItem,
