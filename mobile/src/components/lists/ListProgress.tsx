@@ -24,10 +24,10 @@ export default function ListProgress({ remaining, checked }: ListProgressProps) 
         </View>
 
         <View style={styles.checked}>
-          <Text style={sharedStyles.sectionTitle}>
+          <Text style={sharedStyles.itemTitle}>
             {checked} of {total}
           </Text>
-          <Text style={sharedStyles.subtitle}>Checked off</Text>
+          <Text style={styles.caption}>Checked off</Text>
         </View>
       </View>
 
@@ -46,11 +46,16 @@ const styles = StyleSheet.create({
     marginBottom: spacing.md,
   },
   remaining: {
+    fontSize: fontSize.display,
     color: colors.primary,
   },
   checked: {
     alignItems: "flex-end",
     gap: spacing.xs,
+  },
+  caption: {
+    fontSize: fontSize.caption,
+    color: colors.muted,
   },
   track: {
     height: 5,

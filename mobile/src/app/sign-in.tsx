@@ -1,5 +1,6 @@
 import { useState } from "react";
 import {
+  Image,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -15,7 +16,6 @@ import * as Linking from "expo-linking";
 import * as WebBrowser from "expo-web-browser";
 
 import BackIcon from "@/assets/icons/back.svg";
-import GoogleIcon from "@/assets/images/google.svg";
 import OnHandWordmark from "@/assets/images/wordmark.svg";
 
 import MessageDialog from "@/components/dialogs/MessageDialog";
@@ -211,7 +211,11 @@ export default function SignInScreen() {
               onPress={handleGoogleSignIn}
               disabled={loading}
             >
-              <GoogleIcon width={20} height={20} />
+              <Image
+                source={require("@/assets/images/google.png")}
+                style={styles.googleIcon}
+                resizeMode="contain"
+              />
               <Text style={sharedStyles.itemTitle}>Continue with Google</Text>
             </Pressable>
 
@@ -282,6 +286,10 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     borderRadius: radius.sm,
     backgroundColor: colors.surface,
+  },
+  googleIcon: {
+    width: 20,
+    height: 20,
   },
   switchButton: {
     paddingVertical: spacing.sm,

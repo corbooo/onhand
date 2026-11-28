@@ -8,6 +8,7 @@ import DropdownMenu from "@/components/ui/DropdownMenu";
 
 import { colors } from "@/theme/colors";
 import { sharedStyles } from "@/theme/styles";
+import { fontSize, spacing } from "@/theme/tokens";
 
 type ListItemRowProps = {
   name: string;
@@ -35,13 +36,13 @@ export default function ListItemRow({
   onRemove,
 }: ListItemRowProps) {
   return (
-    <View style={[sharedStyles.row, sharedStyles.itemRow, divider && sharedStyles.itemDivider]}>
+    <View style={[sharedStyles.row, sharedStyles.itemRow,(checked || savedForLater) && styles.secondaryRow, divider && sharedStyles.itemDivider]}>
       <Pressable style={sharedStyles.iconTarget} onPress={onToggle} disabled={disabled}>
         {savedForLater ? (
-          <RestoreIcon width={20} height={20} color={colors.secondary} />
+          <RestoreIcon width={26} height={26} color={colors.muted} />
         ) : (
           <View style={[styles.checkCircle, checked && styles.checkedCircle]}>
-            {checked && <CheckmarkIcon width={12} height={12} color={colors.background} />}
+            {checked && <CheckmarkIcon width={12} height={12} color={colors.secondary} />}
           </View>
         )}
       </Pressable>
@@ -53,7 +54,7 @@ export default function ListItemRow({
           {name}
         </Text>
 
-        {!!quantity && <Text style={sharedStyles.subtitle}>{quantity}</Text>}
+        {!!quantity && <Text style={styles.quantity}>{quantity}</Text>}
       </View>
 
       <View style={sharedStyles.row}>
@@ -78,8 +79,14 @@ const styles = StyleSheet.create({
   checked: {
     textDecorationLine: "line-through",
     color: colors.muted,
+    fontWeight: "400",
   },
   saved: {
+    color: colors.muted,
+    fontWeight: "400",
+  },
+  quantity: {
+    fontSize: fontSize.caption,
     color: colors.muted,
   },
   checkCircle: {
@@ -92,7 +99,11 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   checkedCircle: {
-    backgroundColor: colors.secondary,
+    backgroundColor: colors.background,
     borderColor: colors.secondary,
+  },
+  secondaryRow: {
+    minHeight: 56,
+    paddingVertical: spacing.xs,
   },
 });

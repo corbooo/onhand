@@ -15,6 +15,7 @@ export const fontSize = {
   body: 16,
   heading: 20,
   title: 32,
+  display: 48,
 } as const;
 
 export const layout = {

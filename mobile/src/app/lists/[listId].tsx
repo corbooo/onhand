@@ -199,7 +199,7 @@ export default function ListScreen() {
         name={item.name}
         quantity={item.quantity}
         checked={item.checked}
-        divider={index > 0}
+        divider={index > 0 && !item.checked && !item.saved_for_later}
         disabled={busy}
         savedForLater={item.saved_for_later}
         onToggle={() =>
@@ -247,7 +247,9 @@ export default function ListScreen() {
           />
         }
       >
-        <View style={sharedStyles.itemGroup}>{items.map(renderItem)}</View>
+        <View style={styles.secondaryGroup}>
+          {items.map(renderItem)}
+        </View>
       </CollapsibleSection>
     );
   }
@@ -386,7 +388,7 @@ export default function ListScreen() {
               )}
 
               {activeItems.length > 0 ? (
-                <View style={sharedStyles.itemGroup}>
+                <View style={[sharedStyles.itemGroup, styles.activeGroup]}>
                   <SortableGroup
                     data={activeItems}
                     scrollRef={scrollRef}
@@ -443,13 +445,21 @@ const styles = StyleSheet.create({
     fontSize: fontSize.caption,
     color: colors.muted,
   },
-    allChecked: {
+  activeGroup: {
+    borderWidth: 1,
+    borderColor: colors.borderWarm,
+  },
+  secondaryGroup: {
+    paddingHorizontal: spacing.md,
+  },
+  allChecked: {
     alignItems: "center",
     paddingVertical: spacing.lg,
     gap: spacing.sm,
   },
   checkedHeader: {
-    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
     borderRadius: radius.lg,
     paddingHorizontal: spacing.sm,
   },
