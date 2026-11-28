@@ -17,9 +17,7 @@ export default function ListProgress({ remaining, checked }: ListProgressProps) 
     <View style={[sharedStyles.card, styles.card]}>
       <View style={sharedStyles.rowBetween}>
         <View>
-          <Text style={[sharedStyles.title, styles.remaining]}>
-            {remaining}
-          </Text>
+          <Text style={[sharedStyles.title, styles.remaining]}>{remaining}</Text>
           <Text style={sharedStyles.itemTitle}>Remaining</Text>
         </View>
 
@@ -32,9 +30,7 @@ export default function ListProgress({ remaining, checked }: ListProgressProps) 
       </View>
 
       <View style={styles.track}>
-        <View
-          style={[styles.fill, { width: `${progress * 100}%` }]}
-        />
+        <View style={[styles.fill, { width: `${progress * 100}%` }]} />
       </View>
     </View>
   );

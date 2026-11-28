@@ -24,7 +24,7 @@ export function useInventory(inventoryId: string | undefined) {
     busy,
     mutate,
   } = useResourceDetail(inventoryId, getInventoryDetail);
-  
+
   function saveItem(input: InventoryItemInput, itemId?: string) {
     return mutate(async (current) => {
       const savedItem = itemId

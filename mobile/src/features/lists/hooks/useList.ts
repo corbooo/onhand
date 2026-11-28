@@ -11,7 +11,9 @@ import {
 } from "@/features/lists/api";
 
 import type {
-ListItemChanges,
+  ListItem,
+  ListDetail,
+  ListItemChanges,
   ListItemInput,
   ListItemSection,
 } from "@/features/lists/types";
@@ -23,9 +25,11 @@ export function useList(listId: string | undefined) {
     error,
     userId,
     busy,
+    blocking,
+    pendingItemIds,
     mutate,
-  } = useResourceDetail(listId, getListDetail);
-
+    mutateItem,
+  } = useResourceDetail<ListItem, ListDetail>(listId, getListDetail);
 
   function createItem(input: ListItemInput) {
     return mutate(async (current) => {
@@ -39,32 +43,18 @@ export function useList(listId: string | undefined) {
   }
 
   function updateItem(itemId: string, changes: ListItemChanges) {
-    if (!list) throw new Error("List is not ready");
-
-    const optimistic = {
-      ...list,
-      items: list.items.map((item) =>
-        item.id === itemId
-          ? {
-              ...item,
-              ...changes,
-              checked: changes.saved_for_later ? false : (changes.checked ?? item.checked),
-              saved_for_later: changes.checked
-                ? false
-                : (changes.saved_for_later ?? item.saved_for_later),
-            }
-          : item,
-      ),
-    };
-
-    return mutate(async (current) => {
-      const updated = await updateListItem(current.id, itemId, changes);
-
-      return {
-        ...current,
-        items: current.items.map((item) => (item.id === updated.id ? updated : item)),
-      };
-    }, optimistic);
+    return mutateItem(
+      itemId,
+      (item) => ({
+        ...item,
+        ...changes,
+        checked: changes.saved_for_later ? false : (changes.checked ?? item.checked),
+        saved_for_later: changes.checked
+          ? false
+          : (changes.saved_for_later ?? item.saved_for_later),
+      }),
+      (current) => updateListItem(current.id, itemId, changes),
+    );
   }
 
   function deleteItem(itemId: string) {
@@ -146,6 +136,8 @@ export function useList(listId: string | undefined) {
     error,
     userId,
     busy,
+    blocking,
+    pendingItemIds,
     createItem,
     updateItem,
     deleteItem,

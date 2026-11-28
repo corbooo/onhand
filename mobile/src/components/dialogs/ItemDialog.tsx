@@ -34,7 +34,7 @@ export default function ItemDialog({
   onClose,
 }: ItemDialogProps) {
   const canSubmit = name.trim().length > 0 && !busy;
-  
+
   const [showQuantity, setShowQuantity] = useState(!!quantity);
 
   return (
@@ -79,10 +79,7 @@ export default function ItemDialog({
             />
           </View>
         ) : (
-          <Pressable
-            onPress={() => setShowQuantity(true)}
-            disabled={busy}
-          >
+          <Pressable onPress={() => setShowQuantity(true)} disabled={busy}>
             <Text style={sharedStyles.actionText}>+ Add quantity</Text>
           </Pressable>
         )}

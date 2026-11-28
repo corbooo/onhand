@@ -6,7 +6,7 @@ import Animated, { useAnimatedRef } from "react-native-reanimated";
 import { Stack, useLocalSearchParams } from "expo-router";
 
 import CheckmarkIcon from "@/assets/icons/checkmark.svg";
-import DragIcon from "@/assets/icons/drag.svg"
+import DragIcon from "@/assets/icons/drag.svg";
 import ListIcon from "@/assets/icons/list.svg";
 import SavedIcon from "@/assets/icons/saved.svg";
 
@@ -55,6 +55,8 @@ export default function ListScreen() {
     error,
     userId,
     busy,
+    blocking,
+    pendingItemIds,
     createItem,
     updateItem,
     deleteItem,
@@ -128,7 +130,7 @@ export default function ListScreen() {
   }
 
   async function handleItemChange(itemId: string, changes: ListItemChanges) {
-    if (!list || busy) return;
+    if (!list || blocking || pendingItemIds.has(itemId)) return;
 
     try {
       await updateItem(itemId, changes);
@@ -229,7 +231,13 @@ export default function ListScreen() {
         title={`${saved ? "Saved for later" : "Checked"} (${items.length})`}
         defaultExpanded={!saved}
         headerStyle={saved ? undefined : styles.checkedHeader}
-        icon={saved ? <SavedIcon width={18} height={18} color={colors.muted} /> : <CheckmarkIcon width={18} height={18} color={colors.secondary}/>}
+        icon={
+          saved ? (
+            <SavedIcon width={18} height={18} color={colors.muted} />
+          ) : (
+            <CheckmarkIcon width={18} height={18} color={colors.secondary} />
+          )
+        }
         action={
           <DropdownMenu
             disabled={busy}
@@ -247,9 +255,7 @@ export default function ListScreen() {
           />
         }
       >
-        <View style={styles.secondaryGroup}>
-          {items.map(renderItem)}
-        </View>
+        <View style={styles.secondaryGroup}>{items.map(renderItem)}</View>
       </CollapsibleSection>
     );
   }
@@ -334,7 +340,7 @@ export default function ListScreen() {
           }
           onConfirm={saveItem}
           onClose={() => setEditor(null)}
-        />        
+        />
       )}
 
       {loading ? (
@@ -361,10 +367,7 @@ export default function ListScreen() {
             onLayout={handleHeaderLayout}
           />
 
-          <ListProgress
-            remaining={activeItems.length}
-            checked={checkedItems.length}
-          />
+          <ListProgress remaining={activeItems.length} checked={checkedItems.length} />
 
           {list.items.length === 0 ? (
             <EmptyState

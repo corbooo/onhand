@@ -16,6 +16,7 @@ type ListItemRowProps = {
   checked: boolean;
   savedForLater: boolean;
   divider?: boolean;
+  toggleDisabled?: boolean;
   disabled?: boolean;
   onToggle: () => void;
   onSaveForLater: () => void;
@@ -29,6 +30,7 @@ export default function ListItemRow({
   checked,
   savedForLater,
   divider = false,
+  toggleDisabled = false,
   disabled = false,
   onToggle,
   onSaveForLater,
@@ -36,8 +38,15 @@ export default function ListItemRow({
   onRemove,
 }: ListItemRowProps) {
   return (
-    <View style={[sharedStyles.row, sharedStyles.itemRow,(checked || savedForLater) && styles.secondaryRow, divider && sharedStyles.itemDivider]}>
-      <Pressable style={sharedStyles.iconTarget} onPress={onToggle} disabled={disabled}>
+    <View
+      style={[
+        sharedStyles.row,
+        sharedStyles.itemRow,
+        (checked || savedForLater) && styles.secondaryRow,
+        divider && sharedStyles.itemDivider,
+      ]}
+    >
+      <Pressable style={sharedStyles.iconTarget} onPress={onToggle} disabled={toggleDisabled}>
         {savedForLater ? (
           <RestoreIcon width={26} height={26} color={colors.muted} />
         ) : (
