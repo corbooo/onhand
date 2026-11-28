@@ -47,8 +47,7 @@ export function useResourceDetail<Item extends { id: string }, T extends { items
 
   useFocusEffect(
     useCallback(() => {
-      if (!scope || !resourceId || writing.current || pending.current.size > 0)
-        throw new Error("Resource is not ready");
+      if (!scope || !resourceId || writing.current || pending.current.size > 0) return;
 
       let active = true;
       const version = ++requestVersion.current;
@@ -75,8 +74,9 @@ export function useResourceDetail<Item extends { id: string }, T extends { items
     }, [scope, resourceId, loadResource]),
   );
 
-  async function mutate(change: (current: T) => Promise<T>, optimistic?: T) {
-    if (!data || !scope || writing.current) throw new Error("Resource is not ready");
+  async function mutate(change: (current: T) => Promise<T>, optimistic?: (current: T) => T) {
+    if (!data || !scope || writing.current || pending.current.size > 0)
+      throw new Error("Resource is not ready");
 
     writing.current = true;
     const version = ++requestVersion.current;
@@ -84,8 +84,8 @@ export function useResourceDetail<Item extends { id: string }, T extends { items
     setBusy(true);
 
     try {
-      if (optimistic !== undefined) {
-        setResult({ scope, data: optimistic, error: null });
+      if (optimistic) {
+        setResult({ scope, data: optimistic(data), error: null });
       }
 
       const updated = await change(data);
@@ -105,6 +105,37 @@ export function useResourceDetail<Item extends { id: string }, T extends { items
         setBusy(false);
       }
     }
+  }
+
+  function insertItem(temporaryItem: Item, create: (current: T) => Promise<Item>) {
+    return mutate(
+      async (current) => {
+        const item = await create(current);
+
+        return {
+          ...current,
+          items: [...current.items, item],
+        };
+      },
+      (current) => ({
+        ...current,
+        items: [...current.items, temporaryItem],
+      }),
+    );
+  }
+
+  function removeResourceItem(itemId: string, remove: (current: T) => Promise<void>) {
+    function withoutItem(current: T): T {
+      return {
+        ...current,
+        items: current.items.filter((item) => item.id !== itemId),
+      };
+    }
+
+    return mutate(async (current) => {
+      await remove(current);
+      return withoutItem(current);
+    }, withoutItem);
   }
 
   async function mutateItem(
@@ -174,6 +205,8 @@ export function useResourceDetail<Item extends { id: string }, T extends { items
     blocking: busy,
     pendingItemIds,
     mutate,
+    insertItem,
+    removeResourceItem,
     mutateItem,
   };
 }

@@ -157,10 +157,16 @@ export default function InventoryScreen() {
     const payload = { name, quantity, unit, low_stock_threshold: threshold };
     setFormError(null);
 
+    const submittedEditor = editor;
+
     try {
-      await persistItem(payload, editor.mode === "edit" ? editor.itemId : undefined);
+      const request = persistItem(payload, editor.mode === "edit" ? editor.itemId : undefined);
+
       setEditor(null);
+
+      await request;
     } catch (error) {
+      setEditor(submittedEditor);
       setFormError(error instanceof Error ? error.message : "Could not save item");
     }
   }

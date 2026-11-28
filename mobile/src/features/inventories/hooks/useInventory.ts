@@ -23,32 +23,31 @@ export function useInventory(inventoryId: string | undefined) {
     userId,
     busy,
     mutate,
-  } = useResourceDetail(inventoryId, getInventoryDetail);
+    mutateItem,
+    insertItem,
+    removeResourceItem,
+  } = useResourceDetail<InventoryItem, InventoryDetail>(inventoryId, getInventoryDetail);
 
   function saveItem(input: InventoryItemInput, itemId?: string) {
-    return mutate(async (current) => {
-      const savedItem = itemId
-        ? await updateInventoryItem(current.id, itemId, input)
-        : await createInventoryItem(current.id, input);
+    if (itemId) {
+      return mutateItem(
+        itemId,
+        (item) => ({ ...item, ...input }),
+        (current) => updateInventoryItem(current.id, itemId, input),
+      );
+    }
 
-      return {
-        ...current,
-        items: itemId
-          ? current.items.map((item) => (item.id === savedItem.id ? savedItem : item))
-          : [...current.items, savedItem],
-      };
-    });
+    return insertItem(
+      {
+        id: "pending",
+        ...input,
+      },
+      (current) => createInventoryItem(current.id, input),
+    );
   }
 
   function removeItem(itemId: string) {
-    return mutate(async (current) => {
-      await deleteInventoryItem(current.id, itemId);
-
-      return {
-        ...current,
-        items: current.items.filter((item) => item.id !== itemId),
-      };
-    });
+    return removeResourceItem(itemId, (current) => deleteInventoryItem(current.id, itemId));
   }
 
   async function reorderItems(items: InventoryItem[]) {
@@ -58,14 +57,17 @@ export function useInventory(inventoryId: string | undefined) {
 
     const reordered = { ...inventory, items };
 
-    return mutate(async (current) => {
-      await reorderInventoryItems(
-        current.id,
-        items.map((item) => item.id),
-      );
+    return mutate(
+      async (current) => {
+        await reorderInventoryItems(
+          current.id,
+          items.map((item) => item.id),
+        );
 
-      return reordered;
-    }, reordered);
+        return reordered;
+      },
+      () => reordered,
+    );
   }
 
   function updateLinkedList(listId: string | null) {

@@ -116,15 +116,16 @@ export default function ListScreen() {
 
     setFormError(null);
 
+    const submittedEditor = editor;
+
     try {
-      if (editor.itemId) {
-        await updateItem(editor.itemId, input);
-      } else {
-        await createItem(input);
-      }
+      const request = editor.itemId ? updateItem(editor.itemId, input) : createItem(input);
 
       setEditor(null);
+
+      await request;
     } catch (error) {
+      setEditor(submittedEditor);
       setFormError(error instanceof Error ? error.message : "Could not save item");
     }
   }

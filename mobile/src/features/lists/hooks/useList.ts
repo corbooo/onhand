@@ -28,18 +28,21 @@ export function useList(listId: string | undefined) {
     blocking,
     pendingItemIds,
     mutate,
+    insertItem,
+    removeResourceItem,
     mutateItem,
   } = useResourceDetail<ListItem, ListDetail>(listId, getListDetail);
 
   function createItem(input: ListItemInput) {
-    return mutate(async (current) => {
-      const item = await createListItem(current.id, input);
-
-      return {
-        ...current,
-        items: [...current.items, item],
-      };
-    });
+    return insertItem(
+      {
+        id: "pending",
+        ...input,
+        checked: false,
+        saved_for_later: false,
+      },
+      (current) => createListItem(current.id, input),
+    );
   }
 
   function updateItem(itemId: string, changes: ListItemChanges) {
@@ -58,38 +61,45 @@ export function useList(listId: string | undefined) {
   }
 
   function deleteItem(itemId: string) {
-    return mutate(async (current) => {
-      await deleteListItem(current.id, itemId);
-
-      return {
-        ...current,
-        items: current.items.filter((item) => item.id !== itemId),
-      };
-    });
+    return removeResourceItem(itemId, (current) => deleteListItem(current.id, itemId));
   }
 
   function restoreSection(section: ListItemSection) {
-    return mutate(async (current) => {
-      const restored = new Set(await restoreListSection(current.id, section));
+    return mutate(
+      async (current) => {
+        const restored = new Set(await restoreListSection(current.id, section));
 
-      return {
+        return {
+          ...current,
+          items: current.items.map((item) =>
+            restored.has(item.id) ? { ...item, checked: false, saved_for_later: false } : item,
+          ),
+        };
+      },
+      (current) => ({
         ...current,
         items: current.items.map((item) =>
-          restored.has(item.id) ? { ...item, checked: false, saved_for_later: false } : item,
+          item[section] ? { ...item, checked: false, saved_for_later: false } : item,
         ),
-      };
-    });
+      }),
+    );
   }
 
   function deleteSection(section: ListItemSection) {
-    return mutate(async (current) => {
-      const deleted = new Set(await deleteListSection(current.id, section));
+    return mutate(
+      async (current) => {
+        const deleted = new Set(await deleteListSection(current.id, section));
 
-      return {
+        return {
+          ...current,
+          items: current.items.filter((item) => !deleted.has(item.id)),
+        };
+      },
+      (current) => ({
         ...current,
-        items: current.items.filter((item) => !deleted.has(item.id)),
-      };
-    });
+        items: current.items.filter((item) => !item[section]),
+      }),
+    );
   }
 
   async function reorderItems(activeIds: string[]) {
@@ -120,14 +130,17 @@ export function useList(listId: string | undefined) {
       ),
     };
 
-    return mutate(async (current) => {
-      await reorderListItems(
-        current.id,
-        reordered.items.map((item) => item.id),
-      );
+    return mutate(
+      async (current) => {
+        await reorderListItems(
+          current.id,
+          reordered.items.map((item) => item.id),
+        );
 
-      return reordered;
-    }, reordered);
+        return reordered;
+      },
+      () => reordered,
+    );
   }
 
   return {
