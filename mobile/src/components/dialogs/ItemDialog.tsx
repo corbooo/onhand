@@ -1,4 +1,5 @@
-import { Text, TextInput, View } from "react-native";
+import { useState } from "react";
+import { Pressable, Text, TextInput, View } from "react-native";
 
 import Dialog from "@/components/dialogs/Dialog";
 
@@ -33,6 +34,8 @@ export default function ItemDialog({
   onClose,
 }: ItemDialogProps) {
   const canSubmit = name.trim().length > 0 && !busy;
+  
+  const [showQuantity, setShowQuantity] = useState(!!quantity);
 
   return (
     <Dialog
@@ -61,17 +64,28 @@ export default function ItemDialog({
       </View>
 
       <View style={sharedStyles.formField}>
-        <Text style={sharedStyles.subtitle}>Quantity (optional)</Text>
+        {showQuantity || quantity ? (
+          <View style={sharedStyles.formField}>
+            <Text style={sharedStyles.subtitle}>Quantity (optional)</Text>
 
-        <TextInput
-          style={sharedStyles.input}
-          placeholder="Quantity"
-          placeholderTextColor={colors.muted}
-          value={quantity}
-          onChangeText={onChangeQuantity}
-          editable={!busy}
-          maxLength={100}
-        />
+            <TextInput
+              style={sharedStyles.input}
+              placeholder="e.g. 2 bottles"
+              placeholderTextColor={colors.muted}
+              value={quantity}
+              onChangeText={onChangeQuantity}
+              editable={!busy}
+              maxLength={100}
+            />
+          </View>
+        ) : (
+          <Pressable
+            onPress={() => setShowQuantity(true)}
+            disabled={busy}
+          >
+            <Text style={sharedStyles.actionText}>+ Add quantity</Text>
+          </Pressable>
+        )}
       </View>
     </Dialog>
   );

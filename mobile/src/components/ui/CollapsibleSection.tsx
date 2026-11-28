@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { ReactNode } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
+import type { StyleProp, ViewStyle } from "react-native";
 
 import ForwardIcon from "@/assets/icons/forward.svg";
 
@@ -10,6 +11,7 @@ import { fontSize, layout, spacing } from "@/theme/tokens";
 type CollapsibleSectionProps = {
   title: string;
   defaultExpanded?: boolean;
+  headerStyle?: StyleProp<ViewStyle>;
   icon?: ReactNode;
   action?: ReactNode;
   children: ReactNode;
@@ -18,6 +20,7 @@ type CollapsibleSectionProps = {
 export default function CollapsibleSection({
   title,
   defaultExpanded = true,
+  headerStyle,
   icon,
   action,
   children,
@@ -26,7 +29,7 @@ export default function CollapsibleSection({
 
   return (
     <View style={styles.section}>
-      <View style={styles.header}>
+      <View style={[styles.header, headerStyle]}>
         <Pressable style={styles.toggle} onPress={() => setExpanded((current) => !current)}>
           <View style={{ transform: [{ rotate: expanded ? "90deg" : "0deg" }] }}>
             <ForwardIcon width={16} height={16} color={colors.muted} />

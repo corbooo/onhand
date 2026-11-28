@@ -6,6 +6,7 @@ import Animated, { useAnimatedRef } from "react-native-reanimated";
 import { Stack, useLocalSearchParams } from "expo-router";
 
 import CheckmarkIcon from "@/assets/icons/checkmark.svg";
+import DragIcon from "@/assets/icons/drag.svg"
 import ListIcon from "@/assets/icons/list.svg";
 import SavedIcon from "@/assets/icons/saved.svg";
 
@@ -15,6 +16,7 @@ import DropdownMenu from "@/components/ui/DropdownMenu";
 import EmptyState from "@/components/ui/EmptyState";
 import ItemDialog from "@/components/dialogs/ItemDialog";
 import ListItemRow from "@/components/lists/ListItemRow";
+import ListProgress from "@/components/lists/ListProgress";
 import LoadingIndicator from "@/components/ui/LoadingIndicator";
 import MessageDialog from "@/components/dialogs/MessageDialog";
 import ResourceHeader from "@/components/ui/ResourceHeader";
@@ -32,7 +34,7 @@ import type {
 
 import { colors } from "@/theme/colors";
 import { sharedStyles } from "@/theme/styles";
-import { fontSize, spacing } from "@/theme/tokens";
+import { fontSize, radius, spacing } from "@/theme/tokens";
 
 type ItemEditor = ListItemInput & {
   itemId?: string;
@@ -76,10 +78,6 @@ export default function ListScreen() {
   const checkedItems = list?.items.filter((item) => item.checked) ?? [];
   const savedItems = list?.items.filter((item) => item.saved_for_later) ?? [];
   const totalItems = activeItems.length + checkedItems.length;
-  const checkedCount = checkedItems.length;
-  const checkedProgress = totalItems > 0 ? checkedCount / totalItems : 0;
-  const progressSummary =
-    totalItems === 0 ? "0 items" : `${checkedCount} of ${totalItems} checked off`;
 
   function openCreateDialog() {
     if (busy) return;
@@ -227,9 +225,11 @@ export default function ListScreen() {
 
     return (
       <CollapsibleSection
+        key={section}
         title={`${saved ? "Saved for later" : "Checked"} (${items.length})`}
         defaultExpanded={!saved}
-        icon={saved ? <SavedIcon width={18} height={18} color={colors.muted} /> : undefined}
+        headerStyle={saved ? undefined : styles.checkedHeader}
+        icon={saved ? <SavedIcon width={18} height={18} color={colors.muted} /> : <CheckmarkIcon width={18} height={18} color={colors.secondary}/>}
         action={
           <DropdownMenu
             disabled={busy}
@@ -275,7 +275,6 @@ export default function ListScreen() {
         icon={<ListIcon width={26} height={26} color={colors.primary} />}
         label={list?.space_name}
         title={list?.name}
-        summary={progressSummary}
         animatedStyle={compactHeaderStyle}
       />
 
@@ -318,21 +317,23 @@ export default function ListScreen() {
         onClose={() => setSectionAction(null)}
       />
 
-      <ItemDialog
-        visible={editor !== null}
-        title={editor?.itemId ? "Edit item" : "Add item"}
-        name={editor?.name ?? ""}
-        quantity={editor?.quantity ?? ""}
-        confirmLabel={editor?.itemId ? "Save" : "Add"}
-        busy={busy}
-        error={formError}
-        onChangeName={(name) => setEditor((current) => (current ? { ...current, name } : null))}
-        onChangeQuantity={(quantity) =>
-          setEditor((current) => (current ? { ...current, quantity } : null))
-        }
-        onConfirm={saveItem}
-        onClose={() => setEditor(null)}
-      />
+      {editor !== null && (
+        <ItemDialog
+          visible={editor !== null}
+          title={editor?.itemId ? "Edit item" : "Add item"}
+          name={editor?.name ?? ""}
+          quantity={editor?.quantity ?? ""}
+          confirmLabel={editor?.itemId ? "Save" : "Add"}
+          busy={busy}
+          error={formError}
+          onChangeName={(name) => setEditor((current) => (current ? { ...current, name } : null))}
+          onChangeQuantity={(quantity) =>
+            setEditor((current) => (current ? { ...current, quantity } : null))
+          }
+          onConfirm={saveItem}
+          onClose={() => setEditor(null)}
+        />        
+      )}
 
       {loading ? (
         <LoadingIndicator />
@@ -358,16 +359,10 @@ export default function ListScreen() {
             onLayout={handleHeaderLayout}
           />
 
-          <View style={styles.progressSection}>
-            {totalItems > 0 && (
-              <View style={styles.progressTrack}>
-                <View style={[styles.progressFill, { width: `${checkedProgress * 100}%` }]} />
-              </View>
-            )}
-            <Text style={styles.progressLabel}>{progressSummary}</Text>
-          </View>
-
-          <View style={sharedStyles.divider} />
+          <ListProgress
+            remaining={activeItems.length}
+            checked={checkedItems.length}
+          />
 
           {list.items.length === 0 ? (
             <EmptyState
@@ -377,6 +372,19 @@ export default function ListScreen() {
             />
           ) : (
             <View style={styles.itemSections}>
+              {activeItems.length > 0 && (
+                <View style={sharedStyles.rowBetween}>
+                  <Text style={sharedStyles.sectionTitle}>Active items</Text>
+
+                  {activeItems.length > 1 && (
+                    <View style={styles.reorderHint}>
+                      <DragIcon width={14} height={14} color={colors.muted} />
+                      <Text style={styles.hintText}>Hold to reorder</Text>
+                    </View>
+                  )}
+                </View>
+              )}
+
               {activeItems.length > 0 ? (
                 <View style={sharedStyles.itemGroup}>
                   <SortableGroup
@@ -403,7 +411,7 @@ export default function ListScreen() {
 
               {savedItems.length > 0 && (
                 <>
-                  <View style={sharedStyles.divider} />
+                  <View style={sharedStyles.separator} />
 
                   {renderSection("saved_for_later", savedItems)}
                 </>
@@ -417,26 +425,6 @@ export default function ListScreen() {
 }
 
 const styles = StyleSheet.create({
-  progressSection: {
-    gap: spacing.xs,
-    marginBottom: spacing.md,
-  },
-  progressTrack: {
-    height: 5,
-    backgroundColor: colors.border,
-    borderRadius: 3,
-    overflow: "hidden",
-  },
-  progressFill: {
-    height: "100%",
-    backgroundColor: colors.secondary,
-    borderRadius: 3,
-  },
-  progressLabel: {
-    fontSize: fontSize.caption,
-    color: colors.muted,
-    textAlign: "center",
-  },
   subtitle: {
     marginTop: spacing.xs,
   },
@@ -446,9 +434,23 @@ const styles = StyleSheet.create({
   itemSections: {
     gap: spacing.md,
   },
-  allChecked: {
+  reorderHint: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.xs,
+  },
+  hintText: {
+    fontSize: fontSize.caption,
+    color: colors.muted,
+  },
+    allChecked: {
     alignItems: "center",
     paddingVertical: spacing.lg,
     gap: spacing.sm,
+  },
+  checkedHeader: {
+    backgroundColor: colors.surface,
+    borderRadius: radius.lg,
+    paddingHorizontal: spacing.sm,
   },
 });
