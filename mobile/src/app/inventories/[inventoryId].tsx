@@ -1,18 +1,19 @@
 import { useEffect, useState } from "react";
 import type { ScrollView } from "react-native";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Animated, { useAnimatedRef } from "react-native-reanimated";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 
-import ForwardIcon from "@/assets/icons/forward.svg";
+import FolderIcon from "@/assets/icons/folder.svg";
 import InventoryIcon from "@/assets/icons/inventory.svg";
-import LinkIcon from "@/assets/icons/link.svg";
 
 import CollapsibleTopBar, { useCollapsibleTopBar } from "@/components/ui/CollapsibleTopBar";
 import EmptyState from "@/components/ui/EmptyState";
 import InventoryItemDialog from "@/components/dialogs/InventoryItemDialog";
 import InventoryItemRow from "@/components/inventories/InventoryItemRow";
+import InventorySummary from "@/components/inventories/InventorySummary";
+import LinkedResourceCard from "@/components/ui/LinkedResourceCard";
 import LoadingIndicator from "@/components/ui/LoadingIndicator";
 import MessageDialog from "@/components/dialogs/MessageDialog";
 import ResourceHeader from "@/components/ui/ResourceHeader";
@@ -28,7 +29,7 @@ import type { ListSummary } from "@/features/lists/types";
 
 import { colors } from "@/theme/colors";
 import { sharedStyles } from "@/theme/styles";
-import { fontSize, layout, spacing } from "@/theme/tokens";
+import { spacing } from "@/theme/tokens";
 
 type LinkDialog = "link" | "unlink" | null;
 type ItemEditor = { mode: "create" } | { mode: "edit"; itemId: string };
@@ -258,6 +259,11 @@ export default function InventoryScreen() {
             enabled: !busy,
             onPress: openCreateDialog,
           },
+          {
+            id: "create-folder",
+            label: "New Folder",
+            enabled: false,
+          },
           inventory.linked_list_id
             ? {
                 id: "unlink-list",
@@ -362,31 +368,44 @@ export default function InventoryScreen() {
             icon={<InventoryIcon width={22} height={22} color={colors.inventory} />}
             spaceName={inventory.space_name}
             title={inventory.name}
-            summary={stockSummary}
             onLayout={handleHeaderLayout}
           />
 
-          {inventory.linked_list_id && (
-            <Pressable
-              style={styles.linkedRow}
-              disabled={!linkedList}
-              onPress={() => {
-                if (linkedList) {
-                  router.push({
-                    pathname: "/lists/[listId]",
-                    params: { listId: linkedList.id },
-                  });
+          <View style={styles.dashboard}>
+            <InventorySummary
+              totalItems={totalItems}
+              folderCount={0}
+              lowStockCount={lowStockCount}
+            />
+
+            {inventory.linked_list_id && (
+              <LinkedResourceCard
+                label="Linked list"
+                name={linkedList?.name ?? "Linked list"}
+                onPress={
+                  linkedList
+                    ? () =>
+                        router.push({
+                          pathname: "/lists/[listId]",
+                          params: { listId: linkedList.id },
+                        })
+                    : undefined
                 }
-              }}
-            >
-              <LinkIcon width={18} height={18} color={colors.muted} />
-              <Text style={sharedStyles.subtitle}>Linked list</Text>
-              <Text style={styles.linkedName}>{linkedList?.name ?? "Linked list"}</Text>
-              <ForwardIcon width={14} height={14} color={colors.secondary} />
-            </Pressable>
-          )}
+              />
+            )}
+          </View>
 
           <View style={sharedStyles.divider} />
+
+          <View style={styles.section}>
+            <Text style={sharedStyles.sectionTitle}>Folders</Text>
+
+            <EmptyState
+              icon={<FolderIcon width={32} height={32} color={colors.folder} />}
+              title="No folders yet"
+              hint="Organize your inventory into folders"
+            />
+          </View>
 
           {reorderError && (
             <Text style={[sharedStyles.errorText, { marginBottom: spacing.md }]}>
@@ -429,18 +448,13 @@ export default function InventoryScreen() {
 }
 
 const styles = StyleSheet.create({
-  linkedRow: {
-    flexDirection: "row",
-    alignItems: "center",
+  dashboard: {
     gap: spacing.sm,
-    minHeight: layout.touchTarget,
+    marginBottom: spacing.md,
   },
-  linkedName: {
-    flex: 1,
-    fontSize: fontSize.body,
-    fontWeight: "600",
-    color: colors.secondary,
-    textAlign: "right",
+  section: {
+    gap: spacing.sm,
+    marginBottom: spacing.md,
   },
   inventory: {
     flex: 1,

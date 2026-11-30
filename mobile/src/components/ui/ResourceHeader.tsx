@@ -4,7 +4,7 @@ import type { LayoutChangeEvent } from "react-native";
 
 import { colors } from "@/theme/colors";
 import { sharedStyles } from "@/theme/styles";
-import { spacing } from "@/theme/tokens";
+import { radius, spacing } from "@/theme/tokens";
 
 type ResourceHeaderProps = {
   icon: ReactNode;
@@ -22,43 +22,35 @@ export default function ResourceHeader({
   onLayout,
 }: ResourceHeaderProps) {
   return (
-    <View style={styles.header} onLayout={onLayout}>
-      <View style={styles.identity}>
-        {icon}
+    <View
+      style={[sharedStyles.row, styles.header]}
+      onLayout={onLayout}
+    >
+      <View style={styles.icon}>{icon}</View>
 
-        <Text style={styles.separator}>·</Text>
+      <View style={sharedStyles.itemDetails}>
+        <Text style={sharedStyles.resourceLabel}>
+          {spaceName}
+        </Text>
 
-        <Text style={sharedStyles.resourceLabel}>{spaceName}</Text>
+        <Text style={sharedStyles.title}>{title}</Text>
+
+        {summary != null && (
+          <Text style={sharedStyles.caption}>{summary}</Text>
+        )}
       </View>
-
-      <Text style={[sharedStyles.title, styles.centeredText]}>{title}</Text>
-
-      {summary != null && (
-        <Text style={[sharedStyles.subtitle, styles.centeredText]}>{summary}</Text>
-      )}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   header: {
-    alignItems: "center",
-    gap: spacing.sm,
-    marginTop: spacing.sm,
+    gap: spacing.md,
     marginBottom: spacing.md,
   },
-  identity: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    flexWrap: "wrap",
-    gap: spacing.sm,
-  },
-  separator: {
-    color: colors.muted,
-  },
-  centeredText: {
-    textAlign: "center",
-    width: "100%",
+  icon: {
+    ...sharedStyles.iconTarget,
+    backgroundColor: colors.surface,
+    borderRadius: radius.sm,
   },
 });
