@@ -18,9 +18,7 @@ export default function StatCard({ label, value, icon, color = colors.text }: St
       <View style={[sharedStyles.row, styles.valueRow]}>
         {icon}
 
-        <Text style={[sharedStyles.sectionTitle, { color }]}>
-          {value}
-        </Text>
+        <Text style={[sharedStyles.sectionTitle, { color }]}>{value}</Text>
       </View>
 
       <Text style={sharedStyles.caption}>{label}</Text>

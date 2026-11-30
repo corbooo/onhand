@@ -10,7 +10,9 @@ from permissions import require_owned_space
 from schemas import (
     ResourceNameRequest,
     ItemReorderRequest,
+    FolderReorderRequest,
     InventoryDetailResponse,
+    InventoryFolderResponse,
     InventoryItemCreateRequest,
     InventoryItemResponse,
     InventoryItemUpdate,
@@ -37,6 +39,28 @@ def lock_owned_inventory(
 
     if cursor.fetchone() is None:
         raise HTTPException(status_code=404, detail="Inventory not found")
+
+
+def validate_inventory_folder(
+    cursor: Cursor[DictRow], inventory_id: UUID, folder_id: UUID | None
+) -> None:
+    if folder_id is None:
+        return
+
+    cursor.execute(
+        """
+        SELECT id
+        FROM public.inventory_folders
+        WHERE id = %s AND inventory_id = %s;
+        """,
+        (folder_id, inventory_id),
+    )
+
+    if cursor.fetchone() is None:
+        raise HTTPException(
+            status_code=422,
+            detail="Folder must belong to the same Inventory",
+        )
 
 
 @router.get("/spaces/{space_id}/inventories", response_model=list[InventoryResponse])
@@ -112,7 +136,7 @@ def get_inventory_detail(
 
             cursor.execute(
                 """
-                SELECT id, name, quantity, unit, low_stock_threshold
+                SELECT id, name, quantity, unit, low_stock_threshold, folder_id
                 FROM public.inventory_items
                 WHERE inventory_id = %s
                 ORDER BY position NULLS LAST, created_at, id;
@@ -120,7 +144,23 @@ def get_inventory_detail(
                 (inventory_id,),
             )
 
-            return {**inventory, "items": cursor.fetchall()}
+            items = cursor.fetchall()
+
+            cursor.execute(
+                """
+                SELECT id, name
+                FROM public.inventory_folders
+                WHERE inventory_id = %s
+                ORDER BY position, id;
+                """,
+                (inventory_id,),
+            )
+
+            return {
+                **inventory,
+                "folders": cursor.fetchall(),
+                "items": items,
+            }
 
 
 @router.patch("/inventories/{inventory_id}", response_model=InventoryResponse)
@@ -219,6 +259,150 @@ def delete_inventory(inventory_id: UUID, user_id: UUID = Depends(get_current_use
             )
 
 
+@router.post(
+    "/inventories/{inventory_id}/folders",
+    response_model=InventoryFolderResponse,
+    status_code=201,
+)
+def create_inventory_folder(
+    inventory_id: UUID,
+    data: ResourceNameRequest,
+    user_id: UUID = Depends(get_current_user_id),
+):
+    with get_connection() as conn:
+        with conn.cursor() as cursor:
+            lock_owned_inventory(cursor, inventory_id, user_id)
+
+            cursor.execute(
+                """
+                INSERT INTO public.inventory_folders
+                    (inventory_id, name, position)
+                VALUES (
+                    %s, %s,
+                    (
+                        SELECT COALESCE(MAX(position), -1) + 1
+                        FROM public.inventory_folders
+                        WHERE inventory_id = %s
+                    )
+                )
+                RETURNING id, name;
+                """,
+                (inventory_id, data.name, inventory_id),
+            )
+
+            return cursor.fetchone()
+
+
+@router.patch(
+    "/inventories/{inventory_id}/folders/reorder",
+    status_code=204,
+)
+def reorder_inventory_folders(
+    inventory_id: UUID,
+    data: FolderReorderRequest,
+    user_id: UUID = Depends(get_current_user_id),
+):
+    if len(data.folder_ids) != len(set(data.folder_ids)):
+        raise HTTPException(status_code=422, detail="Duplicate folder IDs")
+
+    with get_connection() as conn:
+        with conn.cursor() as cursor:
+            lock_owned_inventory(cursor, inventory_id, user_id)
+
+            cursor.execute(
+                """
+                SELECT id
+                FROM public.inventory_folders
+                WHERE inventory_id = %s;
+                """,
+                (inventory_id,),
+            )
+
+            existing_ids = {row["id"] for row in cursor.fetchall()}
+
+            if existing_ids != set(data.folder_ids):
+                raise HTTPException(
+                    status_code=409,
+                    detail="Inventory folders have changed. Refresh and try again.",
+                )
+
+            cursor.execute(
+                """
+                UPDATE public.inventory_folders AS folder
+                SET position = ordered.new_position - 1
+                FROM unnest(%s::uuid[]) WITH ORDINALITY
+                    AS ordered(id, new_position)
+                WHERE folder.id = ordered.id
+                    AND folder.inventory_id = %s;
+                """,
+                (data.folder_ids, inventory_id),
+            )
+
+
+@router.patch(
+    "/inventories/{inventory_id}/folders/{folder_id}",
+    response_model=InventoryFolderResponse,
+)
+def rename_inventory_folder(
+    inventory_id: UUID,
+    folder_id: UUID,
+    data: ResourceNameRequest,
+    user_id: UUID = Depends(get_current_user_id),
+):
+    with get_connection() as conn:
+        with conn.cursor() as cursor:
+            lock_owned_inventory(cursor, inventory_id, user_id)
+
+            cursor.execute(
+                """
+                UPDATE public.inventory_folders
+                SET name = %s
+                WHERE id = %s AND inventory_id = %s
+                RETURNING id, name;
+                """,
+                (data.name, folder_id, inventory_id),
+            )
+
+            folder = cursor.fetchone()
+
+            if folder is None:
+                raise HTTPException(
+                    status_code=404,
+                    detail="Folder not found",
+                )
+
+            return folder
+
+
+@router.delete(
+    "/inventories/{inventory_id}/folders/{folder_id}",
+    status_code=204,
+)
+def delete_inventory_folder(
+    inventory_id: UUID,
+    folder_id: UUID,
+    user_id: UUID = Depends(get_current_user_id),
+):
+    with get_connection() as conn:
+        with conn.cursor() as cursor:
+            lock_owned_inventory(cursor, inventory_id, user_id)
+
+            cursor.execute(
+                """
+                DELETE FROM public.inventory_folders
+                WHERE id = %s AND inventory_id = %s
+                RETURNING id;
+                """,
+                (folder_id, inventory_id),
+            )
+
+            if cursor.fetchone() is None:
+                raise HTTPException(
+                    status_code=404,
+                    detail="Folder not found",
+                )
+
+
 def validate_low_stock_threshold(
     quantity: float | None, threshold: float | None
 ) -> None:
@@ -246,6 +430,7 @@ def create_inventory_item(
     with get_connection() as conn:
         with conn.cursor() as cursor:
             lock_owned_inventory(cursor, inventory_id, user_id)
+            validate_inventory_folder(cursor, inventory_id, data.folder_id)
 
             cursor.execute(
                 """
@@ -272,24 +457,32 @@ def create_inventory_item(
 
             cursor.execute(
                 """
-                INSERT INTO public.inventory_items
-                    (inventory_id, name, quantity, unit, low_stock_threshold, position)
+                INSERT INTO public.inventory_items (
+                    inventory_id,
+                    name,
+                    quantity,
+                    unit,
+                    low_stock_threshold,
+                    folder_id,
+                    position
+                )
                 VALUES (
-                    %s, %s, %s, %s, %s,
+                    %s, %s, %s, %s, %s, %s,
                     (
                         SELECT COALESCE(MAX(position), -1) + 1
                         FROM public.inventory_items
                         WHERE inventory_id = %s
                     )
                 )
-                RETURNING id, name, quantity, unit, low_stock_threshold;
-            """,
+                RETURNING id, name, quantity, unit, low_stock_threshold, folder_id;
+                """,
                 (
                     inventory_id,
                     name,
                     data.quantity,
                     unit,
                     data.low_stock_threshold,
+                    data.folder_id,
                     inventory_id,
                 ),
             )
@@ -341,7 +534,8 @@ def reorder_inventory_items(
 
 
 @router.patch(
-    "/inventories/{inventory_id}/items/{item_id}", response_model=InventoryItemResponse
+    "/inventories/{inventory_id}/items/{item_id}",
+    response_model=InventoryItemResponse,
 )
 def update_inventory_item(
     inventory_id: UUID,
@@ -362,9 +556,18 @@ def update_inventory_item(
 
     with get_connection() as conn:
         with conn.cursor() as cursor:
+            if "folder_id" in changes:
+                lock_owned_inventory(cursor, inventory_id, user_id)
+                validate_inventory_folder(cursor, inventory_id, changes["folder_id"])
+
             cursor.execute(
                 """
-                SELECT it.id, it.name, it.quantity, it.unit, it.low_stock_threshold
+                SELECT it.id,
+                    it.name,
+                    it.quantity,
+                    it.unit,
+                    it.low_stock_threshold,
+                    it.folder_id
                 FROM public.inventory_items AS it
                 JOIN public.inventories AS i ON it.inventory_id = i.id
                 JOIN public.spaces AS s ON i.space_id = s.id
@@ -372,7 +575,7 @@ def update_inventory_item(
                     AND i.id = %s
                     AND s.owner_id = %s
                 FOR UPDATE OF it;
-            """,
+                """,
                 (item_id, inventory_id, user_id),
             )
 
@@ -393,15 +596,18 @@ def update_inventory_item(
                 SET name = %s,
                     quantity = %s,
                     unit = %s,
-                    low_stock_threshold = %s
+                    low_stock_threshold = %s,
+                    folder_id = %s
                 WHERE id = %s AND inventory_id = %s
-                RETURNING id, name, quantity, unit, low_stock_threshold;
-            """,
+                RETURNING id, name, quantity, unit,
+                    low_stock_threshold, folder_id;
+                """,
                 (
                     current["name"],
                     current["quantity"],
                     current["unit"],
                     current["low_stock_threshold"],
+                    current["folder_id"],
                     item_id,
                     inventory_id,
                 ),

@@ -1,4 +1,5 @@
 import { useResourceDetail } from "@/hooks/useResourceDetail";
+import { reorderSubset } from "@/lib/reorder";
 
 import {
   createInventoryItem,
@@ -7,6 +8,10 @@ import {
   reorderInventoryItems,
   setInventoryLinkedList,
   updateInventoryItem,
+  createInventoryFolder,
+  renameInventoryFolder,
+  deleteInventoryFolder,
+  reorderInventoryFolders,
 } from "@/features/inventories/api";
 
 import type {
@@ -41,6 +46,7 @@ export function useInventory(inventoryId: string | undefined) {
       {
         id: "pending",
         ...input,
+        folder_id: input.folder_id ?? null,
       },
       (current) => createInventoryItem(current.id, input),
     );
@@ -50,23 +56,75 @@ export function useInventory(inventoryId: string | undefined) {
     return removeResourceItem(itemId, (current) => deleteInventoryItem(current.id, itemId));
   }
 
-  async function reorderItems(items: InventoryItem[]) {
+  async function reorderItems(items: InventoryItem[], folderId?: string | null) {
     if (!inventory) {
       throw new Error("Inventory is not ready");
     }
 
-    const reordered = { ...inventory, items };
+    const orderedItems = reorderSubset(
+      inventory.items,
+      items.map((item) => item.id),
+      (item) => folderId === undefined || item.folder_id === folderId,
+    );
 
     return mutate(
       async (current) => {
         await reorderInventoryItems(
           current.id,
-          items.map((item) => item.id),
+          orderedItems.map((item) => item.id),
         );
 
-        return reordered;
+        return { ...current, items: orderedItems };
       },
-      () => reordered,
+      (current) => ({ ...current, items: orderedItems }),
+    );
+  }
+
+  function saveFolder(name: string, folderId?: string) {
+    return mutate(async (current) => {
+      const folder = folderId
+        ? await renameInventoryFolder(current.id, folderId, name)
+        : await createInventoryFolder(current.id, name);
+
+      return {
+        ...current,
+        folders: folderId
+          ? current.folders.map((item) => item.id === folderId ? folder : item)
+          : [...current.folders, folder],
+      };
+    });
+  }
+
+  function removeFolder(folderId: string) {
+    return mutate(async (current) => {
+      await deleteInventoryFolder(current.id, folderId);
+
+      return {
+        ...current,
+        folders: current.folders.filter((folder) => folder.id !== folderId),
+        items: current.items.map((item) =>
+          item.folder_id === folderId
+            ? { ...item, folder_id: null }
+            : item,
+        ),
+      };
+    });
+  }
+
+  function reorderFolders(folderIds: string[]) {
+    if (!inventory) {
+      throw new Error("Inventory is not ready");
+    }
+
+    const folders = reorderSubset(inventory.folders, folderIds);
+
+    return mutate(
+      async (current) => {
+        await reorderInventoryFolders(current.id, folderIds);
+
+        return { ...current, folders };
+      },
+      (current) => ({ ...current, folders }),
     );
   }
 
@@ -91,5 +149,8 @@ export function useInventory(inventoryId: string | undefined) {
     removeItem,
     reorderItems,
     updateLinkedList,
+    saveFolder,
+    removeFolder,
+    reorderFolders,
   };
 }

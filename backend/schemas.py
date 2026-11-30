@@ -86,11 +86,18 @@ class InventoryItemResponse(BaseModel):
     quantity: float | None
     unit: str | None
     low_stock_threshold: float | None
+    folder_id: UUID | None
+
+
+class InventoryFolderResponse(BaseModel):
+    id: UUID
+    name: str
 
 
 class InventoryDetailResponse(InventoryResponse):
     space_name: str
     linked_list_id: UUID | None
+    folders: list[InventoryFolderResponse]
     items: list[InventoryItemResponse]
 
 
@@ -99,6 +106,7 @@ class InventoryItemCreateRequest(BaseModel):
     quantity: float | None = Field(default=None, ge=0, allow_inf_nan=False)
     unit: str | None = Field(default=None, max_length=50)
     low_stock_threshold: float | None = Field(default=None, ge=0, allow_inf_nan=False)
+    folder_id: UUID | None = None
 
 
 class InventoryItemUpdate(BaseModel):
@@ -106,7 +114,12 @@ class InventoryItemUpdate(BaseModel):
     quantity: float | None = Field(default=None, ge=0, allow_inf_nan=False)
     unit: str | None = Field(default=None, max_length=50)
     low_stock_threshold: float | None = Field(default=None, ge=0, allow_inf_nan=False)
+    folder_id: UUID | None = None
 
 
 class ItemReorderRequest(BaseModel):
     item_ids: list[UUID]
+
+
+class FolderReorderRequest(BaseModel):
+    folder_ids: list[UUID]

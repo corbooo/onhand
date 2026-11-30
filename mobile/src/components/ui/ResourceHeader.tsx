@@ -22,22 +22,15 @@ export default function ResourceHeader({
   onLayout,
 }: ResourceHeaderProps) {
   return (
-    <View
-      style={[sharedStyles.row, styles.header]}
-      onLayout={onLayout}
-    >
+    <View style={[sharedStyles.row, styles.header]} onLayout={onLayout}>
       <View style={styles.icon}>{icon}</View>
 
       <View style={sharedStyles.itemDetails}>
-        <Text style={sharedStyles.resourceLabel}>
-          {spaceName}
-        </Text>
+        <Text style={sharedStyles.resourceLabel}>{spaceName}</Text>
 
         <Text style={sharedStyles.title}>{title}</Text>
 
-        {summary != null && (
-          <Text style={sharedStyles.caption}>{summary}</Text>
-        )}
+        {summary != null && <Text style={sharedStyles.caption}>{summary}</Text>}
       </View>
     </View>
   );

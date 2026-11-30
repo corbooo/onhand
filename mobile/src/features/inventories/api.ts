@@ -6,6 +6,7 @@ import type {
   InventoryItemChanges,
   InventoryItemInput,
   InventoryLinkResult,
+  InventoryFolder,
 } from "./types";
 
 export function getInventoryDetail(inventoryId: string): Promise<InventoryDetail> {
@@ -44,4 +45,24 @@ export function setInventoryLinkedList(
   return apiPatch<InventoryLinkResult>(`/inventories/${inventoryId}/linked-list`, {
     linked_list_id: linkedListId,
   });
+}
+
+export function createInventoryFolder(inventoryId: string, name: string): Promise<InventoryFolder> {
+  return apiPost<InventoryFolder>(`/inventories/${inventoryId}/folders`, { name });
+}
+
+export function renameInventoryFolder(
+  inventoryId: string,
+  folderId: string,
+  name: string,
+): Promise<InventoryFolder> {
+  return apiPatch<InventoryFolder>(`/inventories/${inventoryId}/folders/${folderId}`, { name });
+}
+
+export function deleteInventoryFolder(inventoryId: string, folderId: string): Promise<void> {
+  return apiDelete<void>(`/inventories/${inventoryId}/folders/${folderId}`);
+}
+
+export function reorderInventoryFolders(inventoryId: string, folderIds: string[]): Promise<void> {
+  return apiPatch<void>(`/inventories/${inventoryId}/folders/reorder`, { folder_ids: folderIds });
 }

@@ -25,10 +25,7 @@ export default function LinkedResourceCard({ label, name, onPress }: LinkedResou
 
       <Text style={sharedStyles.caption}>{label}</Text>
 
-      <Text
-        style={[sharedStyles.actionText, styles.name]}
-        numberOfLines={1}
-      >
+      <Text style={[sharedStyles.actionText, styles.name]} numberOfLines={1}>
         {name}
       </Text>
 

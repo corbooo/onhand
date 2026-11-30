@@ -10,7 +10,7 @@ pool = ConnectionPool(
         "dbname": config.DB_NAME,
         "user": config.DB_USER,
         "password": config.DB_PASSWORD,
-        "sslmode": "require",
+        "sslmode": config.DB_SSLMODE,
         "row_factory": dict_row,
         "connect_timeout": 5,
         "prepare_threshold": None,

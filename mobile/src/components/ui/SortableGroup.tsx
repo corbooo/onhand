@@ -9,6 +9,8 @@ import { radius } from "@/theme/tokens";
 
 type SortableGroupProps<T> = {
   data: T[];
+  columns?: number;
+  gap?: number;
   scrollRef: AnimatedRef<ScrollView>;
   disabled?: boolean;
   keyExtractor?: (item: T) => string;
@@ -21,6 +23,8 @@ function getItemKey(item: { id: string }): string {
 }
 
 export default function SortableGroup<T extends { id: string }>({
+  columns = 1,
+  gap = 0,
   data,
   scrollRef,
   disabled = false,
@@ -30,7 +34,9 @@ export default function SortableGroup<T extends { id: string }>({
 }: SortableGroupProps<T>) {
   return (
     <Sortable.Grid
-      columns={1}
+      columns={columns}
+      rowGap={gap}
+      columnGap={gap}
       data={data}
       overDrag="none"
       keyExtractor={keyExtractor}

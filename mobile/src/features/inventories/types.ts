@@ -4,6 +4,7 @@ export type InventoryItem = {
   quantity: number | null;
   unit: string | null;
   low_stock_threshold: number | null;
+  folder_id: string | null;
 };
 
 export type InventoryDetail = {
@@ -13,6 +14,7 @@ export type InventoryDetail = {
   name: string;
   linked_list_id: string | null;
   items: InventoryItem[];
+  folders: InventoryFolder[];
 };
 
 export type InventoryItemDraft = {
@@ -27,10 +29,16 @@ export type InventoryItemInput = {
   quantity: number | null;
   unit: string | null;
   low_stock_threshold: number | null;
+  folder_id?: string | null;
 };
 
 export type InventoryItemChanges = Partial<InventoryItemInput>;
 
 export type InventoryLinkResult = {
   linked_list_id: string | null;
+};
+
+export type InventoryFolder = {
+  id: string;
+  name: string;
 };
