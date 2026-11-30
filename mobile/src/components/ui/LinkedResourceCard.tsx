@@ -19,7 +19,6 @@ export default function LinkedResourceCard({ label, name, onPress }: LinkedResou
       style={[sharedStyles.card, sharedStyles.row, styles.card]}
       onPress={onPress}
       disabled={!onPress}
-      accessibilityRole="button"
     >
       <LinkIcon width={18} height={18} color={colors.secondary} />
 

@@ -1,9 +1,9 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import type { ScrollView } from "react-native";
-import { StyleSheet, Text, View } from "react-native";
+import { BackHandler, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Animated, { useAnimatedRef } from "react-native-reanimated";
-import { Stack, useLocalSearchParams, useRouter } from "expo-router";
+import { Stack, useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 
 import InventoryIcon from "@/assets/icons/inventory.svg";
 
@@ -12,6 +12,7 @@ import EmptyState from "@/components/ui/EmptyState";
 import FolderCard from "@/components/ui/FolderCard";
 import InventoryItemDialog from "@/components/dialogs/InventoryItemDialog";
 import InventoryItemRow from "@/components/inventories/InventoryItemRow";
+import InventoryFolderPanel from "@/components/inventories/InventoryFolderPanel";
 import InventorySummary from "@/components/inventories/InventorySummary";
 import LinkedResourceCard from "@/components/ui/LinkedResourceCard";
 import LoadingIndicator from "@/components/ui/LoadingIndicator";
@@ -55,6 +56,7 @@ export default function InventoryScreen() {
   const { inventoryId } = useLocalSearchParams<{ inventoryId: string }>();
   const router = useRouter();
   const scrollRef = useAnimatedRef<ScrollView>();
+  const folderScrollRef = useAnimatedRef<ScrollView>();
   const { handleScroll, handleHeaderLayout, compactHeaderStyle } = useCollapsibleTopBar();
   const {
     inventory,
@@ -87,6 +89,12 @@ export default function InventoryScreen() {
   const [folderDialog, setFolderDialog] = useState<FolderDialog | null>(null);
   const [folderName, setFolderName] = useState("");
   const [folderError, setFolderError] = useState<string | null>(null);
+  const [activeFolderId, setActiveFolderId] = useState<string | null>(null);
+
+  const activeFolder = inventory?.folders.find((folder) => folder.id === activeFolderId);
+  const currentFolderId = activeFolder?.id ?? null;
+  const visibleItems = inventory?.items.filter((item) => item.folder_id === currentFolderId) ?? [];
+  const rootItems = inventory?.items.filter((item) => item.folder_id === null) ?? [];
 
   const linkedList = lists.find((list) => list.id === inventory?.linked_list_id);
   const totalItems = inventory?.items.length ?? 0;
@@ -117,6 +125,22 @@ export default function InventoryScreen() {
       active = false;
     };
   }, [inventory?.space_id]);
+
+  useFocusEffect(
+    useCallback(() => {
+      if (!currentFolderId) return;
+
+      const subscription = BackHandler.addEventListener("hardwareBackPress", () => {
+        if (!busy) {
+          setActiveFolderId(null);
+          setReorderError(null);
+        }
+        return true;
+      });
+
+      return () => subscription.remove();
+    }, [currentFolderId, busy]),
+  );
 
   function openCreateDialog() {
     if (busy) return;
@@ -207,7 +231,15 @@ export default function InventoryScreen() {
       return;
     }
 
-    const payload = { name, quantity, unit, low_stock_threshold: threshold };
+    const payload = {
+      name,
+      quantity,
+      unit,
+      low_stock_threshold: threshold,
+      ...(editor.mode === "create" && {
+        folder_id: currentFolderId,
+      }),
+    };
     setFormError(null);
 
     const submittedEditor = editor;
@@ -290,20 +322,20 @@ export default function InventoryScreen() {
     }
   }
 
-  async function handleReorder(items: InventoryItem[]) {
+  async function handleReorder(items: InventoryItem[], folderId: string | null) {
     if (!inventory || busy) return;
 
     setReorderError(null);
 
     try {
-      await reorderItems(items);
+      await reorderItems(items, folderId);
     } catch {
       setReorderError("Could not save item order. Previous order restored.");
     }
   }
 
   useScreenActions(
-    inventory && userId && !loading && !error
+    inventory && userId && !loading && !error && !activeFolder
       ? [
           {
             id: "add-item",
@@ -334,232 +366,269 @@ export default function InventoryScreen() {
       : [],
   );
 
-return (
-  <SafeAreaView style={sharedStyles.screen}>
-    <Stack.Screen options={{ headerShown: false }} />
+  function renderItems(items: InventoryItem[], ref: typeof scrollRef, folderId: string | null) {
+    const disabled = busy || (folderId === null && !!activeFolder);
 
-    <CollapsibleTopBar
-      leading={<SpaceBackButton />}
-      icon={<InventoryIcon width={26} height={26} color={colors.inventory} />}
-      label={inventory?.space_name}
-      title={inventory?.name}
-      summary={stockSummary}
-      animatedStyle={compactHeaderStyle}
-    />
-
-    <InventoryItemDialog
-      visible={editor !== null}
-      title={editor?.mode === "edit" ? "Edit item" : "Add item"}
-      draft={draft}
-      confirmLabel={editor?.mode === "edit" ? "Save" : "Add"}
-      busy={busy}
-      error={formError}
-      onChange={setDraft}
-      onConfirm={saveItem}
-      onClose={() => setEditor(null)}
-    />
-
-    <MessageDialog
-      visible={removingItem !== null}
-      title="Remove item?"
-      message={`Remove "${removingItem?.name ?? ""}" from this inventory?`}
-      confirmLabel="Remove"
-      destructive
-      busy={busy}
-      error={removeError}
-      onConfirm={removeItem}
-      onClose={() => setRemovingItem(null)}
-    />
-
-    <NameDialog
-      visible={folderDialog !== null && folderDialog.mode !== "delete"}
-      title={folderDialog?.mode === "rename" ? "Rename folder" : "New folder"}
-      value={folderName}
-      confirmLabel={folderDialog?.mode === "rename" ? "Save" : "Create"}
-      busy={busy}
-      error={folderError}
-      onChangeText={setFolderName}
-      onConfirm={confirmFolder}
-      onClose={() => setFolderDialog(null)}
-    />
-
-    <MessageDialog
-      visible={folderDialog?.mode === "delete"}
-      title="Delete folder?"
-      message={
-        folderDialog?.mode === "delete"
-          ? `Delete "${folderDialog.folder.name}"? Its items will be kept in the inventory.`
-          : ""
-      }
-      confirmLabel="Delete"
-      destructive
-      busy={busy}
-      error={folderError}
-      onConfirm={confirmFolder}
-      onClose={() => setFolderDialog(null)}
-    />
-
-    <SelectionDialog
-      visible={linkDialog === "link"}
-      title="Link List"
-      options={lists.map((list) => ({ id: list.id, label: list.name }))}
-      selectedId={inventory?.linked_list_id}
-      loading={listsLoading}
-      busy={busy}
-      error={linkError}
-      emptyMessage="No lists in this Space yet"
-      onSelect={(id) => void updateLinkedList(id)}
-      onClose={closeLinkDialog}
-    />
-
-    <MessageDialog
-      visible={linkDialog === "unlink"}
-      title={inventory?.linked_list_id ? "Unlink List?" : "No list linked"}
-      message={
-        inventory?.linked_list_id
-          ? "Remove the connection? Both resources and their items will be preserved."
-          : "This inventory is not linked to a list."
-      }
-      confirmLabel={inventory?.linked_list_id ? "Unlink" : "OK"}
-      destructive={!!inventory?.linked_list_id}
-      busy={busy}
-      error={linkError}
-      onConfirm={
-        inventory?.linked_list_id
-          ? () => void updateLinkedList(null)
-          : undefined
-      }
-      onClose={closeLinkDialog}
-    />
-
-    {loading ? (
-      <LoadingIndicator />
-    ) : error ? (
-      <Text style={sharedStyles.subtitle}>{error}</Text>
-    ) : !userId ? (
-      <Text style={sharedStyles.subtitle}>
-        Sign in to view this inventory.
-      </Text>
-    ) : !inventory ? (
-      <Text style={sharedStyles.subtitle}>
-        Inventory not found.
-      </Text>
-    ) : (
-      <Animated.ScrollView
-        ref={scrollRef}
-        style={styles.inventory}
-        contentContainerStyle={sharedStyles.scrollContent}
-        onScroll={handleScroll}
-        scrollEventThrottle={16}
-        showsVerticalScrollIndicator={false}
-      >
-        <ResourceHeader
-          icon={<InventoryIcon width={22} height={22} color={colors.inventory} />}
-          spaceName={inventory.space_name}
-          title={inventory.name}
-          onLayout={handleHeaderLayout}
-        />
-
-        <View style={styles.dashboard}>
-          <InventorySummary
-            totalItems={totalItems}
-            folderCount={inventory.folders.length}
-            lowStockCount={lowStockCount}
-          />
-
-          {inventory.linked_list_id && (
-            <LinkedResourceCard
-              label="Linked list"
-              name={linkedList?.name ?? "Linked list"}
-              onPress={
-                linkedList
-                  ? () =>
-                      router.push({
-                        pathname: "/lists/[listId]",
-                        params: { listId: linkedList.id },
-                      })
-                  : undefined
-              }
+    return (
+      <View style={sharedStyles.itemGroup}>
+        <SortableGroup
+          data={items}
+          scrollRef={ref}
+          disabled={disabled}
+          onReorder={(items) => handleReorder(items, folderId)}
+          renderItem={(item, index) => (
+            <InventoryItemRow
+              name={item.name}
+              quantity={item.quantity}
+              unit={item.unit}
+              lowStock={isLowStock(item)}
+              divider={index > 0}
+              disabled={disabled}
+              onEdit={() => openEditDialog(item)}
+              onRemove={() => openRemoveDialog(item)}
             />
           )}
-        </View>
+        />
+      </View>
+    );
+  }
 
-        {reorderError && (
-          <Text style={[sharedStyles.errorText, { marginBottom: spacing.md }]}>
-            {reorderError}
-          </Text>
-        )}
+  return (
+    <SafeAreaView style={sharedStyles.screen}>
+      <Stack.Screen options={{ headerShown: false }} />
 
-        {inventory.folders.length > 0 && (
-          <View style={styles.section}>
-            <Text style={sharedStyles.sectionTitle}>Folders</Text>
+      <CollapsibleTopBar
+        leading={<SpaceBackButton />}
+        icon={<InventoryIcon width={26} height={26} color={colors.inventory} />}
+        label={inventory?.space_name}
+        title={inventory?.name}
+        summary={stockSummary}
+        animatedStyle={compactHeaderStyle}
+      />
 
-            <SortableGroup
-              data={inventory.folders}
-              columns={2}
-              gap={spacing.sm}
-              scrollRef={scrollRef}
-              disabled={busy}
-              onReorder={handleFolderReorder}
-              renderItem={(folder) => (
-                <FolderCard
-                  name={folder.name}
-                  itemCount={
-                    inventory.items.filter(
-                      (item) => item.folder_id === folder.id,
-                    ).length
-                  }
-                  disabled={busy}
-                  onRename={() =>
-                    openFolderDialog({ mode: "rename", folder })
-                  }
-                  onDelete={() =>
-                    openFolderDialog({ mode: "delete", folder })
-                  }
-                />
-              )}
-            />
-          </View>
-        )}
+      <InventoryItemDialog
+        visible={editor !== null}
+        title={editor?.mode === "edit" ? "Edit item" : "Add item"}
+        draft={draft}
+        confirmLabel={editor?.mode === "edit" ? "Save" : "Add"}
+        busy={busy}
+        error={formError}
+        onChange={setDraft}
+        onConfirm={saveItem}
+        onClose={() => setEditor(null)}
+      />
 
-        {inventory.items.length === 0 && inventory.folders.length === 0 && (
-          <EmptyState
-            title="Nothing here yet"
-            hint="Add your first item"
-            onPress={openCreateDialog}
+      <MessageDialog
+        visible={removingItem !== null}
+        title="Remove item?"
+        message={`Remove "${removingItem?.name ?? ""}" from this inventory?`}
+        confirmLabel="Remove"
+        destructive
+        busy={busy}
+        error={removeError}
+        onConfirm={removeItem}
+        onClose={() => setRemovingItem(null)}
+      />
+
+      <NameDialog
+        visible={folderDialog !== null && folderDialog.mode !== "delete"}
+        title={folderDialog?.mode === "rename" ? "Rename folder" : "New folder"}
+        value={folderName}
+        confirmLabel={folderDialog?.mode === "rename" ? "Save" : "Create"}
+        busy={busy}
+        error={folderError}
+        onChangeText={setFolderName}
+        onConfirm={confirmFolder}
+        onClose={() => setFolderDialog(null)}
+      />
+
+      <MessageDialog
+        visible={folderDialog?.mode === "delete"}
+        title="Delete folder?"
+        message={
+          folderDialog?.mode === "delete"
+            ? `Delete "${folderDialog.folder.name}"? Its items will be kept in the inventory.`
+            : ""
+        }
+        confirmLabel="Delete"
+        destructive
+        busy={busy}
+        error={folderError}
+        onConfirm={confirmFolder}
+        onClose={() => setFolderDialog(null)}
+      />
+
+      <SelectionDialog
+        visible={linkDialog === "link"}
+        title="Link List"
+        options={lists.map((list) => ({ id: list.id, label: list.name }))}
+        selectedId={inventory?.linked_list_id}
+        loading={listsLoading}
+        busy={busy}
+        error={linkError}
+        emptyMessage="No lists in this Space yet"
+        onSelect={(id) => void updateLinkedList(id)}
+        onClose={closeLinkDialog}
+      />
+
+      <MessageDialog
+        visible={linkDialog === "unlink"}
+        title={inventory?.linked_list_id ? "Unlink List?" : "No list linked"}
+        message={
+          inventory?.linked_list_id
+            ? "Remove the connection? Both resources and their items will be preserved."
+            : "This inventory is not linked to a list."
+        }
+        confirmLabel={inventory?.linked_list_id ? "Unlink" : "OK"}
+        destructive={!!inventory?.linked_list_id}
+        busy={busy}
+        error={linkError}
+        onConfirm={
+          inventory?.linked_list_id
+            ? () => void updateLinkedList(null)
+            : undefined
+        }
+        onClose={closeLinkDialog}
+      />
+
+      {loading ? (
+        <LoadingIndicator />
+      ) : error ? (
+        <Text style={sharedStyles.subtitle}>{error}</Text>
+      ) : !userId ? (
+        <Text style={sharedStyles.subtitle}>
+          Sign in to view this inventory.
+        </Text>
+      ) : !inventory ? (
+        <Text style={sharedStyles.subtitle}>
+          Inventory not found.
+        </Text>
+      ) : (
+        <Animated.ScrollView
+          ref={scrollRef}
+          style={styles.inventory}
+          contentContainerStyle={sharedStyles.scrollContent}
+          onScroll={handleScroll}
+          scrollEventThrottle={16}
+          showsVerticalScrollIndicator={false}
+        >
+          <ResourceHeader
+            icon={<InventoryIcon width={22} height={22} color={colors.inventory} />}
+            spaceName={inventory.space_name}
+            title={inventory.name}
+            onLayout={handleHeaderLayout}
           />
-        )}
 
-        {inventory.items.length > 0 && (
-          <View style={styles.section}>
-            <Text style={sharedStyles.sectionTitle}>Items</Text>
+          <View style={styles.dashboard}>
+            <InventorySummary
+              totalItems={totalItems}
+              folderCount={inventory.folders.length}
+              lowStockCount={lowStockCount}
+            />
 
-            <View style={sharedStyles.itemGroup}>
+            {inventory.linked_list_id && (
+              <LinkedResourceCard
+                label="Linked list"
+                name={linkedList?.name ?? "Linked list"}
+                onPress={
+                  linkedList
+                    ? () =>
+                        router.push({
+                          pathname: "/lists/[listId]",
+                          params: { listId: linkedList.id },
+                        })
+                    : undefined
+                }
+              />
+            )}
+          </View>
+
+          {!activeFolder && reorderError && (
+            <Text style={[sharedStyles.errorText, { marginBottom: spacing.md }]}>
+              {reorderError}
+            </Text>
+          )}
+
+          {inventory.folders.length > 0 && (
+            <View style={styles.section}>
+              <Text style={sharedStyles.sectionTitle}>Folders</Text>
+
               <SortableGroup
-                data={inventory.items}
+                data={inventory.folders}
+                columns={2}
+                gap={spacing.sm}
                 scrollRef={scrollRef}
-                disabled={busy}
-                onReorder={handleReorder}
-                renderItem={(item, index) => (
-                  <InventoryItemRow
-                    name={item.name}
-                    quantity={item.quantity}
-                    unit={item.unit}
-                    lowStock={isLowStock(item)}
-                    divider={index > 0}
-                    disabled={busy}
-                    onEdit={() => openEditDialog(item)}
-                    onRemove={() => openRemoveDialog(item)}
+                disabled={busy || !!activeFolder}
+                onReorder={handleFolderReorder}
+                renderItem={(folder) => (
+                  <FolderCard
+                    name={folder.name}
+                    itemCount={inventory.items.filter((item) => item.folder_id === folder.id).length}
+                    disabled={busy || !!activeFolder}
+                    onOpen={() => {
+                      setReorderError(null);
+                      setActiveFolderId(folder.id);
+                    }}
+                    onRename={() => openFolderDialog({ mode: "rename", folder })}
+                    onDelete={() => openFolderDialog({ mode: "delete", folder })}
                   />
                 )}
               />
             </View>
-          </View>
-        )}
-      </Animated.ScrollView>
-    )}
-  </SafeAreaView>
-);
+          )}
+
+          {inventory.items.length === 0 && inventory.folders.length === 0 && (
+            <EmptyState
+              title="Nothing here yet"
+              hint="Add your first item"
+              onPress={openCreateDialog}
+            />
+          )}
+
+          {rootItems.length > 0 && (
+            <View style={styles.section}>
+              <Text style={sharedStyles.sectionTitle}>Items</Text>
+
+              {renderItems(rootItems, scrollRef, null)}
+            </View>
+          )}
+        </Animated.ScrollView>
+      )}
+
+      {activeFolder && (
+        <InventoryFolderPanel
+          name={activeFolder.name}
+          itemCount={visibleItems.length}
+          scrollRef={folderScrollRef}
+          busy={busy}
+          onAdd={openCreateDialog}
+          onClose={() => {
+            setActiveFolderId(null);
+            setReorderError(null);
+          }}
+        >
+          {reorderError && (
+            <Text style={sharedStyles.errorText}>
+              {reorderError}
+            </Text>
+          )}
+
+          {visibleItems.length > 0 ? (
+            renderItems(
+              visibleItems,
+              folderScrollRef,
+              activeFolder.id,
+            )
+          ) : (
+            <EmptyState
+              title="Empty folder"
+              hint="Add items to this folder"
+            />
+          )}
+        </InventoryFolderPanel>
+      )}
+    </SafeAreaView>
+  );
 }
 
 const styles = StyleSheet.create({

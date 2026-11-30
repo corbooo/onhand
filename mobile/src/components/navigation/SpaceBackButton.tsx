@@ -21,8 +21,6 @@ export default function SpaceBackButton() {
     <Pressable
       style={styles.button}
       onPress={goBack}
-      accessibilityRole="button"
-      accessibilityLabel="Go back"
     >
       <BackIcon width={20} height={20} color={colors.muted} />
     </Pressable>

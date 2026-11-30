@@ -1,4 +1,4 @@
-import { StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import FolderIcon from "@/assets/icons/folder.svg";
 
@@ -13,6 +13,7 @@ type FolderCardProps = {
   name: string;
   itemCount: number;
   disabled?: boolean;
+  onOpen: () => void;
   onRename: () => void;
   onDelete: () => void;
 };
@@ -21,11 +22,16 @@ export default function FolderCard({
   name,
   itemCount,
   disabled = false,
+  onOpen,
   onRename,
   onDelete,
 }: FolderCardProps) {
   return (
-    <View style={[sharedStyles.card, styles.card]}>
+    <Pressable
+      style={[sharedStyles.card, styles.card]}
+      onPress={onOpen}
+      disabled={disabled}
+    >
       <View style={sharedStyles.rowBetween}>
         <FolderIcon width={28} height={28} color={colors.folder} />
 
@@ -51,7 +57,7 @@ export default function FolderCard({
 
         <DragHandle />
       </View>
-    </View>
+    </Pressable>
   );
 }
 

@@ -97,8 +97,6 @@ export default function DropdownMenu({
         style={sharedStyles.iconTarget}
         onPress={openMenu}
         disabled={disabled}
-        accessibilityRole="button"
-        accessibilityLabel="Open menu"
       >
         {trigger}
       </Pressable>
