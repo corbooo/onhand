@@ -4,6 +4,7 @@ import { AppState, Platform } from "react-native";
 
 import type { Session } from "@supabase/supabase-js";
 
+import { clearUserCache } from "@/lib/cache";
 import { supabase } from "@/lib/supabase";
 
 type AuthState = {
@@ -21,9 +22,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    let previousUserId: string | undefined;
+
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+      const nextUserId = nextSession?.user.id;
+
+      if (previousUserId && previousUserId !== nextUserId) {
+        clearUserCache(previousUserId);
+      }
+
+      previousUserId = nextUserId;
+
       setSession(nextSession);
       setLoading(false);
     });

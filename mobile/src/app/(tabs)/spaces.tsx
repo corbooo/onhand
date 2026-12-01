@@ -22,7 +22,14 @@ import { sharedStyles } from "@/theme/styles";
 import { fontSize, spacing } from "@/theme/tokens";
 
 export default function SpacesScreen() {
-  const { spaces, loading, error, userId } = useSpaces();
+  const {
+    spaces,
+    loading,
+    refreshing,
+    error,
+    refreshError,
+    userId,
+  } = useSpaces();
   const router = useRouter();
   const { handleScroll, handleHeaderLayout, compactHeaderStyle } = useCollapsibleTopBar();
 
@@ -39,6 +46,18 @@ export default function SpacesScreen() {
 
   return (
     <SafeAreaView style={[sharedStyles.screen, sharedStyles.topLevelScreen]}>
+      {refreshing && !loading && (
+        <Text style={sharedStyles.caption}>
+          Connecting...
+        </Text>
+      )}
+
+      {refreshError && (
+        <Text style={sharedStyles.caption}>
+          Showing saved data
+        </Text>
+      )}
+
       <CollapsibleTopBar
         title="Spaces"
         icon={<SpacesIcon width={26} height={26} color={colors.secondary} />}
