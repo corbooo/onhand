@@ -18,6 +18,7 @@ import type {
   InventoryDetail,
   InventoryItem,
   InventoryItemInput,
+  InventoryItemChanges,
 } from "@/features/inventories/types";
 
 export function useInventory(inventoryId: string | undefined) {
@@ -33,13 +34,17 @@ export function useInventory(inventoryId: string | undefined) {
     removeResourceItem,
   } = useResourceDetail<InventoryItem, InventoryDetail>(inventoryId, getInventoryDetail);
 
+  function updateItem(itemId: string, changes: InventoryItemChanges) {
+    return mutateItem(
+      itemId,
+      (item) => ({ ...item, ...changes }),
+      (current) => updateInventoryItem(current.id, itemId, changes),
+    );
+  }
+
   function saveItem(input: InventoryItemInput, itemId?: string) {
     if (itemId) {
-      return mutateItem(
-        itemId,
-        (item) => ({ ...item, ...input }),
-        (current) => updateInventoryItem(current.id, itemId, input),
-      );
+      return updateItem(itemId, input);
     }
 
     return insertItem(
@@ -145,6 +150,7 @@ export function useInventory(inventoryId: string | undefined) {
     error,
     userId,
     busy,
+    updateItem,
     saveItem,
     removeItem,
     reorderItems,

@@ -1,5 +1,10 @@
 import { StyleSheet, Text, View } from "react-native";
 
+import EditIcon from "@/assets/icons/edit.svg";
+import MoveIcon from "@/assets/icons/move.svg";
+import RestoreIcon from "@/assets/icons/restore.svg";
+import TrashIcon from "@/assets/icons/trash.svg";
+
 import DragHandle from "@/components/ui/DragHandle";
 import DropdownMenu from "@/components/ui/DropdownMenu";
 
@@ -15,6 +20,8 @@ type InventoryItemRowProps = {
   divider?: boolean;
   disabled?: boolean;
   onEdit: () => void;
+  onMove?: () => void;
+  onRemoveFromFolder?: () => void;
   onRemove: () => void;
 };
 
@@ -26,6 +33,8 @@ export default function InventoryItemRow({
   divider = false,
   disabled = false,
   onEdit,
+  onMove,
+  onRemoveFromFolder,
   onRemove,
 }: InventoryItemRowProps) {
   return (
@@ -55,8 +64,37 @@ export default function InventoryItemRow({
         <DropdownMenu
           disabled={disabled}
           actions={[
-            { label: "Edit", onPress: onEdit },
-            { label: "Remove", onPress: onRemove, destructive: true },
+            {
+              label: "Edit",
+              icon: (<EditIcon width={20} height={20} color={colors.muted}/>),
+              onPress: onEdit,
+            },
+            ...(onMove
+              ? [
+                  {
+                    label: "Move to...",
+                    icon: (<MoveIcon width={20} height={20} color={colors.folder}/>),
+                    color: colors.folder,
+                    onPress: onMove,
+                  },
+                ]
+              : []),
+            ...(onRemoveFromFolder
+              ? [
+                  {
+                    label: "Remove from folder",
+                    icon: (<RestoreIcon width={20} height={20} color={colors.folder}/>),
+                    color: colors.folder,
+                    onPress: onRemoveFromFolder,
+                  },
+                ]
+              : []),
+            {
+              label: "Remove",
+              icon: (<TrashIcon width={20} height={20} color={colors.danger}/>),
+              onPress: onRemove,
+              destructive: true,
+            },
           ]}
         />
 

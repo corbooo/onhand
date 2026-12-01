@@ -37,6 +37,8 @@ type LinkDialog = "link" | "unlink" | null;
 type ItemEditor = { mode: "create" } | { mode: "edit"; itemId: string };
 type FolderDialog = | { mode: "create" } | { mode: "rename" | "delete"; folder: InventoryFolder };
 
+const ROOT_DESTINATION = "root";
+
 const emptyDraft: InventoryItemDraft = {
   name: "",
   quantity: "",
@@ -64,6 +66,7 @@ export default function InventoryScreen() {
     error,
     userId,
     busy,
+    updateItem,
     saveItem: persistItem,
     removeItem: deleteItem,
     reorderItems,
@@ -76,6 +79,9 @@ export default function InventoryScreen() {
   const [editor, setEditor] = useState<ItemEditor | null>(null);
   const [draft, setDraft] = useState<InventoryItemDraft>(emptyDraft);
   const [formError, setFormError] = useState<string | null>(null);
+
+  const [movingItem, setMovingItem] = useState<InventoryItem | null>(null);
+  const [moveError, setMoveError] = useState<string | null>(null);
 
   const [removingItem, setRemovingItem] = useState<InventoryItem | null>(null);
   const [removeError, setRemoveError] = useState<string | null>(null);
@@ -95,6 +101,17 @@ export default function InventoryScreen() {
   const currentFolderId = activeFolder?.id ?? null;
   const visibleItems = inventory?.items.filter((item) => item.folder_id === currentFolderId) ?? [];
   const rootItems = inventory?.items.filter((item) => item.folder_id === null) ?? [];
+
+  const moveOptions = [
+    { id: ROOT_DESTINATION, label: "Inventory root" },
+    ...(inventory?.folders ?? []).map((folder) => ({
+      id: folder.id,
+      label: folder.name,
+    })),
+  ].filter(
+    (option) =>
+      option.id !== (movingItem?.folder_id ?? ROOT_DESTINATION),
+  );
 
   const linkedList = lists.find((list) => list.id === inventory?.linked_list_id);
   const totalItems = inventory?.items.length ?? 0;
@@ -161,6 +178,31 @@ export default function InventoryScreen() {
     });
     setFormError(null);
     setEditor({ mode: "edit", itemId: item.id });
+  }
+
+  function openMoveDialog(item: InventoryItem) {
+    if (busy) return;
+
+    setMoveError(null);
+    setMovingItem(item);
+  }
+
+  async function moveItem(item: InventoryItem, destinationId: string,) {
+    if (busy) return;
+
+    setMoveError(null);
+
+    const folderId = destinationId === ROOT_DESTINATION ? null : destinationId;
+
+    try {
+      await updateItem(item.id, {
+        folder_id: folderId,
+      });
+
+      setMovingItem(null);
+    } catch (error) {
+      setMoveError(error instanceof Error ? error.message : "Could not move item");
+    }
   }
 
   function openFolderDialog(dialog: FolderDialog) {
@@ -385,6 +427,16 @@ export default function InventoryScreen() {
               divider={index > 0}
               disabled={disabled}
               onEdit={() => openEditDialog(item)}
+              onMove={
+                inventory?.folders.length
+                  ? () => openMoveDialog(item)
+                  : undefined
+              }
+              onRemoveFromFolder={
+                item.folder_id !== null
+                  ? () => void moveItem(item, ROOT_DESTINATION)
+                  : undefined
+              }
               onRemove={() => openRemoveDialog(item)}
             />
           )}
@@ -416,6 +468,16 @@ export default function InventoryScreen() {
         onChange={setDraft}
         onConfirm={saveItem}
         onClose={() => setEditor(null)}
+      />
+
+      <SelectionDialog
+        visible={movingItem !== null}
+        title={`Move "${movingItem?.name ?? ""}"`}
+        options={moveOptions}
+        busy={busy}
+        error={moveError}
+        onSelect={(id) => { if (movingItem) void moveItem(movingItem, id) }}
+        onClose={() => setMovingItem(null)}
       />
 
       <MessageDialog
@@ -620,6 +682,12 @@ export default function InventoryScreen() {
           {reorderError && (
             <Text style={sharedStyles.errorText}>
               {reorderError}
+            </Text>
+          )}
+
+          {!movingItem && moveError && (
+            <Text style={sharedStyles.errorText}>
+              {moveError}
             </Text>
           )}
 

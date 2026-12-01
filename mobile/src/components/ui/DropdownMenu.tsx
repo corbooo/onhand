@@ -19,9 +19,10 @@ import { fontSize, layout, radius, spacing } from "@/theme/tokens";
 type MenuAction = {
   label: string;
   onPress: () => void;
+  icon?: ReactNode;
+  color?: string;
   destructive?: boolean;
 };
-
 type DropdownMenuProps = {
   trigger?: ReactNode;
   actions: MenuAction[];
@@ -35,7 +36,7 @@ type Anchor = {
   height: number;
 };
 
-const MENU_WIDTH = 180;
+const MENU_WIDTH = 240;
 const ACTION_HEIGHT = layout.touchTarget;
 const SCREEN_MARGIN = spacing.md;
 const MENU_GAP = spacing.sm;
@@ -116,10 +117,12 @@ export default function DropdownMenu({
               {actions.map((action) => (
                 <Pressable
                   key={action.label}
-                  style={styles.action}
+                  style={({ pressed }) => [styles.action, pressed && styles.pressed]}
                   onPress={() => selectAction(action)}
                 >
-                  <Text style={[styles.actionText, action.destructive && { color: colors.danger }]}>
+                  {action.icon}
+
+                  <Text style={[styles.actionText, { color: action.destructive ? colors.danger : action.color ?? colors.text }]}>
                     {action.label}
                   </Text>
                 </Pressable>
@@ -146,14 +149,18 @@ const styles = StyleSheet.create({
     elevation: 8,
   },
   action: {
+    ...sharedStyles.row,
     height: ACTION_HEIGHT,
-    justifyContent: "center",
+    gap: spacing.md,
     paddingHorizontal: spacing.sm,
     borderRadius: radius.sm,
   },
   actionText: {
+    flex: 1,
     fontSize: fontSize.body,
     fontWeight: "500",
-    color: colors.text,
+  },
+  pressed: {
+    backgroundColor: colors.border,
   },
 });

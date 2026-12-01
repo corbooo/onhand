@@ -1,6 +1,8 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
+import EditIcon from "@/assets/icons/edit.svg";
 import FolderIcon from "@/assets/icons/folder.svg";
+import TrashIcon from "@/assets/icons/trash.svg"
 
 import DragHandle from "@/components/ui/DragHandle";
 import DropdownMenu from "@/components/ui/DropdownMenu";
@@ -28,11 +30,7 @@ export default function FolderCard({
 }: FolderCardProps) {
 return (
     <Pressable
-      style={({ pressed }) => [
-        sharedStyles.card,
-        styles.card,
-        pressed && { opacity: 0.8 },
-      ]}
+      style={({ pressed }) => [sharedStyles.card, styles.card, pressed && { opacity: 0.8 }]}
       onPress={onOpen}
       disabled={disabled}
       accessibilityRole="button"
@@ -44,8 +42,17 @@ return (
           <DropdownMenu
             disabled={disabled}
             actions={[
-              { label: "Rename", onPress: onRename },
-              { label: "Delete", onPress: onDelete, destructive: true },
+              {
+                label: "Rename",
+                icon: (<EditIcon width={20} height={20} color={colors.muted}/>),
+                onPress: onRename,
+              },
+              {
+                label: "Delete",
+                icon: (<TrashIcon width={20} height={20} color={colors.danger}/>),
+                onPress: onDelete,
+                destructive: true,
+              },
             ]}
           />
 
