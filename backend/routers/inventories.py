@@ -555,10 +555,12 @@ def update_inventory_item(
         changes["unit"] = (changes["unit"] or "").strip() or None
 
     with get_connection() as conn:
-        with conn.cursor() as cursor:
-            if "folder_id" in changes:
+        with get_connection() as conn:
+            with conn.cursor() as cursor:
                 lock_owned_inventory(cursor, inventory_id, user_id)
-                validate_inventory_folder(cursor, inventory_id, changes["folder_id"])
+
+                if "folder_id" in changes:
+                    validate_inventory_folder(cursor, inventory_id, changes["folder_id"])
 
             cursor.execute(
                 """
