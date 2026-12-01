@@ -9,6 +9,9 @@ import Animated, {
   useSharedValue,
 } from "react-native-reanimated";
 
+import ConnectionIndicator from "@/components/ui/ConnectionIndicator";
+import type { ConnectionIndicatorProps } from "@/components/ui/ConnectionIndicator";
+
 import { colors } from "@/theme/colors";
 import { sharedStyles } from "@/theme/styles";
 import { layout, radius, spacing } from "@/theme/tokens";
@@ -48,6 +51,7 @@ type CollapsibleTopBarProps = {
   title?: string;
   label?: string;
   summary?: ReactNode;
+  connection?: ConnectionIndicatorProps;
   leading?: ReactNode;
   trailing?: ReactNode;
   animatedStyle: ReturnType<typeof useCollapsibleTopBar>["compactHeaderStyle"];
@@ -58,6 +62,7 @@ export default function CollapsibleTopBar({
   title,
   label,
   summary,
+  connection,
   leading,
   trailing,
   animatedStyle,
@@ -89,6 +94,8 @@ export default function CollapsibleTopBar({
           </View>
         </Animated.View>
       )}
+
+      {connection && <ConnectionIndicator {...connection}/>}
 
       {trailing}
     </View>

@@ -1,19 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useFocusEffect } from "expo-router";
 
 import { useAuth } from "@/context/AuthContext";
 
-import { isConnectionError } from "@/lib/api";
-import { readCache, writeCache, removeCache } from "@/lib/cache";
-import { createReadRetry } from "@/lib/retry";
+import { useForegroundFocusEffect } from "./useForegroundFocusEffect";
+
+import { writeCache } from "@/lib/cache";
+import { startCachedRead } from "@/lib/cachedRead";
+import type { CachedReadState } from "@/lib/cachedRead";
 import { supabase } from "@/lib/supabase";
 
-type ResourceResult<T> = {
+type ResourceResult<T> = CachedReadState<T> & {
   scope: string;
-  data: T | null;
-  error: string | null;
-  refreshing: boolean;
-  refreshError: string | null;
 };
 
 export function useResourceDetail<Item extends { id: string }, T extends { items: Item[] }>(
@@ -61,85 +58,27 @@ export function useResourceDetail<Item extends { id: string }, T extends { items
     };
   }, [scope]);
 
-  useFocusEffect(
+  useForegroundFocusEffect(
     useCallback(() => {
-      if (!scope || !userId || !resourceId || exclusiveMutation.current || pendingRequests.current.size > 0) return;
+      if (!scope || !userId || !resourceId || exclusiveMutation.current || pendingRequests.current.size > 0) {
+        return;
+      }
 
-      let active = true;
       const version = ++requestVersion.current;
-      const retry = createReadRetry();
-
-      const cached = readCache<T>(userId, cacheKey);
-      const cachedData = Array.isArray(cached?.data?.items) ? cached.data : null;
 
       confirmedData.current = null;
 
-      setResult({
-        scope,
-        data: cachedData,
-        error: null,
-        refreshing: true,
-        refreshError: null,
-      });
-
-      async function refreshResource() {
-        try {
-          const data = await loadResource(resourceId!);
-
-          if (!active || requestVersion.current !== version) return;
-
-          const { data: auth, error } =
-            await supabase.auth.getSession();
-
-          if (!active || requestVersion.current !== version) return;
-          if (error) throw error;
-          if (auth.session?.user.id !== userId) return;
-
+      return startCachedRead<T>({
+        userId,
+        cacheKey,
+        load: () => loadResource(resourceId),
+        isValid: (data) => Array.isArray(data?.items),
+        isCurrent: () => requestVersion.current === version,
+        onState: (state) => setResult({ ...state, scope }),
+        onConfirmed: (data) => {
           confirmedData.current = data;
-          writeCache(userId!, cacheKey, data);
-
-          setResult({
-            scope: scope!,
-            data,
-            error: null,
-            refreshing: false,
-            refreshError: null,
-          });
-        } catch (error) {
-          if (!active || requestVersion.current !== version) return;
-
-          const message = error instanceof Error ? error.message : "Could not load resource";
-
-          const connectionError = isConnectionError(error);
-          const retainCache =
-            cachedData !== null && connectionError;
-
-          if (!connectionError) {
-            removeCache(userId!, cacheKey);
-          }
-
-          setResult({
-            scope: scope!,
-            data: retainCache ? cachedData : null,
-            error: retainCache ? null : message,
-            refreshing: false,
-            refreshError: retainCache ? message : null,
-          });
-
-          retry.schedule(error, () => {
-            if (active && requestVersion.current === version) {
-              void refreshResource();
-            }
-          });
-        }
-      }
-
-      void refreshResource();
-
-      return () => {
-        active = false;
-        retry.cancel();
-      };
+        },
+      });
     }, [scope, userId, resourceId, cacheKey, loadResource]),
   );
 

@@ -155,23 +155,20 @@ export default function SpaceDetailScreen() {
     <SafeAreaView style={sharedStyles.screen}>
       <Stack.Screen options={{ headerShown: false }} />
 
-      {refreshing && !loading && (
-        <Text style={sharedStyles.caption}>
-          Connecting...
-        </Text>
-      )}
-
-      {refreshError && (
-        <Text style={sharedStyles.caption}>
-          Showing saved data
-        </Text>
-      )}
-
       <CollapsibleTopBar
         leading={<SpaceBackButton />}
         icon={<SpaceIcon width={26} height={26} color={colors.secondary} />}
         title={space?.name ?? "Space"}
         summary={workspaceDescription}
+        connection={
+          userId
+            ? {
+              refreshing,
+              refreshError,
+              ready: !loading && !error,
+              }
+            : undefined
+        }
         animatedStyle={compactHeaderStyle}
       />
 

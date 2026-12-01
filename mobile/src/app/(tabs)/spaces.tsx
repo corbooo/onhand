@@ -46,21 +46,18 @@ export default function SpacesScreen() {
 
   return (
     <SafeAreaView style={[sharedStyles.screen, sharedStyles.topLevelScreen]}>
-      {refreshing && !loading && (
-        <Text style={sharedStyles.caption}>
-          Connecting...
-        </Text>
-      )}
-
-      {refreshError && (
-        <Text style={sharedStyles.caption}>
-          Showing saved data
-        </Text>
-      )}
-
       <CollapsibleTopBar
         title="Spaces"
         icon={<SpacesIcon width={26} height={26} color={colors.secondary} />}
+        connection={
+          userId
+            ? {
+              refreshing,
+              refreshError,
+              ready: !loading && !error,
+              }
+            : undefined
+        }
         animatedStyle={compactHeaderStyle}
       />
 

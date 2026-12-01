@@ -282,22 +282,20 @@ export default function ListScreen() {
     <SafeAreaView style={sharedStyles.screen}>
       <Stack.Screen options={{ headerShown: false }} />
 
-      {refreshing && !loading && (
-        <Text style={sharedStyles.caption}>
-          Connecting...
-        </Text>
-      )}
-
-      {refreshError && (
-        <Text style={sharedStyles.caption}>
-          Showing saved data
-        </Text>
-      )}
       <CollapsibleTopBar
         leading={<SpaceBackButton />}
         icon={<ListIcon width={26} height={26} color={colors.primary} />}
         label={list?.space_name}
         title={list?.name}
+        connection={
+          userId
+            ? {
+              refreshing,
+              refreshError,
+              ready: !!list && !loading && !error,
+              }
+            : undefined
+        }
         animatedStyle={compactHeaderStyle}
       />
 

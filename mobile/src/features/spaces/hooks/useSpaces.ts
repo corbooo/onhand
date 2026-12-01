@@ -1,25 +1,18 @@
 
 import { useCallback, useEffect, useState } from "react";
-import { useFocusEffect } from "expo-router";
 
 import { useAuth } from "@/context/AuthContext";
-
 import { getSpaces } from "@/features/spaces/api";
 import type { Space } from "@/features/spaces/api";
 
-import { isConnectionError } from "@/lib/api";
-import { readCache, writeCache, clearUserCache } from "@/lib/cache";
-import { createReadRetry } from "@/lib/retry";
-import { supabase } from "@/lib/supabase";
+import { useForegroundFocusEffect } from "@/hooks/useForegroundFocusEffect";
 
-const CACHE_KEY = "spaces";
+import { clearUserCache } from "@/lib/cache";
+import { startCachedRead } from "@/lib/cachedRead";
+import type { CachedReadState } from "@/lib/cachedRead";
 
-type SpacesResult = {
+type SpacesResult = CachedReadState<Space[]> & {
   userId: string;
-  spaces: Space[] | null;
-  refreshing: boolean;
-  error: string | null;
-  refreshError: string | null;
 };
 
 export function useSpaces() {
@@ -32,90 +25,29 @@ export function useSpaces() {
     setResult(null);
   }, [userId]);
 
-  useFocusEffect(
+  useForegroundFocusEffect(
     useCallback(() => {
       if (authLoading || !userId) return;
 
-      let active = true;
-
-      const retry = createReadRetry();
-
-      const cached = readCache<Space[]>(userId, CACHE_KEY);
-      const cachedSpaces = Array.isArray(cached?.data) ? cached.data : null;
-
-      setResult({
+      return startCachedRead<Space[]>({
         userId,
-        spaces: cachedSpaces,
-        refreshing: true,
-        error: null,
-        refreshError: null,
+        cacheKey: "spaces",
+        load: getSpaces,
+        isValid: Array.isArray,
+        onState: (state) => setResult({ ...state, userId }),
+        onInvalid: () => clearUserCache(userId),
       });
-
-      async function refreshSpaces() {
-        try {
-          const spaces = await getSpaces();
-
-          if (!active) return;
-
-          const { data, error } = await supabase.auth.getSession();
-
-          if (!active) return;
-          if (error) throw error;
-          if (data.session?.user.id !== userId) return;
-
-          writeCache(userId!, CACHE_KEY, spaces);
-
-          setResult({
-            userId: userId!,
-            spaces,
-            refreshing: false,
-            error: null,
-            refreshError: null,
-          });
-        } catch (error) {
-          if (!active) return;
-
-          const message = error instanceof Error ? error.message : "Could not load spaces";
-
-          const retainCache = cachedSpaces !== null && isConnectionError(error);
-
-          if (!isConnectionError(error)) {
-            clearUserCache(userId!);
-          }
-
-          setResult({
-            userId: userId!,
-            spaces: retainCache ? cachedSpaces : null,
-            refreshing: false,
-            error: retainCache ? null : message,
-            refreshError: retainCache ? message : null,
-          });
-
-          retry.schedule(error, () => {
-            if (active) {
-              void refreshSpaces();
-            }
-          });
-        }
-      }
-
-      void refreshSpaces();
-
-      return () => {
-        active = false;
-        retry.cancel();
-      };
     }, [userId, authLoading]),
   );
 
   const current = !authLoading && userId && result?.userId === userId ? result : null;
 
   return {
-    spaces: current?.spaces ?? [],
+    spaces: current?.data ?? [],
     loading:
       authLoading ||
       (!!userId &&
-        (!current || (current.spaces === null && current.refreshing))),
+        (!current || (current.data === null && current.refreshing))),
     refreshing: current?.refreshing ?? false,
     error: current?.error ?? null,
     refreshError: current?.refreshError ?? null,

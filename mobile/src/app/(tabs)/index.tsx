@@ -21,7 +21,14 @@ import { layout, spacing } from "@/theme/tokens";
 
 export default function HomeScreen() {
   const router = useRouter();
-  const { spaces, loading, error, userId } = useSpaces();
+  const {
+    spaces,
+    loading,
+    refreshing,
+    error,
+    refreshError,
+    userId,
+  } = useSpaces();
   const { handleScroll, handleHeaderLayout, compactHeaderStyle } = useCollapsibleTopBar();
 
   const previewSpaces = spaces.slice(0, 4);
@@ -31,6 +38,15 @@ export default function HomeScreen() {
       <CollapsibleTopBar
         title="Home"
         icon={<HomeIcon width={26} height={26} color={colors.primary} />}
+        connection={
+          userId
+            ? {
+              refreshing,
+              refreshError,
+              ready: !loading && !error,
+              }
+            : undefined
+        }
         animatedStyle={compactHeaderStyle}
         trailing={
           <Link href="/(tabs)/settings" asChild>
