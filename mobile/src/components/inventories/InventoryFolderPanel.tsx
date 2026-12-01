@@ -1,4 +1,3 @@
-
 import type { ReactNode } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import type { ScrollView } from "react-native";
@@ -35,11 +34,7 @@ export default function InventoryFolderPanel({
 }: InventoryFolderPanelProps) {
   return (
     <Animated.View entering={FadeIn.duration(150)} style={styles.overlay}>
-      <Pressable
-        style={StyleSheet.absoluteFill}
-        onPress={onClose}
-        disabled={navigationDisabled}
-      />
+      <Pressable style={StyleSheet.absoluteFill} onPress={onClose} disabled={navigationDisabled} />
 
       <Animated.View entering={FadeInDown.duration(200)} style={styles.panel}>
         <View style={styles.header}>
@@ -57,7 +52,7 @@ export default function InventoryFolderPanel({
             onPress={onClose}
             disabled={navigationDisabled}
           >
-            <CloseIcon width={18} height={18} color={colors.muted}/>
+            <CloseIcon width={18} height={18} color={colors.muted} />
           </Pressable>
         </View>
 
@@ -69,14 +64,8 @@ export default function InventoryFolderPanel({
           {children}
         </Animated.ScrollView>
 
-        <Pressable
-          style={styles.addButton}
-          onPress={onAdd}
-          disabled={busy}
-        >
-          <Text style={sharedStyles.primaryButtonText}>
-            + Add item
-          </Text>
+        <Pressable style={styles.addButton} onPress={onAdd} disabled={busy}>
+          <Text style={sharedStyles.primaryButtonText}>+ Add item</Text>
         </Pressable>
       </Animated.View>
     </Animated.View>

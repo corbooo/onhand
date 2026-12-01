@@ -5,6 +5,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import Animated, { useAnimatedRef } from "react-native-reanimated";
 import { Stack, useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 
+import DragIcon from "@/assets/icons/drag.svg";
 import InventoryIcon from "@/assets/icons/inventory.svg";
 
 import CollapsibleTopBar, { useCollapsibleTopBar } from "@/components/ui/CollapsibleTopBar";
@@ -25,7 +26,11 @@ import SpaceBackButton from "@/components/navigation/SpaceBackButton";
 
 import { useScreenActions } from "@/context/MenuContext";
 import { useInventory } from "@/features/inventories/hooks/useInventory";
-import type { InventoryItem, InventoryItemDraft, InventoryFolder } from "@/features/inventories/types";
+import type {
+  InventoryItem,
+  InventoryItemDraft,
+  InventoryFolder,
+} from "@/features/inventories/types";
 import { getSpaceLists } from "@/features/lists/api";
 import type { ListSummary } from "@/features/lists/types";
 
@@ -35,7 +40,7 @@ import { spacing } from "@/theme/tokens";
 
 type LinkDialog = "link" | "unlink" | null;
 type ItemEditor = { mode: "create" } | { mode: "edit"; itemId: string };
-type FolderDialog = | { mode: "create" } | { mode: "rename" | "delete"; folder: InventoryFolder };
+type FolderDialog = { mode: "create" } | { mode: "rename" | "delete"; folder: InventoryFolder };
 
 const ROOT_DESTINATION = "root";
 
@@ -112,10 +117,7 @@ export default function InventoryScreen() {
       id: folder.id,
       label: folder.name,
     })),
-  ].filter(
-    (option) =>
-      option.id !== (movingItem?.folder_id ?? ROOT_DESTINATION),
-  );
+  ].filter((option) => option.id !== (movingItem?.folder_id ?? ROOT_DESTINATION));
 
   const linkedList = lists.find((list) => list.id === inventory?.linked_list_id);
   const totalItems = inventory?.items.length ?? 0;
@@ -191,7 +193,7 @@ export default function InventoryScreen() {
     setMovingItem(item);
   }
 
-  async function moveItem(item: InventoryItem, destinationId: string,) {
+  async function moveItem(item: InventoryItem, destinationId: string) {
     if (busy) return;
 
     setMoveError(null);
@@ -228,9 +230,7 @@ export default function InventoryScreen() {
       } else {
         await saveFolder(
           folderName.trim(),
-          folderDialog.mode === "rename"
-            ? folderDialog.folder.id
-            : undefined,
+          folderDialog.mode === "rename" ? folderDialog.folder.id : undefined,
         );
       }
 
@@ -431,15 +431,9 @@ export default function InventoryScreen() {
               divider={index > 0}
               disabled={disabled}
               onEdit={() => openEditDialog(item)}
-              onMove={
-                inventory?.folders.length
-                  ? () => openMoveDialog(item)
-                  : undefined
-              }
+              onMove={inventory?.folders.length ? () => openMoveDialog(item) : undefined}
               onRemoveFromFolder={
-                item.folder_id !== null
-                  ? () => void moveItem(item, ROOT_DESTINATION)
-                  : undefined
+                item.folder_id !== null ? () => void moveItem(item, ROOT_DESTINATION) : undefined
               }
               onRemove={() => openRemoveDialog(item)}
             />
@@ -452,7 +446,7 @@ export default function InventoryScreen() {
   return (
     <SafeAreaView style={sharedStyles.screen}>
       <Stack.Screen options={{ headerShown: false }} />
-      
+
       <CollapsibleTopBar
         leading={<SpaceBackButton />}
         icon={<InventoryIcon width={26} height={26} color={colors.inventory} />}
@@ -462,9 +456,9 @@ export default function InventoryScreen() {
         connection={
           userId
             ? {
-              refreshing,
-              refreshError,
-              ready: !!inventory && !loading && !error,
+                refreshing,
+                refreshError,
+                ready: !!inventory && !loading && !error,
               }
             : undefined
         }
@@ -489,7 +483,9 @@ export default function InventoryScreen() {
         options={moveOptions}
         busy={busy}
         error={moveError}
-        onSelect={(id) => { if (movingItem) void moveItem(movingItem, id) }}
+        onSelect={(id) => {
+          if (movingItem) void moveItem(movingItem, id);
+        }}
         onClose={() => setMovingItem(null)}
       />
 
@@ -558,11 +554,7 @@ export default function InventoryScreen() {
         destructive={!!inventory?.linked_list_id}
         busy={busy}
         error={linkError}
-        onConfirm={
-          inventory?.linked_list_id
-            ? () => void updateLinkedList(null)
-            : undefined
-        }
+        onConfirm={inventory?.linked_list_id ? () => void updateLinkedList(null) : undefined}
         onClose={closeLinkDialog}
       />
 
@@ -571,13 +563,9 @@ export default function InventoryScreen() {
       ) : error ? (
         <Text style={sharedStyles.subtitle}>{error}</Text>
       ) : !userId ? (
-        <Text style={sharedStyles.subtitle}>
-          Sign in to view this inventory.
-        </Text>
+        <Text style={sharedStyles.subtitle}>Sign in to view this inventory.</Text>
       ) : !inventory ? (
-        <Text style={sharedStyles.subtitle}>
-          Inventory not found.
-        </Text>
+        <Text style={sharedStyles.subtitle}>Inventory not found.</Text>
       ) : (
         <Animated.ScrollView
           ref={scrollRef}
@@ -628,9 +616,7 @@ export default function InventoryScreen() {
             <View style={styles.section}>
               <View style={styles.sectionHeading}>
                 <Text style={sharedStyles.sectionTitle}>Folders</Text>
-                <Text style={sharedStyles.caption}>
-                  {inventory.folders.length}
-                </Text>
+                <Text style={sharedStyles.caption}>{inventory.folders.length}</Text>
               </View>
 
               <SortableGroup
@@ -643,7 +629,9 @@ export default function InventoryScreen() {
                 renderItem={(folder) => (
                   <FolderCard
                     name={folder.name}
-                    itemCount={inventory.items.filter((item) => item.folder_id === folder.id).length}
+                    itemCount={
+                      inventory.items.filter((item) => item.folder_id === folder.id).length
+                    }
                     disabled={busy || !!activeFolder}
                     navigationDisabled={navigationBusy || !!activeFolder}
                     onOpen={() => {
@@ -670,9 +658,14 @@ export default function InventoryScreen() {
             <View style={styles.section}>
               <View style={styles.sectionHeading}>
                 <Text style={sharedStyles.sectionTitle}>All Items</Text>
-                <Text style={sharedStyles.caption}>
-                  {rootItems.length}
-                </Text>
+                <Text style={sharedStyles.caption}>{rootItems.length}</Text>
+
+                {rootItems.length > 1 && !busy && (
+                  <View style={styles.reorderHint}>
+                    <DragIcon width={14} height={14} color={colors.muted} />
+                    <Text style={sharedStyles.caption}>Hold to reorder</Text>
+                  </View>
+                )}
               </View>
 
               {renderItems(rootItems, scrollRef, null)}
@@ -694,29 +687,14 @@ export default function InventoryScreen() {
             setReorderError(null);
           }}
         >
-          {reorderError && (
-            <Text style={sharedStyles.errorText}>
-              {reorderError}
-            </Text>
-          )}
+          {reorderError && <Text style={sharedStyles.errorText}>{reorderError}</Text>}
 
-          {!movingItem && moveError && (
-            <Text style={sharedStyles.errorText}>
-              {moveError}
-            </Text>
-          )}
+          {!movingItem && moveError && <Text style={sharedStyles.errorText}>{moveError}</Text>}
 
           {visibleItems.length > 0 ? (
-            renderItems(
-              visibleItems,
-              folderScrollRef,
-              activeFolder.id,
-            )
+            renderItems(visibleItems, folderScrollRef, activeFolder.id)
           ) : (
-            <EmptyState
-              title="Empty folder"
-              hint="Add items to this folder"
-            />
+            <EmptyState title="Empty folder" hint="Add items to this folder" />
           )}
         </InventoryFolderPanel>
       )}
@@ -732,6 +710,11 @@ const styles = StyleSheet.create({
   sectionHeading: {
     ...sharedStyles.row,
     gap: spacing.sm,
+  },
+  reorderHint: {
+    ...sharedStyles.row,
+    marginLeft: "auto",
+    gap: spacing.xs,
   },
   section: {
     gap: spacing.sm,

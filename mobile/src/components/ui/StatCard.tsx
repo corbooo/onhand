@@ -26,10 +26,8 @@ export default function StatCard({
     <View style={[sharedStyles.card, styles.card, { backgroundColor, borderColor }]}>
       <View style={sharedStyles.rowBetween}>
         {icon}
-
         <Text style={[styles.value, { color }]}>{value}</Text>
       </View>
-
       <Text style={sharedStyles.caption}>{label}</Text>
     </View>
   );
@@ -38,7 +36,8 @@ export default function StatCard({
 const styles = StyleSheet.create({
   card: {
     flex: 1,
-    padding: spacing.md,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
     gap: spacing.xs,
     borderWidth: 1,
   },

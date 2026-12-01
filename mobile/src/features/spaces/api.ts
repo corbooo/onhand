@@ -18,6 +18,14 @@ type ResourceSummary = {
 
 export type SpaceResource = ResourceSummary & { type: ResourceType };
 
+export type RecentResource = SpaceResource & {
+  updated_at: string;
+};
+
+export function getRecentResources(): Promise<RecentResource[]> {
+  return apiGet<RecentResource[]>("/spaces/recent-resources");
+}
+
 const resourcePaths = {
   list: "lists",
   inventory: "inventories",

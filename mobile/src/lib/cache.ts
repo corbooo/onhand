@@ -25,20 +25,15 @@ export function writeCache<T>(userId: string, key: string, data: T) {
   };
 
   try {
-    localStorage.setItem(
-      getCacheKey(userId, key),
-      JSON.stringify(entry),
-    );
+    localStorage.setItem(getCacheKey(userId, key), JSON.stringify(entry));
   } catch {
-    console.warn("Could not write cache")
+    console.warn("Could not write cache");
   }
 }
 
 export function readCache<T>(userId: string, key: string): CacheEntry<T> | null {
   try {
-    const raw = localStorage.getItem(
-      getCacheKey(userId, key),
-    );
+    const raw = localStorage.getItem(getCacheKey(userId, key));
 
     if (raw === null) return null;
 

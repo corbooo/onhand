@@ -2,6 +2,8 @@ import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
+import * as Application from "expo-application";
+import Constants from "expo-constants";
 import { Link } from "expo-router";
 
 import AccountIcon from "@/assets/icons/account.svg";
@@ -49,6 +51,10 @@ const features = [
 export default function SettingsScreen() {
   const { session, loading } = useAuth();
   const { handleScroll, handleHeaderLayout, compactHeaderStyle } = useCollapsibleTopBar();
+
+  const appVersion =
+    Application.nativeApplicationVersion ?? Constants.expoConfig?.version ?? "Unknown";
+  const buildVersion = Application.nativeBuildVersion;
 
   const [signOutOpen, setSignOutOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
@@ -193,9 +199,16 @@ export default function SettingsScreen() {
 
         <View style={styles.footer}>
           <CMLogo width={44} height={44} />
+
           <Text style={[sharedStyles.caption, styles.copyright]}>
             Designed and developed by Corbin Moseman
           </Text>
+
+          <Text style={sharedStyles.caption}>
+            Version {appVersion}
+            {buildVersion && ` · Build ${buildVersion}`}
+          </Text>
+
           <Text style={[sharedStyles.caption, styles.copyright]}>
             © {new Date().getFullYear()} Corbin Moseman
           </Text>

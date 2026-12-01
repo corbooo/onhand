@@ -1,4 +1,3 @@
-
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { useAuth } from "@/context/AuthContext";
@@ -46,7 +45,8 @@ export function useSpaceResources(spaceId: string | undefined) {
   const error = current?.error ?? null;
   const refreshError = current?.refreshError ?? null;
 
-  const loading = authLoading || (!!scope && (!current || (current.resources === null && refreshing)));
+  const loading =
+    authLoading || (!!scope && (!current || (current.resources === null && refreshing)));
 
   const busy = mutating || refreshing || refreshError !== null;
 
@@ -85,10 +85,16 @@ export function useSpaceResources(spaceId: string | undefined) {
     }, [scope, userId, spaceId, cacheKey]),
   );
 
-  async function mutateResources(
-    change: (current: SpaceResource[]) => Promise<SpaceResource[]>,
-  ) {
-    if (!scope || !userId || !current?.resources || loading || error || busy || mutationLock.current) {
+  async function mutateResources(change: (current: SpaceResource[]) => Promise<SpaceResource[]>) {
+    if (
+      !scope ||
+      !userId ||
+      !current?.resources ||
+      loading ||
+      error ||
+      busy ||
+      mutationLock.current
+    ) {
       throw new Error("Space is not ready");
     }
 
@@ -125,10 +131,7 @@ export function useSpaceResources(spaceId: string | undefined) {
     }
   }
 
-  async function saveResource(
-    target: ResourceType | SpaceResource,
-    name: string,
-  ) {
+  async function saveResource(target: ResourceType | SpaceResource, name: string) {
     if (!spaceId) throw new Error("Space is not ready");
 
     if (typeof target !== "string" && target.space_id !== spaceId) {
@@ -148,12 +151,11 @@ export function useSpaceResources(spaceId: string | undefined) {
 
       if (userId) {
         removeCache(userId, `${saved.type}:${saved.id}`);
+        removeCache(userId, "recent-resources");
       }
 
       return current.map((resource) =>
-        resource.id === saved.id && resource.type === saved.type
-          ? saved
-          : resource,
+        resource.id === saved.id && resource.type === saved.type ? saved : resource,
       );
     });
   }
@@ -168,12 +170,10 @@ export function useSpaceResources(spaceId: string | undefined) {
 
       if (userId) {
         removeCache(userId, `${resource.type}:${resource.id}`);
+        removeCache(userId, "recent-resources");
       }
 
-      return current.filter(
-        (item) =>
-          item.id !== resource.id || item.type !== resource.type,
-      );
+      return current.filter((item) => item.id !== resource.id || item.type !== resource.type);
     });
   }
 

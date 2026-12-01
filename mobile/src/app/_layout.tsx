@@ -18,6 +18,7 @@ export default function RootLayout() {
               screenOptions={{
                 headerStyle: { backgroundColor: colors.background },
                 headerTintColor: colors.text,
+                contentStyle: { backgroundColor: colors.background },
               }}
             >
               <Stack.Screen name="(tabs)" options={{ headerShown: false }} />

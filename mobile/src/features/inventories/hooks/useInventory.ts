@@ -100,7 +100,7 @@ export function useInventory(inventoryId: string | undefined) {
       return {
         ...current,
         folders: folderId
-          ? current.folders.map((item) => item.id === folderId ? folder : item)
+          ? current.folders.map((item) => (item.id === folderId ? folder : item))
           : [...current.folders, folder],
       };
     });
@@ -114,9 +114,7 @@ export function useInventory(inventoryId: string | undefined) {
         ...current,
         folders: current.folders.filter((folder) => folder.id !== folderId),
         items: current.items.map((item) =>
-          item.folder_id === folderId
-            ? { ...item, folder_id: null }
-            : item,
+          item.folder_id === folderId ? { ...item, folder_id: null } : item,
         ),
       };
     });

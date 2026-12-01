@@ -24,7 +24,6 @@ export function useResourceDetail<Item extends { id: string }, T extends { items
   const cacheKey = `${resourceType}:${resourceId}`;
   const scope = !authLoading && userId && resourceId ? `${userId}:${cacheKey}` : null;
 
-
   const [result, setResult] = useState<ResourceResult<T> | null>(null);
   const [blocking, setBlocking] = useState(false);
   const [pendingItemIds, setPendingItemIds] = useState<Set<string>>(new Set());
@@ -60,7 +59,13 @@ export function useResourceDetail<Item extends { id: string }, T extends { items
 
   useForegroundFocusEffect(
     useCallback(() => {
-      if (!scope || !userId || !resourceId || exclusiveMutation.current || pendingRequests.current.size > 0) {
+      if (
+        !scope ||
+        !userId ||
+        !resourceId ||
+        exclusiveMutation.current ||
+        pendingRequests.current.size > 0
+      ) {
         return;
       }
 
@@ -99,7 +104,13 @@ export function useResourceDetail<Item extends { id: string }, T extends { items
   }
 
   async function mutate(change: (current: T) => Promise<T>, optimistic?: (current: T) => T) {
-    if (!data || !scope || readOnly || exclusiveMutation.current || pendingRequests.current.size > 0)
+    if (
+      !data ||
+      !scope ||
+      readOnly ||
+      exclusiveMutation.current ||
+      pendingRequests.current.size > 0
+    )
       throw new Error("Resource is not ready");
 
     exclusiveMutation.current = true;
@@ -123,8 +134,7 @@ export function useResourceDetail<Item extends { id: string }, T extends { items
       if (requestVersion.current === version) {
         setResult({
           scope,
-          data:
-          updated, 
+          data: updated,
           error: null,
           refreshing: false,
           refreshError: null,
@@ -187,7 +197,13 @@ export function useResourceDetail<Item extends { id: string }, T extends { items
     optimistic: (item: Item) => Item,
     change: (current: T) => Promise<Item>,
   ) {
-    if (!data || !scope || readOnly || exclusiveMutation.current || pendingRequests.current.has(itemId))
+    if (
+      !data ||
+      !scope ||
+      readOnly ||
+      exclusiveMutation.current ||
+      pendingRequests.current.has(itemId)
+    )
       throw new Error("Item is not ready");
 
     const original = data.items.find((item) => item.id === itemId);
@@ -231,9 +247,7 @@ export function useResourceDetail<Item extends { id: string }, T extends { items
         if (snapshot) {
           await persistConfirmed({
             ...snapshot,
-            items: snapshot.items.map((item) =>
-              item.id === itemId ? confirmed : item
-            ),
+            items: snapshot.items.map((item) => (item.id === itemId ? confirmed : item)),
           });
         }
       }

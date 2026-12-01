@@ -34,11 +34,7 @@ export function useList(listId: string | undefined) {
     insertItem,
     removeResourceItem,
     mutateItem,
-  } = useResourceDetail<ListItem, ListDetail>(
-    listId,
-    getListDetail,
-    "list",
-  );
+  } = useResourceDetail<ListItem, ListDetail>(listId, getListDetail, "list");
 
   function createItem(input: ListItemInput) {
     return insertItem(

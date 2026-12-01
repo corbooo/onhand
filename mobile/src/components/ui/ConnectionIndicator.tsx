@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from "react";
 import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
@@ -32,10 +31,7 @@ export default function ConnectionIndicator({
 
     setShowSuccess(true);
 
-    const timer = setTimeout(
-      () => setShowSuccess(false),
-      SUCCESS_DURATION,
-    );
+    const timer = setTimeout(() => setShowSuccess(false), SUCCESS_DURATION);
 
     return () => clearTimeout(timer);
   }, [refreshing, refreshError, ready]);
@@ -49,18 +45,10 @@ export default function ConnectionIndicator({
         : null;
 
   const color =
-    status === "syncing"
-      ? colors.folder
-      : status === "synced"
-        ? colors.secondary
-        : colors.muted;
+    status === "syncing" ? colors.folder : status === "synced" ? colors.secondary : colors.muted;
 
   const label =
-    status === "syncing"
-      ? "Syncing"
-      : status === "synced"
-        ? "Up to date"
-        : "Saved data";
+    status === "syncing" ? "Syncing" : status === "synced" ? "Up to date" : "Saved data";
 
   return (
     <View style={styles.slot} pointerEvents="none">
@@ -81,9 +69,7 @@ export default function ConnectionIndicator({
             <View style={[styles.dot, { backgroundColor: color }]} />
           )}
 
-          <Text style={[sharedStyles.caption, { color }]}>
-            {label}
-          </Text>
+          <Text style={[sharedStyles.caption, { color }]}>{label}</Text>
         </Animated.View>
       )}
     </View>

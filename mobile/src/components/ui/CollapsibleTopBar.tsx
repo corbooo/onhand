@@ -95,8 +95,7 @@ export default function CollapsibleTopBar({
         </Animated.View>
       )}
 
-      {connection && <ConnectionIndicator {...connection}/>}
-
+      {connection && <ConnectionIndicator {...connection} />}
       {trailing}
     </View>
   );
@@ -107,7 +106,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: spacing.sm,
-    minHeight: 72,
+    minHeight: 64,
   },
   tabBar: {
     minHeight: layout.touchTarget,

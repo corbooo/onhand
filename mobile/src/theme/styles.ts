@@ -15,7 +15,7 @@ export const sharedStyles = StyleSheet.create({
     color: colors.text,
   },
   topLevelScreen: {
-    paddingTop: 0,
+    paddingTop: spacing.sm,
   },
   scrollContent: {
     paddingBottom: navigation.height + spacing.md,
@@ -24,6 +24,13 @@ export const sharedStyles = StyleSheet.create({
     padding: spacing.md,
     borderRadius: radius.lg,
     backgroundColor: colors.surface,
+  },
+  workspaceTile: {
+    flexGrow: 1,
+    minHeight: 136,
+    justifyContent: "space-between",
+    gap: spacing.md,
+    borderWidth: 1,
   },
   input: {
     padding: spacing.md,

@@ -51,9 +51,7 @@ export default function InventoryItemRow({
 
             {lowStock && (
               <View style={styles.stockBadge}>
-                <Text style={[sharedStyles.caption, styles.lowStock]}>
-                  Low stock
-                </Text>
+                <Text style={[sharedStyles.caption, styles.lowStock]}>Low stock</Text>
               </View>
             )}
           </View>
@@ -66,14 +64,14 @@ export default function InventoryItemRow({
           actions={[
             {
               label: "Edit",
-              icon: (<EditIcon width={20} height={20} color={colors.muted}/>),
+              icon: <EditIcon width={20} height={20} color={colors.muted} />,
               onPress: onEdit,
             },
             ...(onMove
               ? [
                   {
                     label: "Move to...",
-                    icon: (<MoveIcon width={20} height={20} color={colors.folder}/>),
+                    icon: <MoveIcon width={20} height={20} color={colors.folder} />,
                     color: colors.folder,
                     onPress: onMove,
                   },
@@ -83,7 +81,7 @@ export default function InventoryItemRow({
               ? [
                   {
                     label: "Remove from folder",
-                    icon: (<RestoreIcon width={20} height={20} color={colors.folder}/>),
+                    icon: <RestoreIcon width={20} height={20} color={colors.folder} />,
                     color: colors.folder,
                     onPress: onRemoveFromFolder,
                   },
@@ -91,7 +89,7 @@ export default function InventoryItemRow({
               : []),
             {
               label: "Remove",
-              icon: (<TrashIcon width={20} height={20} color={colors.danger}/>),
+              icon: <TrashIcon width={20} height={20} color={colors.danger} />,
               onPress: onRemove,
               destructive: true,
             },

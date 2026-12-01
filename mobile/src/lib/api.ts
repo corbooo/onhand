@@ -14,10 +14,7 @@ export class ApiError extends Error {
 }
 
 export function isConnectionError(error: unknown): boolean {
-  return (
-    error instanceof ApiError &&
-    (error.status === null || error.status >= 500)
-  );
+  return error instanceof ApiError && (error.status === null || error.status >= 500);
 }
 
 async function apiRequest<T>(
@@ -33,7 +30,8 @@ async function apiRequest<T>(
 
   const controller = new AbortController();
 
-  const timeout = method === "GET" ? setTimeout(() => controller.abort(), READ_TIMEOUT_MS) : undefined;
+  const timeout =
+    method === "GET" ? setTimeout(() => controller.abort(), READ_TIMEOUT_MS) : undefined;
 
   try {
     const response = await fetch(`${API_URL}${path}`, {
@@ -47,10 +45,10 @@ async function apiRequest<T>(
     }).catch(() => {
       throw new ApiError("Could not connect to the server.", null);
     });
-    
+
     if (!response.ok) {
       const payload: unknown = await response.json().catch(() => null);
-  
+
       if (
         response.status < 500 &&
         typeof payload === "object" &&
@@ -68,11 +66,11 @@ async function apiRequest<T>(
         response.status,
       );
     }
-    
+
     if (response.status === 204) {
       return undefined as T;
     }
-    
+
     return (await response.json()) as T;
   } catch (error) {
     if (controller.signal.aborted) {
@@ -83,9 +81,6 @@ async function apiRequest<T>(
   } finally {
     clearTimeout(timeout);
   }
-
-
-
 }
 
 export function apiGet<T>(path: string): Promise<T> {

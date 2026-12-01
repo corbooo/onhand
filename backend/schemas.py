@@ -1,4 +1,5 @@
-from typing import Annotated
+from datetime import datetime
+from typing import Annotated, Literal
 from uuid import UUID
 
 from pydantic import AfterValidator, BaseModel, Field
@@ -31,6 +32,14 @@ class SpaceResponse(BaseModel):
     id: UUID
     name: str
     is_personal: bool
+
+
+class RecentResourceResponse(BaseModel):
+    id: UUID
+    space_id: UUID
+    name: str
+    type: Literal["list", "inventory"]
+    updated_at: datetime
 
 
 # Lists

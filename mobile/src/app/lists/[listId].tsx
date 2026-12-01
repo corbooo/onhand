@@ -290,9 +290,9 @@ export default function ListScreen() {
         connection={
           userId
             ? {
-              refreshing,
-              refreshError,
-              ready: !!list && !loading && !error,
+                refreshing,
+                refreshError,
+                ready: !!list && !loading && !error,
               }
             : undefined
         }

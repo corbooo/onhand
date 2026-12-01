@@ -18,10 +18,7 @@ export default function SpaceBackButton() {
   }
 
   return (
-    <Pressable
-      style={styles.button}
-      onPress={goBack}
-    >
+    <Pressable style={styles.button} onPress={goBack}>
       <BackIcon width={20} height={20} color={colors.muted} />
     </Pressable>
   );

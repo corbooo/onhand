@@ -94,11 +94,7 @@ export default function DropdownMenu({
 
   return (
     <View ref={triggerRef} collapsable={false}>
-      <Pressable
-        style={sharedStyles.iconTarget}
-        onPress={openMenu}
-        disabled={disabled}
-      >
+      <Pressable style={sharedStyles.iconTarget} onPress={openMenu} disabled={disabled}>
         {trigger}
       </Pressable>
 
@@ -122,7 +118,12 @@ export default function DropdownMenu({
                 >
                   {action.icon}
 
-                  <Text style={[styles.actionText, { color: action.destructive ? colors.danger : action.color ?? colors.text }]}>
+                  <Text
+                    style={[
+                      styles.actionText,
+                      { color: action.destructive ? colors.danger : (action.color ?? colors.text) },
+                    ]}
+                  >
                     {action.label}
                   </Text>
                 </Pressable>
