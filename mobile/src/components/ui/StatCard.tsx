@@ -3,22 +3,31 @@ import { StyleSheet, Text, View } from "react-native";
 
 import { colors } from "@/theme/colors";
 import { sharedStyles } from "@/theme/styles";
-import { spacing } from "@/theme/tokens";
+import { fontSize, spacing } from "@/theme/tokens";
 
 type StatCardProps = {
   label: string;
   value: number;
   icon: ReactNode;
   color?: string;
+  backgroundColor?: string;
+  borderColor?: string;
 };
 
-export default function StatCard({ label, value, icon, color = colors.text }: StatCardProps) {
+export default function StatCard({
+  label,
+  value,
+  icon,
+  color = colors.text,
+  backgroundColor = colors.surface,
+  borderColor = colors.border,
+}: StatCardProps) {
   return (
-    <View style={[sharedStyles.card, styles.card]}>
-      <View style={[sharedStyles.row, styles.valueRow]}>
+    <View style={[sharedStyles.card, styles.card, { backgroundColor, borderColor }]}>
+      <View style={sharedStyles.rowBetween}>
         {icon}
 
-        <Text style={[sharedStyles.sectionTitle, { color }]}>{value}</Text>
+        <Text style={[styles.value, { color }]}>{value}</Text>
       </View>
 
       <Text style={sharedStyles.caption}>{label}</Text>
@@ -29,10 +38,15 @@ export default function StatCard({ label, value, icon, color = colors.text }: St
 const styles = StyleSheet.create({
   card: {
     flex: 1,
-    padding: spacing.sm,
+    padding: spacing.md,
     gap: spacing.xs,
+    borderWidth: 1,
   },
-  valueRow: {
-    gap: spacing.sm,
+  value: {
+    flex: 1,
+    textAlign: "center",
+    fontSize: fontSize.title,
+    fontWeight: "700",
+    fontVariant: ["tabular-nums"],
   },
 });

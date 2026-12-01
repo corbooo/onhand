@@ -26,23 +26,24 @@ export default function InventorySummary({
   return (
     <View style={[sharedStyles.row, styles.summary]}>
       <StatCard
-        label="Stock"
+        label="Items"
         value={totalItems}
-        icon={<InventoryIcon width={18} height={18} color={colors.inventory} />}
+        icon={<InventoryIcon width={26} height={26} color={colors.inventory}/>}
       />
-      {folderCount > 0 && (
-        <StatCard
-          label="Folders"
-          value={folderCount}
-          icon={<FolderIcon width={18} height={18} color={colors.folder} />}
-        />
-      )}
+
+      <StatCard
+        label="Folders"
+        value={folderCount}
+        icon={<FolderIcon width={26} height={26} color={colors.folder}/>}
+      />
 
       <StatCard
         label="Low stock"
         value={lowStockCount}
         color={lowStockCount > 0 ? colors.danger : colors.text}
-        icon={<WarningIcon width={18} height={18} color={stockColor} />}
+        icon={<WarningIcon width={26} height={26} color={stockColor}/>}
+        backgroundColor={lowStockCount > 0 ? colors.dangerSurface : undefined}
+        borderColor={lowStockCount > 0 ? colors.dangerBorder : undefined}
       />
     </View>
   );

@@ -551,7 +551,12 @@ export default function InventoryScreen() {
 
           {inventory.folders.length > 0 && (
             <View style={styles.section}>
-              <Text style={sharedStyles.sectionTitle}>Folders</Text>
+              <View style={styles.sectionHeading}>
+                <Text style={sharedStyles.sectionTitle}>Folders</Text>
+                <Text style={sharedStyles.caption}>
+                  {inventory.folders.length}
+                </Text>
+              </View>
 
               <SortableGroup
                 data={inventory.folders}
@@ -587,7 +592,12 @@ export default function InventoryScreen() {
 
           {rootItems.length > 0 && (
             <View style={styles.section}>
-              <Text style={sharedStyles.sectionTitle}>Items</Text>
+              <View style={styles.sectionHeading}>
+                <Text style={sharedStyles.sectionTitle}>All Items</Text>
+                <Text style={sharedStyles.caption}>
+                  {rootItems.length}
+                </Text>
+              </View>
 
               {renderItems(rootItems, scrollRef, null)}
             </View>
@@ -635,6 +645,10 @@ const styles = StyleSheet.create({
   dashboard: {
     gap: spacing.sm,
     marginBottom: spacing.md,
+  },
+  sectionHeading: {
+    ...sharedStyles.row,
+    gap: spacing.sm,
   },
   section: {
     gap: spacing.sm,

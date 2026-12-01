@@ -5,6 +5,7 @@ import DropdownMenu from "@/components/ui/DropdownMenu";
 
 import { colors } from "@/theme/colors";
 import { sharedStyles } from "@/theme/styles";
+import { radius, spacing } from "@/theme/tokens";
 
 type InventoryItemRowProps = {
   name: string;
@@ -33,11 +34,20 @@ export default function InventoryItemRow({
         <Text style={sharedStyles.itemTitle}>{name}</Text>
 
         {quantity !== null && (
-          <Text style={[sharedStyles.subtitle, lowStock && styles.lowStock]}>
-            {quantity}
-            {unit ? ` ${unit}` : ""}
-            {lowStock ? " · Low stock" : ""}
-          </Text>
+          <View style={styles.stockDetails}>
+            <Text style={sharedStyles.caption}>
+              {quantity}
+              {unit ? ` ${unit}` : ""}
+            </Text>
+
+            {lowStock && (
+              <View style={styles.stockBadge}>
+                <Text style={[sharedStyles.caption, styles.lowStock]}>
+                  Low stock
+                </Text>
+              </View>
+            )}
+          </View>
         )}
       </View>
 
@@ -57,6 +67,17 @@ export default function InventoryItemRow({
 }
 
 const styles = StyleSheet.create({
+  stockDetails: {
+    ...sharedStyles.row,
+    flexWrap: "wrap",
+    gap: spacing.sm,
+  },
+  stockBadge: {
+    backgroundColor: colors.dangerSurface,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xs,
+    borderRadius: radius.sm,
+  },
   lowStock: {
     color: colors.danger,
   },

@@ -10,7 +10,7 @@ import FolderIcon from "@/assets/icons/folder.svg";
 
 import { colors } from "@/theme/colors";
 import { sharedStyles } from "@/theme/styles";
-import { navigation, spacing } from "@/theme/tokens";
+import { navigation, radius, spacing } from "@/theme/tokens";
 
 type InventoryFolderPanelProps = {
   name: string;
@@ -45,7 +45,7 @@ export default function InventoryFolderPanel({
 
           <View style={sharedStyles.itemDetails}>
             <Text style={sharedStyles.sectionTitle}>{name}</Text>
-            <Text style={sharedStyles.caption}>
+            <Text style={[sharedStyles.caption, styles.caption]}>
               {itemCount} {itemCount === 1 ? "item" : "items"}
             </Text>
           </View>
@@ -97,12 +97,18 @@ const styles = StyleSheet.create({
     maxWidth: 500,
     maxHeight: "85%",
     borderWidth: 1,
-    borderColor: colors.folder,
+    borderColor: colors.folderBorder,
     gap: spacing.md,
   },
   header: {
     ...sharedStyles.row,
-    gap: spacing.md,
+    backgroundColor: colors.folderSurface,
+    borderRadius: radius.sm,
+    padding: spacing.sm,
+    gap: spacing.sm,
+  },
+  caption: {
+    color: colors.folderMuted,
   },
   content: {
     flexGrow: 0,

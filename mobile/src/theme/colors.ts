@@ -1,9 +1,13 @@
 export const colors = {
   primary: "#ff6400",
   secondary: "#4bc8c8",
-  selection: "rgba(75, 200, 200, 0.12)",
+  selection: "#4bc8c81f",
   inventory: "#94a3b8",
+
   folder: "#d7a55a",
+  folderSurface: "#32281e",
+  folderBorder: "#5a4b32",
+  folderMuted: "#beaa8c",
 
   background: "#0f0f0f",
   surface: "#232323",
@@ -17,4 +21,6 @@ export const colors = {
   borderCool: "#467878",
 
   danger: "#ff7878",
+  dangerSurface: "#321e1e",
+  dangerBorder: "#5a3737",
 };

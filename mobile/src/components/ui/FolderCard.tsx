@@ -7,7 +7,7 @@ import DropdownMenu from "@/components/ui/DropdownMenu";
 
 import { colors } from "@/theme/colors";
 import { sharedStyles } from "@/theme/styles";
-import { spacing } from "@/theme/tokens";
+import { fontSize, spacing } from "@/theme/tokens";
 
 type FolderCardProps = {
   name: string;
@@ -26,44 +26,58 @@ export default function FolderCard({
   onRename,
   onDelete,
 }: FolderCardProps) {
-  return (
+return (
     <Pressable
-      style={[sharedStyles.card, styles.card]}
+      style={({ pressed }) => [
+        sharedStyles.card,
+        styles.card,
+        pressed && { opacity: 0.8 },
+      ]}
       onPress={onOpen}
       disabled={disabled}
+      accessibilityRole="button"
     >
       <View style={sharedStyles.rowBetween}>
         <FolderIcon width={28} height={28} color={colors.folder} />
 
-        <DropdownMenu
-          disabled={disabled}
-          actions={[
-            { label: "Rename", onPress: onRename },
-            { label: "Delete", onPress: onDelete, destructive: true },
-          ]}
-        />
-      </View>
+        <View style={sharedStyles.row}>
+          <DropdownMenu
+            disabled={disabled}
+            actions={[
+              { label: "Rename", onPress: onRename },
+              { label: "Delete", onPress: onDelete, destructive: true },
+            ]}
+          />
 
-      <View style={sharedStyles.rowBetween}>
-        <View style={sharedStyles.itemDetails}>
-          <Text style={sharedStyles.itemTitle} numberOfLines={1}>
-            {name}
-          </Text>
-
-          <Text style={sharedStyles.caption}>
-            {itemCount} {itemCount === 1 ? "item" : "items"}
-          </Text>
+          <DragHandle />
         </View>
-
-        <DragHandle />
       </View>
+
+      <Text style={styles.name} numberOfLines={1}>
+        {name}
+      </Text>
+
+      <Text style={[sharedStyles.caption, styles.caption]}>
+        {itemCount} {itemCount === 1 ? "item" : "items"}
+      </Text>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
   card: {
-    padding: spacing.sm,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
     gap: spacing.xs,
+    backgroundColor: colors.folderSurface,
+    borderWidth: 1,
+    borderColor: colors.folderBorder,
+  },
+  name: {
+    ...sharedStyles.itemTitle,
+    fontSize: fontSize.heading,
+  },
+  caption: {
+    color: colors.folderMuted,
   },
 });
