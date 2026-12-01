@@ -26,11 +26,7 @@ import SpaceBackButton from "@/components/navigation/SpaceBackButton";
 
 import { useScreenActions } from "@/context/MenuContext";
 import { useInventory } from "@/features/inventories/hooks/useInventory";
-import type {
-  InventoryItem,
-  InventoryItemDraft,
-  InventoryFolder,
-} from "@/features/inventories/types";
+import type { InventoryItem, InventoryItemDraft, InventoryFolder } from "@/features/inventories/types";
 import { getSpaceLists } from "@/features/lists/api";
 import type { ListSummary } from "@/features/lists/types";
 
@@ -52,11 +48,7 @@ const emptyDraft: InventoryItemDraft = {
 };
 
 function isLowStock(item: InventoryItem): boolean {
-  return (
-    item.quantity !== null &&
-    item.low_stock_threshold !== null &&
-    item.quantity <= item.low_stock_threshold
-  );
+  return item.quantity !== null && item.low_stock_threshold !== null && item.quantity <= item.low_stock_threshold;
 }
 
 export default function InventoryScreen() {
@@ -125,9 +117,7 @@ export default function InventoryScreen() {
   const stockSummary = (
     <>
       {totalItems} {totalItems === 1 ? "item" : "items"}
-      {lowStockCount > 0 && (
-        <Text style={{ color: colors.danger }}>{` · ${lowStockCount} low stock`}</Text>
-      )}
+      {lowStockCount > 0 && <Text style={{ color: colors.danger }}>{` · ${lowStockCount} low stock`}</Text>}
     </>
   );
 
@@ -228,10 +218,7 @@ export default function InventoryScreen() {
       if (folderDialog.mode === "delete") {
         await removeFolder(folderDialog.folder.id);
       } else {
-        await saveFolder(
-          folderName.trim(),
-          folderDialog.mode === "rename" ? folderDialog.folder.id : undefined,
-        );
+        await saveFolder(folderName.trim(), folderDialog.mode === "rename" ? folderDialog.folder.id : undefined);
       }
 
       setFolderDialog(null);
@@ -432,9 +419,7 @@ export default function InventoryScreen() {
               disabled={disabled}
               onEdit={() => openEditDialog(item)}
               onMove={inventory?.folders.length ? () => openMoveDialog(item) : undefined}
-              onRemoveFromFolder={
-                item.folder_id !== null ? () => void moveItem(item, ROOT_DESTINATION) : undefined
-              }
+              onRemoveFromFolder={item.folder_id !== null ? () => void moveItem(item, ROOT_DESTINATION) : undefined}
               onRemove={() => openRemoveDialog(item)}
             />
           )}
@@ -607,9 +592,7 @@ export default function InventoryScreen() {
           </View>
 
           {!activeFolder && reorderError && (
-            <Text style={[sharedStyles.errorText, { marginBottom: spacing.md }]}>
-              {reorderError}
-            </Text>
+            <Text style={[sharedStyles.errorText, { marginBottom: spacing.md }]}>{reorderError}</Text>
           )}
 
           {inventory.folders.length > 0 && (
@@ -629,9 +612,7 @@ export default function InventoryScreen() {
                 renderItem={(folder) => (
                   <FolderCard
                     name={folder.name}
-                    itemCount={
-                      inventory.items.filter((item) => item.folder_id === folder.id).length
-                    }
+                    itemCount={inventory.items.filter((item) => item.folder_id === folder.id).length}
                     disabled={busy || !!activeFolder}
                     navigationDisabled={navigationBusy || !!activeFolder}
                     onOpen={() => {
@@ -647,11 +628,7 @@ export default function InventoryScreen() {
           )}
 
           {inventory.items.length === 0 && inventory.folders.length === 0 && (
-            <EmptyState
-              title="Nothing here yet"
-              hint="Add your first item"
-              onPress={openCreateDialog}
-            />
+            <EmptyState title="Nothing here yet" hint="Add your first item" onPress={openCreateDialog} />
           )}
 
           {rootItems.length > 0 && (

@@ -35,10 +35,7 @@ export default function LoadingIndicator() {
         });
 
         return (
-          <Animated.View
-            key={index}
-            style={[styles.dot, { backgroundColor: color, transform: [{ translateY }] }]}
-          />
+          <Animated.View key={index} style={[styles.dot, { backgroundColor: color, transform: [{ translateY }] }]} />
         );
       })}
     </View>

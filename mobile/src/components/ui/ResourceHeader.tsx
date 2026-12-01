@@ -14,13 +14,7 @@ type ResourceHeaderProps = {
   onLayout?: (event: LayoutChangeEvent) => void;
 };
 
-export default function ResourceHeader({
-  icon,
-  spaceName,
-  title,
-  summary,
-  onLayout,
-}: ResourceHeaderProps) {
+export default function ResourceHeader({ icon, spaceName, title, summary, onLayout }: ResourceHeaderProps) {
   return (
     <View style={[sharedStyles.row, styles.header]} onLayout={onLayout}>
       <View style={styles.icon}>{icon}</View>

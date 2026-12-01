@@ -43,8 +43,7 @@ export function useSpaces() {
 
   return {
     spaces: current?.data ?? [],
-    loading:
-      authLoading || (!!userId && (!current || (current.data === null && current.refreshing))),
+    loading: authLoading || (!!userId && (!current || (current.data === null && current.refreshing))),
     refreshing: current?.refreshing ?? false,
     error: current?.error ?? null,
     refreshError: current?.refreshError ?? null,

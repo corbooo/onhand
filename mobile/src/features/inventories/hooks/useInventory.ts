@@ -34,11 +34,7 @@ export function useInventory(inventoryId: string | undefined) {
     mutateItem,
     insertItem,
     removeResourceItem,
-  } = useResourceDetail<InventoryItem, InventoryDetail>(
-    inventoryId,
-    getInventoryDetail,
-    "inventory",
-  );
+  } = useResourceDetail<InventoryItem, InventoryDetail>(inventoryId, getInventoryDetail, "inventory");
 
   function updateItem(itemId: string, changes: InventoryItemChanges) {
     return mutateItem(
@@ -113,9 +109,7 @@ export function useInventory(inventoryId: string | undefined) {
       return {
         ...current,
         folders: current.folders.filter((folder) => folder.id !== folderId),
-        items: current.items.map((item) =>
-          item.folder_id === folderId ? { ...item, folder_id: null } : item,
-        ),
+        items: current.items.map((item) => (item.folder_id === folderId ? { ...item, folder_id: null } : item)),
       };
     });
   }

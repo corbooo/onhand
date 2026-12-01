@@ -13,10 +13,7 @@ export function getInventoryDetail(inventoryId: string): Promise<InventoryDetail
   return apiGet<InventoryDetail>(`/inventories/${inventoryId}`);
 }
 
-export function createInventoryItem(
-  inventoryId: string,
-  data: InventoryItemInput,
-): Promise<InventoryItem> {
+export function createInventoryItem(inventoryId: string, data: InventoryItemInput): Promise<InventoryItem> {
   return apiPost<InventoryItem>(`/inventories/${inventoryId}/items`, data);
 }
 
@@ -38,10 +35,7 @@ export function reorderInventoryItems(inventoryId: string, itemIds: string[]): P
   });
 }
 
-export function setInventoryLinkedList(
-  inventoryId: string,
-  linkedListId: string | null,
-): Promise<InventoryLinkResult> {
+export function setInventoryLinkedList(inventoryId: string, linkedListId: string | null): Promise<InventoryLinkResult> {
   return apiPatch<InventoryLinkResult>(`/inventories/${inventoryId}/linked-list`, {
     linked_list_id: linkedListId,
   });
@@ -51,11 +45,7 @@ export function createInventoryFolder(inventoryId: string, name: string): Promis
   return apiPost<InventoryFolder>(`/inventories/${inventoryId}/folders`, { name });
 }
 
-export function renameInventoryFolder(
-  inventoryId: string,
-  folderId: string,
-  name: string,
-): Promise<InventoryFolder> {
+export function renameInventoryFolder(inventoryId: string, folderId: string, name: string): Promise<InventoryFolder> {
   return apiPatch<InventoryFolder>(`/inventories/${inventoryId}/folders/${folderId}`, { name });
 }
 

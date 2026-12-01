@@ -1,14 +1,6 @@
 import { useRef, useState } from "react";
 import type { ReactNode } from "react";
-import {
-  Modal,
-  Platform,
-  Pressable,
-  StyleSheet,
-  Text,
-  useWindowDimensions,
-  View,
-} from "react-native";
+import { Modal, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 
 import MoreIcon from "@/assets/icons/more.svg";
 
@@ -58,10 +50,7 @@ export default function DropdownMenu({
   const menuHeight = actions.length * ACTION_HEIGHT + MENU_PADDING * 2 + 2;
 
   const left = anchor
-    ? Math.max(
-        SCREEN_MARGIN,
-        Math.min(anchor.x + anchor.width - menuWidth, width - menuWidth - SCREEN_MARGIN),
-      )
+    ? Math.max(SCREEN_MARGIN, Math.min(anchor.x + anchor.width - menuWidth, width - menuWidth - SCREEN_MARGIN))
     : 0;
 
   const top = anchor

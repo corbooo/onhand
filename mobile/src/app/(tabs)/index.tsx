@@ -114,11 +114,7 @@ export default function HomeScreen() {
                 <View style={styles.workspaceColumn}>
                   <Link href="/(tabs)/spaces" asChild>
                     <Pressable
-                      style={StyleSheet.flatten([
-                        sharedStyles.card,
-                        sharedStyles.workspaceTile,
-                        styles.allSpaces,
-                      ])}
+                      style={StyleSheet.flatten([sharedStyles.card, sharedStyles.workspaceTile, styles.allSpaces])}
                     >
                       <View style={sharedStyles.rowBetween}>
                         <SpacesIcon width={32} height={32} color={colors.secondary} />
@@ -175,9 +171,7 @@ export default function HomeScreen() {
             <View style={styles.footer}>
               <Text style={sharedStyles.sectionTitle}>Make room for what matters.</Text>
 
-              <Text style={styles.footerDescription}>
-                Plan what you need. Organize what you have.
-              </Text>
+              <Text style={styles.footerDescription}>Plan what you need. Organize what you have.</Text>
 
               {personalSpace && (
                 <Link

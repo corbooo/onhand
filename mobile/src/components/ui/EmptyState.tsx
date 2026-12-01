@@ -13,13 +13,7 @@ type EmptyStateProps = {
   variant?: "card" | "page";
 };
 
-export default function EmptyState({
-  icon,
-  title,
-  hint,
-  onPress,
-  variant = "card",
-}: EmptyStateProps) {
+export default function EmptyState({ icon, title, hint, onPress, variant = "card" }: EmptyStateProps) {
   return (
     <View style={[styles.container, variant === "card" ? styles.card : styles.page]}>
       {icon}

@@ -23,13 +23,7 @@ type ResourceCardProps = {
   onDelete?: () => void;
 };
 
-export default function ResourceCard({
-  resource,
-  spaceName,
-  disabled = false,
-  onRename,
-  onDelete,
-}: ResourceCardProps) {
+export default function ResourceCard({ resource, spaceName, disabled = false, onRename, onDelete }: ResourceCardProps) {
   const isList = resource.type === "list";
   const Icon = isList ? ListIcon : InventoryIcon;
   const color = isList ? colors.primary : colors.inventory;

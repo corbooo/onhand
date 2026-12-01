@@ -96,8 +96,7 @@ export default function AddMenuHost({ children }: AddMenuHostProps) {
             style={[
               styles.position,
               {
-                bottom:
-                  Math.max(insets.bottom, navigation.bottomMargin) + navigation.height + spacing.lg,
+                bottom: Math.max(insets.bottom, navigation.bottomMargin) + navigation.height + spacing.lg,
                 opacity: fade,
                 transform: [{ translateY: rise }],
               },

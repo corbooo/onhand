@@ -22,9 +22,7 @@ export default function SpaceCard({ space, featured = false }: SpaceCardProps) {
   const description = space.is_personal ? "Your private workspace" : "Shared workspace";
 
   const icon = <Icon width={32} height={32} color={colors.secondary} />;
-  const arrow = (
-    <ForwardIcon width={16} height={16} color={featured ? colors.secondary : colors.muted} />
-  );
+  const arrow = <ForwardIcon width={16} height={16} color={featured ? colors.secondary : colors.muted} />;
 
   const details = (
     <View style={featured ? styles.details : sharedStyles.itemDetails}>

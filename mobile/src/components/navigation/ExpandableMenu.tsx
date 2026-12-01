@@ -104,11 +104,7 @@ export default function ExpandableMenu({ onAdd }: ExpandableMenuProps) {
                       router.navigate(destination.path);
                     }}
                   >
-                    <Icon
-                      width={23}
-                      height={23}
-                      color={active ? destination.color : colors.muted}
-                    />
+                    <Icon width={23} height={23} color={active ? destination.color : colors.muted} />
                   </Pressable>
                 </Animated.View>
               );
@@ -119,9 +115,7 @@ export default function ExpandableMenu({ onAdd }: ExpandableMenuProps) {
             <MenuIcon width={23} height={23} color={colors.text} />
           </Pressable>
 
-          {!expanded && (
-            <Pressable style={StyleSheet.absoluteFill} onPress={() => setExpanded(true)} />
-          )}
+          {!expanded && <Pressable style={StyleSheet.absoluteFill} onPress={() => setExpanded(true)} />}
         </View>
 
         {canAdd && (

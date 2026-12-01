@@ -59,13 +59,7 @@ export default function ListItemRow({
       </Pressable>
 
       <View style={sharedStyles.itemDetails}>
-        <Text
-          style={[
-            sharedStyles.itemTitle,
-            !isActive && styles.secondaryText,
-            checked && styles.checkedText,
-          ]}
-        >
+        <Text style={[sharedStyles.itemTitle, !isActive && styles.secondaryText, checked && styles.checkedText]}>
           {name}
         </Text>
 
@@ -77,9 +71,7 @@ export default function ListItemRow({
           disabled={disabled}
           actions={[
             { label: "Edit", onPress: onEdit },
-            ...(!checked && !savedForLater
-              ? [{ label: "Save for later", onPress: onSaveForLater }]
-              : []),
+            ...(!checked && !savedForLater ? [{ label: "Save for later", onPress: onSaveForLater }] : []),
             { label: "Remove", onPress: onRemove, destructive: true },
           ]}
         />

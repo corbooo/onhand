@@ -110,18 +110,14 @@ export default function SignInScreen() {
       const code = new URL(result.url).searchParams.get("code");
       if (!code) throw new Error("Missing authorization code");
 
-      const { data: sessionData, error: sessionError } =
-        await supabase.auth.exchangeCodeForSession(code);
+      const { data: sessionData, error: sessionError } = await supabase.auth.exchangeCodeForSession(code);
 
       if (sessionError) throw sessionError;
       if (!sessionData.session) throw new Error("No session was created");
 
       returnToPreviousScreen();
     } catch (error) {
-      showMessage(
-        "Google sign-in failed",
-        error instanceof Error ? error.message : "Unknown error",
-      );
+      showMessage("Google sign-in failed", error instanceof Error ? error.message : "Unknown error");
     } finally {
       setLoading(false);
     }
@@ -142,10 +138,7 @@ export default function SignInScreen() {
         onClose={() => setMessage(null)}
       />
 
-      <KeyboardAvoidingView
-        style={styles.keyboardArea}
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
-      >
+      <KeyboardAvoidingView style={styles.keyboardArea} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         <ScrollView
           contentContainerStyle={styles.content}
           keyboardShouldPersistTaps="handled"
@@ -155,9 +148,7 @@ export default function SignInScreen() {
             <View style={styles.hero}>
               <OnHandWordmark width="100%" height={76} />
 
-              <Text style={[sharedStyles.title, styles.centered]}>
-                {isSignUp ? "Make it yours." : "Welcome back."}
-              </Text>
+              <Text style={[sharedStyles.title, styles.centered]}>{isSignUp ? "Make it yours." : "Welcome back."}</Text>
               <Text style={[sharedStyles.paragraph, styles.centered]}>
                 {isSignUp
                   ? "A little more organized. A little more you."
@@ -211,11 +202,7 @@ export default function SignInScreen() {
               onPress={handleGoogleSignIn}
               disabled={loading}
             >
-              <Image
-                source={require("@/assets/images/google.png")}
-                style={styles.googleIcon}
-                resizeMode="contain"
-              />
+              <Image source={require("@/assets/images/google.png")} style={styles.googleIcon} resizeMode="contain" />
               <Text style={sharedStyles.itemTitle}>Continue with Google</Text>
             </Pressable>
 

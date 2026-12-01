@@ -46,8 +46,9 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "lint": "expo lint",
-    "format": "prettier --write src",
-    "format:check": "prettier --check src"
+    "typecheck": "tsc --noEmit",
+    "format": "prettier --write src app.json eas.json package.json tsconfig.json metro.config.js",
+    "format:check": "prettier --check src app.json eas.json package.json tsconfig.json metro.config.js"
   },
   "private": true
 }

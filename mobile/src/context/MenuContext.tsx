@@ -80,9 +80,7 @@ export function useScreenActions(actions: MenuAction[]) {
     [],
   );
 
-  const signature = JSON.stringify(
-    actions.map(({ id, label, enabled }) => [id, label, enabled !== false]),
-  );
+  const signature = JSON.stringify(actions.map(({ id, label, enabled }) => [id, label, enabled !== false]));
 
   useFocusEffect(
     useCallback(() => {

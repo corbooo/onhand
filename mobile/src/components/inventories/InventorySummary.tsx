@@ -16,11 +16,7 @@ type InventorySummaryProps = {
   lowStockCount: number;
 };
 
-export default function InventorySummary({
-  totalItems,
-  folderCount,
-  lowStockCount,
-}: InventorySummaryProps) {
+export default function InventorySummary({ totalItems, folderCount, lowStockCount }: InventorySummaryProps) {
   const hasLowStock = lowStockCount > 0;
   const stockColor = hasLowStock ? colors.danger : colors.muted;
 

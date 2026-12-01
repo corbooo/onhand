@@ -47,11 +47,7 @@ export async function getSpaceResources(spaceId: string): Promise<SpaceResource[
   ];
 }
 
-export async function createSpaceResource(
-  spaceId: string,
-  type: ResourceType,
-  name: string,
-): Promise<SpaceResource> {
+export async function createSpaceResource(spaceId: string, type: ResourceType, name: string): Promise<SpaceResource> {
   const resource = await apiPost<ResourceSummary>(`/spaces/${spaceId}/${resourcePaths[type]}`, {
     name,
   });
@@ -59,10 +55,7 @@ export async function createSpaceResource(
   return { ...resource, type };
 }
 
-export function renameSpaceResource(
-  resource: SpaceResource,
-  name: string,
-): Promise<ResourceSummary> {
+export function renameSpaceResource(resource: SpaceResource, name: string): Promise<ResourceSummary> {
   return apiPatch<ResourceSummary>(`/${resourcePaths[resource.type]}/${resource.id}`, { name });
 }
 

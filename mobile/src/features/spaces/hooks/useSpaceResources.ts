@@ -45,8 +45,7 @@ export function useSpaceResources(spaceId: string | undefined) {
   const error = current?.error ?? null;
   const refreshError = current?.refreshError ?? null;
 
-  const loading =
-    authLoading || (!!scope && (!current || (current.resources === null && refreshing)));
+  const loading = authLoading || (!!scope && (!current || (current.resources === null && refreshing)));
 
   const busy = mutating || refreshing || refreshError !== null;
 
@@ -86,15 +85,7 @@ export function useSpaceResources(spaceId: string | undefined) {
   );
 
   async function mutateResources(change: (current: SpaceResource[]) => Promise<SpaceResource[]>) {
-    if (
-      !scope ||
-      !userId ||
-      !current?.resources ||
-      loading ||
-      error ||
-      busy ||
-      mutationLock.current
-    ) {
+    if (!scope || !userId || !current?.resources || loading || error || busy || mutationLock.current) {
       throw new Error("Space is not ready");
     }
 
@@ -154,9 +145,7 @@ export function useSpaceResources(spaceId: string | undefined) {
         removeCache(userId, "recent-resources");
       }
 
-      return current.map((resource) =>
-        resource.id === saved.id && resource.type === saved.type ? saved : resource,
-      );
+      return current.map((resource) => (resource.id === saved.id && resource.type === saved.type ? saved : resource));
     });
   }
 

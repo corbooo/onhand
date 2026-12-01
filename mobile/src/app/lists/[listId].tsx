@@ -25,12 +25,7 @@ import SpaceBackButton from "@/components/navigation/SpaceBackButton";
 
 import { useScreenActions } from "@/context/MenuContext";
 import { useList } from "@/features/lists/hooks/useList";
-import type {
-  ListItem,
-  ListItemInput,
-  ListItemChanges,
-  ListItemSection,
-} from "@/features/lists/types";
+import type { ListItem, ListItemInput, ListItemChanges, ListItemSection } from "@/features/lists/types";
 
 import { colors } from "@/theme/colors";
 import { sharedStyles } from "@/theme/styles";
@@ -138,10 +133,7 @@ export default function ListScreen() {
     try {
       await updateItem(itemId, changes);
     } catch (error) {
-      showMessage(
-        "Could not update item",
-        error instanceof Error ? error.message : "Unknown error",
-      );
+      showMessage("Could not update item", error instanceof Error ? error.message : "Unknown error");
     }
   }
 
@@ -181,10 +173,7 @@ export default function ListScreen() {
     try {
       await reorderItems(items.map((item) => item.id));
     } catch (error) {
-      showMessage(
-        "Could not save item order",
-        error instanceof Error ? error.message : "Please try again.",
-      );
+      showMessage("Could not save item order", error instanceof Error ? error.message : "Please try again.");
     }
   }
 
@@ -209,10 +198,7 @@ export default function ListScreen() {
         disabled={busy}
         savedForLater={item.saved_for_later}
         onToggle={() =>
-          handleItemChange(
-            item.id,
-            item.saved_for_later ? { saved_for_later: false } : { checked: !item.checked },
-          )
+          handleItemChange(item.id, item.saved_for_later ? { saved_for_later: false } : { checked: !item.checked })
         }
         onSaveForLater={() => handleItemChange(item.id, { saved_for_later: true })}
         onEdit={() => openEditDialog(item)}
@@ -348,9 +334,7 @@ export default function ListScreen() {
           busy={busy}
           error={formError}
           onChangeName={(name) => setEditor((current) => (current ? { ...current, name } : null))}
-          onChangeQuantity={(quantity) =>
-            setEditor((current) => (current ? { ...current, quantity } : null))
-          }
+          onChangeQuantity={(quantity) => setEditor((current) => (current ? { ...current, quantity } : null))}
           onConfirm={saveItem}
           onClose={() => setEditor(null)}
         />
@@ -383,11 +367,7 @@ export default function ListScreen() {
           <ListProgress remaining={activeItems.length} checked={checkedItems.length} />
 
           {list.items.length === 0 ? (
-            <EmptyState
-              title="Nothing here yet"
-              hint="Add your first item"
-              onPress={openCreateDialog}
-            />
+            <EmptyState title="Nothing here yet" hint="Add your first item" onPress={openCreateDialog} />
           ) : (
             <View style={styles.itemSections}>
               {activeItems.length > 0 && (
@@ -415,9 +395,7 @@ export default function ListScreen() {
                 </View>
               ) : (
                 <View style={styles.allChecked}>
-                  {checkedItems.length > 0 && (
-                    <CheckmarkIcon width={24} height={24} color={colors.secondary} />
-                  )}
+                  {checkedItems.length > 0 && <CheckmarkIcon width={24} height={24} color={colors.secondary} />}
 
                   <Text style={sharedStyles.subtitle}>
                     {totalItems === 0 ? "No active items." : "No remaining items."}

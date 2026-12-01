@@ -16,11 +16,7 @@ export type ConnectionIndicatorProps = {
 
 const SUCCESS_DURATION = 1_800;
 
-export default function ConnectionIndicator({
-  refreshing,
-  refreshError,
-  ready,
-}: ConnectionIndicatorProps) {
+export default function ConnectionIndicator({ refreshing, refreshError, ready }: ConnectionIndicatorProps) {
   const [showSuccess, setShowSuccess] = useState(false);
 
   useEffect(() => {
@@ -36,19 +32,11 @@ export default function ConnectionIndicator({
     return () => clearTimeout(timer);
   }, [refreshing, refreshError, ready]);
 
-  const status = refreshing
-    ? "syncing"
-    : refreshError
-      ? "saved"
-      : ready && showSuccess
-        ? "synced"
-        : null;
+  const status = refreshing ? "syncing" : refreshError ? "saved" : ready && showSuccess ? "synced" : null;
 
-  const color =
-    status === "syncing" ? colors.folder : status === "synced" ? colors.secondary : colors.muted;
+  const color = status === "syncing" ? colors.folder : status === "synced" ? colors.secondary : colors.muted;
 
-  const label =
-    status === "syncing" ? "Syncing" : status === "synced" ? "Up to date" : "Saved data";
+  const label = status === "syncing" ? "Syncing" : status === "synced" ? "Up to date" : "Saved data";
 
   return (
     <View style={styles.slot} pointerEvents="none">

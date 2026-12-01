@@ -14,13 +14,7 @@ type PageHeaderProps = {
   onLayout?: (event: LayoutChangeEvent) => void;
 };
 
-export default function PageHeader({
-  title,
-  icon,
-  subtitle,
-  titleColor = colors.text,
-  onLayout,
-}: PageHeaderProps) {
+export default function PageHeader({ title, icon, subtitle, titleColor = colors.text, onLayout }: PageHeaderProps) {
   return (
     <View style={styles.header} onLayout={onLayout}>
       <View style={sharedStyles.itemDetails}>

@@ -86,9 +86,7 @@ export default function Dialog({
           onPress={onConfirm ?? onClose}
           disabled={disabled}
         >
-          <Text style={sharedStyles.primaryButtonText}>
-            {busy ? "Please wait..." : confirmLabel}
-          </Text>
+          <Text style={sharedStyles.primaryButtonText}>{busy ? "Please wait..." : confirmLabel}</Text>
         </Pressable>
       </View>
     </DialogFrame>

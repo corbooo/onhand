@@ -59,13 +59,7 @@ export function useResourceDetail<Item extends { id: string }, T extends { items
 
   useForegroundFocusEffect(
     useCallback(() => {
-      if (
-        !scope ||
-        !userId ||
-        !resourceId ||
-        exclusiveMutation.current ||
-        pendingRequests.current.size > 0
-      ) {
+      if (!scope || !userId || !resourceId || exclusiveMutation.current || pendingRequests.current.size > 0) {
         return;
       }
 
@@ -104,13 +98,7 @@ export function useResourceDetail<Item extends { id: string }, T extends { items
   }
 
   async function mutate(change: (current: T) => Promise<T>, optimistic?: (current: T) => T) {
-    if (
-      !data ||
-      !scope ||
-      readOnly ||
-      exclusiveMutation.current ||
-      pendingRequests.current.size > 0
-    )
+    if (!data || !scope || readOnly || exclusiveMutation.current || pendingRequests.current.size > 0)
       throw new Error("Resource is not ready");
 
     exclusiveMutation.current = true;
@@ -192,18 +180,8 @@ export function useResourceDetail<Item extends { id: string }, T extends { items
     }, withoutItem);
   }
 
-  async function mutateItem(
-    itemId: string,
-    optimistic: (item: Item) => Item,
-    change: (current: T) => Promise<Item>,
-  ) {
-    if (
-      !data ||
-      !scope ||
-      readOnly ||
-      exclusiveMutation.current ||
-      pendingRequests.current.has(itemId)
-    )
+  async function mutateItem(itemId: string, optimistic: (item: Item) => Item, change: (current: T) => Promise<Item>) {
+    if (!data || !scope || readOnly || exclusiveMutation.current || pendingRequests.current.has(itemId))
       throw new Error("Item is not ready");
 
     const original = data.items.find((item) => item.id === itemId);

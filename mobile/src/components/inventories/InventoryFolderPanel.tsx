@@ -47,20 +47,12 @@ export default function InventoryFolderPanel({
             </Text>
           </View>
 
-          <Pressable
-            style={sharedStyles.iconTarget}
-            onPress={onClose}
-            disabled={navigationDisabled}
-          >
+          <Pressable style={sharedStyles.iconTarget} onPress={onClose} disabled={navigationDisabled}>
             <CloseIcon width={18} height={18} color={colors.muted} />
           </Pressable>
         </View>
 
-        <Animated.ScrollView
-          ref={scrollRef}
-          showsVerticalScrollIndicator={false}
-          style={styles.content}
-        >
+        <Animated.ScrollView ref={scrollRef} showsVerticalScrollIndicator={false} style={styles.content}>
           {children}
         </Animated.ScrollView>
 

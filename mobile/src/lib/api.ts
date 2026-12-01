@@ -17,11 +17,7 @@ export function isConnectionError(error: unknown): boolean {
   return error instanceof ApiError && (error.status === null || error.status >= 500);
 }
 
-async function apiRequest<T>(
-  path: string,
-  method: "GET" | "POST" | "PATCH" | "DELETE",
-  body?: object,
-): Promise<T> {
+async function apiRequest<T>(path: string, method: "GET" | "POST" | "PATCH" | "DELETE", body?: object): Promise<T> {
   const { data, error } = await supabase.auth.getSession();
 
   if (error) throw error;
@@ -30,8 +26,7 @@ async function apiRequest<T>(
 
   const controller = new AbortController();
 
-  const timeout =
-    method === "GET" ? setTimeout(() => controller.abort(), READ_TIMEOUT_MS) : undefined;
+  const timeout = method === "GET" ? setTimeout(() => controller.abort(), READ_TIMEOUT_MS) : undefined;
 
   try {
     const response = await fetch(`${API_URL}${path}`, {

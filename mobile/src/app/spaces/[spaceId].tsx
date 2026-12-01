@@ -46,16 +46,8 @@ export default function SpaceDetailScreen() {
   const { spaceId } = useLocalSearchParams<{ spaceId: string }>();
   const { spaces, userId, authLoading } = useSpaces();
   const { handleScroll, handleHeaderLayout, compactHeaderStyle } = useCollapsibleTopBar();
-  const {
-    resources,
-    loading,
-    refreshing,
-    error,
-    refreshError,
-    busy,
-    saveResource,
-    removeResource,
-  } = useSpaceResources(spaceId);
+  const { resources, loading, refreshing, error, refreshError, busy, saveResource, removeResource } =
+    useSpaceResources(spaceId);
 
   const [editor, setEditor] = useState<ResourceEditor | null>(null);
   const [deletingResource, setDeletingResource] = useState<SpaceResource | null>(null);
@@ -66,11 +58,7 @@ export default function SpaceDetailScreen() {
 
   const space = spaces.find((item) => item.id === spaceId);
   const SpaceIcon = space?.is_personal ? PersonalIcon : SharedIcon;
-  const workspaceDescription = space?.is_personal
-    ? "Your private workspace"
-    : space
-      ? "Shared workspace"
-      : "Workspace";
+  const workspaceDescription = space?.is_personal ? "Your private workspace" : space ? "Shared workspace" : "Workspace";
 
   const sortedResources =
     sortOrder === "default"
@@ -82,9 +70,7 @@ export default function SpaceDetailScreen() {
   const listCount = resources.filter((resource) => resource.type === "list").length;
   const inventoryCount = resources.length - listCount;
   const visibleResources =
-    filter === "all"
-      ? sortedResources
-      : sortedResources.filter((resource) => resource.type === filter);
+    filter === "all" ? sortedResources : sortedResources.filter((resource) => resource.type === filter);
   const canCreate = !!userId && !!spaceId && !authLoading && !loading && !error && !busy;
 
   function openCreateDialog(type: ResourceType) {
@@ -165,11 +151,7 @@ export default function SpaceDetailScreen() {
 
       <NameDialog
         visible={editor !== null}
-        title={
-          editor?.mode === "rename"
-            ? `Rename ${editor.resource.type}`
-            : `New ${editor?.type ?? "resource"}`
-        }
+        title={editor?.mode === "rename" ? `Rename ${editor.resource.type}` : `New ${editor?.type ?? "resource"}`}
         value={editor?.name ?? ""}
         confirmLabel={editor?.mode === "rename" ? "Save" : "Create"}
         busy={busy}
@@ -260,9 +242,7 @@ export default function SpaceDetailScreen() {
                       accessibilityState={{ selected }}
                       style={[styles.filter, selected && styles.selectedFilter]}
                     >
-                      <Text style={[sharedStyles.caption, selected && styles.selectedFilterText]}>
-                        {label}
-                      </Text>
+                      <Text style={[sharedStyles.caption, selected && styles.selectedFilterText]}>{label}</Text>
                     </Pressable>
                   );
                 })}
@@ -277,15 +257,9 @@ export default function SpaceDetailScreen() {
                         ? "No inventories yet"
                         : "Nothing here yet"
                   }
-                  hint={
-                    filter === "inventory"
-                      ? "Create your first inventory"
-                      : "Create your first list"
-                  }
+                  hint={filter === "inventory" ? "Create your first inventory" : "Create your first list"}
                   onPress={
-                    canCreate
-                      ? () => openCreateDialog(filter === "inventory" ? "inventory" : "list")
-                      : undefined
+                    canCreate ? () => openCreateDialog(filter === "inventory" ? "inventory" : "list") : undefined
                   }
                 />
               ) : (
