@@ -8,10 +8,10 @@ type CollectionResult<T> = CachedReadState<T[]> & {
   scope: string;
 };
 
-export function useCachedCollection<T>(cacheKey: string, load: () => Promise<T[]>) {
+export function useCachedCollection<T>(cacheKey: string | null, load: () => Promise<T[]>) {
   const { session, loading: authLoading } = useAuth();
   const userId = session?.user.id;
-  const scope = !authLoading && userId ? `${userId}:${cacheKey}` : null;
+  const scope = !authLoading && userId && cacheKey ? `${userId}:${cacheKey}` : null;
 
   const [result, setResult] = useState<CollectionResult<T> | null>(null);
 
@@ -21,7 +21,7 @@ export function useCachedCollection<T>(cacheKey: string, load: () => Promise<T[]
 
   useForegroundFocusEffect(
     useCallback(() => {
-      if (!scope || !userId) return;
+      if (!scope || !userId || !cacheKey) return;
 
       return startCachedRead<T[]>({
         userId,

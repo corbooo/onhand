@@ -25,6 +25,8 @@ import { useScreenActions } from "@/context/MenuContext";
 import { useSpaces } from "@/features/spaces/hooks/useSpaces";
 import { useSpaceResources } from "@/features/spaces/hooks/useSpaceResources";
 import type { ResourceType, SpaceResource } from "@/features/spaces/api";
+import { useConfirmation } from "@/hooks/useConfirmation";
+import { getErrorMessage } from "@/lib/errors";
 
 import { colors } from "@/theme/colors";
 import { sharedStyles } from "@/theme/styles";
@@ -50,11 +52,11 @@ export default function SpaceDetailScreen() {
     useSpaceResources(spaceId);
 
   const [editor, setEditor] = useState<ResourceEditor | null>(null);
-  const [deletingResource, setDeletingResource] = useState<SpaceResource | null>(null);
   const [nameError, setNameError] = useState<string | null>(null);
-  const [deleteError, setDeleteError] = useState<string | null>(null);
   const [sortOrder, setSortOrder] = useState<SortOrder>("default");
   const [filter, setFilter] = useState<ResourceFilter>("all");
+
+  const deletion = useConfirmation<SpaceResource>(busy, removeResource, "Could not delete resource");
 
   const space = spaces.find((item) => item.id === spaceId);
   const SpaceIcon = space?.is_personal ? PersonalIcon : SharedIcon;
@@ -73,14 +75,15 @@ export default function SpaceDetailScreen() {
     filter === "all" ? sortedResources : sortedResources.filter((resource) => resource.type === filter);
   const canCreate = !!userId && !!spaceId && !authLoading && !loading && !error && !busy;
 
-  function openCreateDialog(type: ResourceType) {
-    setNameError(null);
-    setEditor({ mode: "create", type, name: "" });
-  }
+  function openResourceEditor(target: ResourceType | SpaceResource) {
+    if (busy) return;
 
-  function startRename(resource: SpaceResource) {
     setNameError(null);
-    setEditor({ mode: "rename", resource, name: resource.name });
+    setEditor(
+      typeof target === "string"
+        ? { mode: "create", type: target, name: "" }
+        : { mode: "rename", resource: target, name: target.name },
+    );
   }
 
   async function saveEditor() {
@@ -102,36 +105,18 @@ export default function SpaceDetailScreen() {
     }
   }
 
-  function confirmDeleteResource(resource: SpaceResource) {
-    setDeleteError(null);
-    setDeletingResource(resource);
-  }
-
-  async function handleDeleteResource() {
-    if (!deletingResource || busy) return;
-
-    setDeleteError(null);
-
-    try {
-      await removeResource(deletingResource);
-      setDeletingResource(null);
-    } catch (error) {
-      setDeleteError(error instanceof Error ? error.message : "Could not delete resource");
-    }
-  }
-
   useScreenActions([
     {
       id: "create-list",
       label: "New List",
       enabled: canCreate,
-      onPress: () => openCreateDialog("list"),
+      onPress: () => openResourceEditor("list"),
     },
     {
       id: "create-inventory",
       label: "New Inventory",
       enabled: canCreate,
-      onPress: () => openCreateDialog("inventory"),
+      onPress: () => openResourceEditor("inventory"),
     },
     { id: "create-folder", label: "New Folder", enabled: false },
   ]);
@@ -162,15 +147,15 @@ export default function SpaceDetailScreen() {
       />
 
       <MessageDialog
-        visible={deletingResource !== null}
-        title={`Delete ${deletingResource?.type ?? "resource"}?`}
-        message={`"${deletingResource?.name ?? ""}" and all its items will be permanently deleted.`}
+        visible={deletion.target !== null}
+        title={`Delete ${deletion.target?.type ?? "resource"}?`}
+        message={`"${deletion.target?.name ?? ""}" and all its items will be permanently deleted.`}
         confirmLabel="Delete"
         destructive
         busy={busy}
-        error={deleteError}
-        onConfirm={handleDeleteResource}
-        onClose={() => setDeletingResource(null)}
+        error={deletion.error}
+        onConfirm={deletion.confirm}
+        onClose={deletion.close}
       />
 
       <Animated.ScrollView
@@ -259,7 +244,7 @@ export default function SpaceDetailScreen() {
                   }
                   hint={filter === "inventory" ? "Create your first inventory" : "Create your first list"}
                   onPress={
-                    canCreate ? () => openCreateDialog(filter === "inventory" ? "inventory" : "list") : undefined
+                    canCreate ? () => openResourceEditor(filter === "inventory" ? "inventory" : "list") : undefined
                   }
                 />
               ) : (
@@ -268,8 +253,8 @@ export default function SpaceDetailScreen() {
                     key={`${resource.type}:${resource.id}`}
                     resource={resource}
                     disabled={busy}
-                    onRename={() => startRename(resource)}
-                    onDelete={() => confirmDeleteResource(resource)}
+                    onRename={() => openResourceEditor(resource)}
+                    onDelete={() => deletion.open(resource)}
                   />
                 ))
               )}

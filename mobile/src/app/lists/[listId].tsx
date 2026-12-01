@@ -26,6 +26,8 @@ import SpaceBackButton from "@/components/navigation/SpaceBackButton";
 import { useScreenActions } from "@/context/MenuContext";
 import { useList } from "@/features/lists/hooks/useList";
 import type { ListItem, ListItemInput, ListItemChanges, ListItemSection } from "@/features/lists/types";
+import { useConfirmation } from "@/hooks/useConfirmation";
+import { getErrorMessage } from "@/lib/errors";
 
 import { colors } from "@/theme/colors";
 import { sharedStyles } from "@/theme/styles";
@@ -65,11 +67,15 @@ export default function ListScreen() {
   const [editor, setEditor] = useState<ItemEditor | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
 
-  const [removingItem, setRemovingItem] = useState<ListItem | null>(null);
-  const [removeError, setRemoveError] = useState<string | null>(null);
+  const removal = useConfirmation<ListItem>(busy || !list, (item) => deleteItem(item.id), "Could not remove item");
 
-  const [sectionAction, setSectionAction] = useState<SectionAction | null>(null);
-  const [sectionActionError, setSectionActionError] = useState<string | null>(null);
+  const sectionConfirmation = useConfirmation<SectionAction>(
+    busy || !list,
+    ({ section, action }) => (action === "restore" ? restoreSection(section) : deleteSection(section)),
+    "Could not update items",
+  );
+
+  const sectionAction = sectionConfirmation.target;
 
   const [message, setMessage] = useState<{ title: string; message: string } | null>(null);
 
@@ -78,21 +84,14 @@ export default function ListScreen() {
   const savedItems = list?.items.filter((item) => item.saved_for_later) ?? [];
   const totalItems = activeItems.length + checkedItems.length;
 
-  function openCreateDialog() {
-    if (busy) return;
-
-    setFormError(null);
-    setEditor({ name: "", quantity: "" });
-  }
-
-  function openEditDialog(item: ListItem) {
+  function openItemEditor(item?: ListItem) {
     if (busy) return;
 
     setFormError(null);
     setEditor({
-      itemId: item.id,
-      name: item.name,
-      quantity: item.quantity,
+      itemId: item?.id,
+      name: item?.name ?? "",
+      quantity: item?.quantity ?? "",
     });
   }
 
@@ -123,7 +122,7 @@ export default function ListScreen() {
       await request;
     } catch (error) {
       setEditor(submittedEditor);
-      setFormError(error instanceof Error ? error.message : "Could not save item");
+      setFormError(getErrorMessage(error, "Could not save item"));
     }
   }
 
@@ -133,37 +132,7 @@ export default function ListScreen() {
     try {
       await updateItem(itemId, changes);
     } catch (error) {
-      showMessage("Could not update item", error instanceof Error ? error.message : "Unknown error");
-    }
-  }
-
-  async function removeItem(itemId: string) {
-    if (!list || busy) return;
-
-    setRemoveError(null);
-    try {
-      await deleteItem(itemId);
-      setRemovingItem(null);
-    } catch (error) {
-      setRemoveError(error instanceof Error ? error.message : "Could not remove item");
-    }
-  }
-
-  async function handleSectionAction() {
-    if (!list || !sectionAction || busy) return;
-
-    setSectionActionError(null);
-
-    try {
-      if (sectionAction.action === "restore") {
-        await restoreSection(sectionAction.section);
-      } else {
-        await deleteSection(sectionAction.section);
-      }
-
-      setSectionAction(null);
-    } catch (error) {
-      setSectionActionError(error instanceof Error ? error.message : "Could not update items");
+      showMessage("Could not update item", getErrorMessage(error, "Unknown error"));
     }
   }
 
@@ -173,13 +142,8 @@ export default function ListScreen() {
     try {
       await reorderItems(items.map((item) => item.id));
     } catch (error) {
-      showMessage("Could not save item order", error instanceof Error ? error.message : "Please try again.");
+      showMessage("Could not save item order", getErrorMessage(error, "Please try again."));
     }
-  }
-
-  function openSectionAction(section: ListItemSection, action: SectionAction["action"]) {
-    setSectionActionError(null);
-    setSectionAction({ section, action });
   }
 
   function showMessage(title: string, message: string) {
@@ -201,11 +165,8 @@ export default function ListScreen() {
           handleItemChange(item.id, item.saved_for_later ? { saved_for_later: false } : { checked: !item.checked })
         }
         onSaveForLater={() => handleItemChange(item.id, { saved_for_later: true })}
-        onEdit={() => openEditDialog(item)}
-        onRemove={() => {
-          setRemoveError(null);
-          setRemovingItem(item);
-        }}
+        onEdit={() => openItemEditor(item)}
+        onRemove={() => removal.open(item)}
       />
     );
   }
@@ -234,12 +195,12 @@ export default function ListScreen() {
             actions={[
               {
                 label: saved ? "Restore all" : "Uncheck all",
-                onPress: () => openSectionAction(section, "restore"),
+                onPress: () => sectionConfirmation.open({ section, action: "restore" }),
               },
               {
                 label: "Remove all",
                 destructive: true,
-                onPress: () => openSectionAction(section, "remove"),
+                onPress: () => sectionConfirmation.open({ section, action: "remove" }),
               },
             ]}
           />
@@ -255,7 +216,7 @@ export default function ListScreen() {
       id: "add-item",
       label: "Add Item",
       enabled: !!list && !!userId && !loading && !error && !busy,
-      onPress: openCreateDialog,
+      onPress: () => openItemEditor(),
     },
   ]);
 
@@ -293,19 +254,15 @@ export default function ListScreen() {
       />
 
       <MessageDialog
-        visible={removingItem !== null}
+        visible={removal.target !== null}
         title="Remove item?"
-        message={`Remove "${removingItem?.name ?? ""}" from this list?`}
+        message={`Remove "${removal.target?.name ?? ""}" from this list?`}
         confirmLabel="Remove"
         destructive
         busy={busy}
-        error={removeError}
-        onConfirm={() => {
-          if (removingItem) {
-            void removeItem(removingItem.id);
-          }
-        }}
-        onClose={() => setRemovingItem(null)}
+        error={removal.error}
+        onConfirm={removal.confirm}
+        onClose={removal.close}
       />
 
       <MessageDialog
@@ -319,9 +276,9 @@ export default function ListScreen() {
         confirmLabel={restoringSection ? restoreLabel : "Remove"}
         destructive={sectionAction?.action === "remove"}
         busy={busy}
-        error={sectionActionError}
-        onConfirm={handleSectionAction}
-        onClose={() => setSectionAction(null)}
+        error={sectionConfirmation.error}
+        onConfirm={sectionConfirmation.confirm}
+        onClose={sectionConfirmation.close}
       />
 
       {editor !== null && (
@@ -367,7 +324,7 @@ export default function ListScreen() {
           <ListProgress remaining={activeItems.length} checked={checkedItems.length} />
 
           {list.items.length === 0 ? (
-            <EmptyState title="Nothing here yet" hint="Add your first item" onPress={openCreateDialog} />
+            <EmptyState title="Nothing here yet" hint="Add your first item" onPress={() => openItemEditor()} />
           ) : (
             <View style={styles.itemSections}>
               {activeItems.length > 0 && (
