@@ -38,6 +38,7 @@ async function apiRequest<T>(
   try {
     const response = await fetch(`${API_URL}${path}`, {
       method,
+      signal: controller.signal,
       headers: {
         Authorization: `Bearer ${data.session.access_token}`,
         ...(body ? { "Content-Type": "application/json" } : {}),

@@ -49,6 +49,14 @@ export function readCache<T>(userId: string, key: string): CacheEntry<T> | null 
   }
 }
 
+export function removeCache(userId: string, key: string) {
+  try {
+    localStorage.removeItem(getCacheKey(userId, key));
+  } catch {
+    console.warn("Could not remove cache");
+  }
+}
+
 export function clearUserCache(userId: string) {
   const prefix = getUserPrefix(userId);
 

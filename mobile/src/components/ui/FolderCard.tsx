@@ -15,6 +15,7 @@ type FolderCardProps = {
   name: string;
   itemCount: number;
   disabled?: boolean;
+  navigationDisabled?: boolean;
   onOpen: () => void;
   onRename: () => void;
   onDelete: () => void;
@@ -24,6 +25,7 @@ export default function FolderCard({
   name,
   itemCount,
   disabled = false,
+  navigationDisabled = disabled,
   onOpen,
   onRename,
   onDelete,
@@ -32,7 +34,7 @@ return (
     <Pressable
       style={({ pressed }) => [sharedStyles.card, styles.card, pressed && { opacity: 0.8 }]}
       onPress={onOpen}
-      disabled={disabled}
+      disabled={navigationDisabled}
       accessibilityRole="button"
     >
       <View style={sharedStyles.rowBetween}>

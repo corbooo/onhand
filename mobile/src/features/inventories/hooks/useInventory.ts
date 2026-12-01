@@ -25,14 +25,20 @@ export function useInventory(inventoryId: string | undefined) {
   const {
     data: inventory,
     loading,
+    refreshing,
     error,
+    refreshError,
     userId,
     busy,
     mutate,
     mutateItem,
     insertItem,
     removeResourceItem,
-  } = useResourceDetail<InventoryItem, InventoryDetail>(inventoryId, getInventoryDetail);
+  } = useResourceDetail<InventoryItem, InventoryDetail>(
+    inventoryId,
+    getInventoryDetail,
+    "inventory",
+  );
 
   function updateItem(itemId: string, changes: InventoryItemChanges) {
     return mutateItem(
@@ -147,7 +153,9 @@ export function useInventory(inventoryId: string | undefined) {
   return {
     inventory,
     loading,
+    refreshing,
     error,
+    refreshError,
     userId,
     busy,
     updateItem,

@@ -52,7 +52,9 @@ export default function ListScreen() {
   const {
     list,
     loading,
+    refreshing,
     error,
+    refreshError,
     userId,
     busy,
     blocking,
@@ -280,6 +282,17 @@ export default function ListScreen() {
     <SafeAreaView style={sharedStyles.screen}>
       <Stack.Screen options={{ headerShown: false }} />
 
+      {refreshing && !loading && (
+        <Text style={sharedStyles.caption}>
+          Connecting...
+        </Text>
+      )}
+
+      {refreshError && (
+        <Text style={sharedStyles.caption}>
+          Showing saved data
+        </Text>
+      )}
       <CollapsibleTopBar
         leading={<SpaceBackButton />}
         icon={<ListIcon width={26} height={26} color={colors.primary} />}

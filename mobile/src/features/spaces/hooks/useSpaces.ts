@@ -9,10 +9,10 @@ import type { Space } from "@/features/spaces/api";
 
 import { isConnectionError } from "@/lib/api";
 import { readCache, writeCache, clearUserCache } from "@/lib/cache";
+import { createReadRetry } from "@/lib/retry";
 import { supabase } from "@/lib/supabase";
 
 const CACHE_KEY = "spaces";
-const RETRY_DELAYS = [5_000, 15_000, 30_000];
 
 type SpacesResult = {
   userId: string;
@@ -38,8 +38,7 @@ export function useSpaces() {
 
       let active = true;
 
-      let retryIndex = 0;
-      let retryTimer: ReturnType<typeof setTimeout> | undefined;
+      const retry = createReadRetry();
 
       const cached = readCache<Space[]>(userId, CACHE_KEY);
       const cachedSpaces = Array.isArray(cached?.data) ? cached.data : null;
@@ -92,15 +91,11 @@ export function useSpaces() {
             refreshError: retainCache ? message : null,
           });
 
-          if (isConnectionError(error) && retryIndex < RETRY_DELAYS.length) {
-            const delay = RETRY_DELAYS[retryIndex++];
-
-            retryTimer = setTimeout(() => {
-              if (active) {
-                void refreshSpaces();
-              }
-            }, delay);
-          }
+          retry.schedule(error, () => {
+            if (active) {
+              void refreshSpaces();
+            }
+          });
         }
       }
 
@@ -108,7 +103,7 @@ export function useSpaces() {
 
       return () => {
         active = false;
-        clearTimeout(retryTimer);
+        retry.cancel();
       };
     }, [userId, authLoading]),
   );

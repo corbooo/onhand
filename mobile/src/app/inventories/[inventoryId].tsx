@@ -63,7 +63,9 @@ export default function InventoryScreen() {
   const {
     inventory,
     loading,
+    refreshing,
     error,
+    refreshError,
     userId,
     busy,
     updateItem,
@@ -75,6 +77,8 @@ export default function InventoryScreen() {
     removeFolder,
     reorderFolders,
   } = useInventory(inventoryId);
+
+  const navigationBusy = busy && !refreshing && refreshError === null;
 
   const [editor, setEditor] = useState<ItemEditor | null>(null);
   const [draft, setDraft] = useState<InventoryItemDraft>(emptyDraft);
@@ -148,7 +152,7 @@ export default function InventoryScreen() {
       if (!currentFolderId) return;
 
       const subscription = BackHandler.addEventListener("hardwareBackPress", () => {
-        if (!busy) {
+        if (!navigationBusy) {
           setActiveFolderId(null);
           setReorderError(null);
         }
@@ -156,7 +160,7 @@ export default function InventoryScreen() {
       });
 
       return () => subscription.remove();
-    }, [currentFolderId, busy]),
+    }, [currentFolderId, navigationBusy]),
   );
 
   function openCreateDialog() {
@@ -449,6 +453,17 @@ export default function InventoryScreen() {
     <SafeAreaView style={sharedStyles.screen}>
       <Stack.Screen options={{ headerShown: false }} />
 
+      {refreshing && !loading && (
+        <Text style={sharedStyles.caption}>
+          Connecting...
+        </Text>
+      )}
+
+      {refreshError && (
+        <Text style={sharedStyles.caption}>
+          Showing saved data
+        </Text>
+      )}
       <CollapsibleTopBar
         leading={<SpaceBackButton />}
         icon={<InventoryIcon width={26} height={26} color={colors.inventory} />}
@@ -632,6 +647,7 @@ export default function InventoryScreen() {
                     name={folder.name}
                     itemCount={inventory.items.filter((item) => item.folder_id === folder.id).length}
                     disabled={busy || !!activeFolder}
+                    navigationDisabled={navigationBusy || !!activeFolder}
                     onOpen={() => {
                       setReorderError(null);
                       setActiveFolderId(folder.id);
@@ -673,6 +689,7 @@ export default function InventoryScreen() {
           itemCount={visibleItems.length}
           scrollRef={folderScrollRef}
           busy={busy}
+          navigationDisabled={navigationBusy}
           onAdd={openCreateDialog}
           onClose={() => {
             setActiveFolderId(null);

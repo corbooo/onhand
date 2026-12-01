@@ -18,6 +18,7 @@ type InventoryFolderPanelProps = {
   children: ReactNode;
   scrollRef: AnimatedRef<ScrollView>;
   busy?: boolean;
+  navigationDisabled?: boolean;
   onAdd: () => void;
   onClose: () => void;
 };
@@ -28,6 +29,7 @@ export default function InventoryFolderPanel({
   children,
   scrollRef,
   busy = false,
+  navigationDisabled = busy,
   onAdd,
   onClose,
 }: InventoryFolderPanelProps) {
@@ -36,7 +38,7 @@ export default function InventoryFolderPanel({
       <Pressable
         style={StyleSheet.absoluteFill}
         onPress={onClose}
-        disabled={busy}
+        disabled={navigationDisabled}
       />
 
       <Animated.View entering={FadeInDown.duration(200)} style={styles.panel}>
@@ -53,7 +55,7 @@ export default function InventoryFolderPanel({
           <Pressable
             style={sharedStyles.iconTarget}
             onPress={onClose}
-            disabled={busy}
+            disabled={navigationDisabled}
           >
             <CloseIcon width={18} height={18} color={colors.muted}/>
           </Pressable>

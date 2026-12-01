@@ -23,7 +23,9 @@ export function useList(listId: string | undefined) {
   const {
     data: list,
     loading,
+    refreshing,
     error,
+    refreshError,
     userId,
     busy,
     blocking,
@@ -32,7 +34,11 @@ export function useList(listId: string | undefined) {
     insertItem,
     removeResourceItem,
     mutateItem,
-  } = useResourceDetail<ListItem, ListDetail>(listId, getListDetail);
+  } = useResourceDetail<ListItem, ListDetail>(
+    listId,
+    getListDetail,
+    "list",
+  );
 
   function createItem(input: ListItemInput) {
     return insertItem(
@@ -130,7 +136,9 @@ export function useList(listId: string | undefined) {
   return {
     list,
     loading,
+    refreshing,
     error,
+    refreshError,
     userId,
     busy,
     blocking,

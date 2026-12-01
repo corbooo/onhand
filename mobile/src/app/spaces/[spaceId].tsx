@@ -41,8 +41,16 @@ export default function SpaceDetailScreen() {
   const { spaces, userId, authLoading } = useSpaces();
   const { handleScroll, handleHeaderLayout, compactHeaderStyle } = useCollapsibleTopBar();
 
-  const { resources, loading, error, busy, saveResource, removeResource } =
-    useSpaceResources(spaceId);
+  const {
+    resources,
+    loading,
+    refreshing,
+    error,
+    refreshError,
+    busy,
+    saveResource,
+    removeResource
+  } = useSpaceResources(spaceId);
 
   const [editor, setEditor] = useState<ResourceEditor | null>(null);
   const [deletingResource, setDeletingResource] = useState<SpaceResource | null>(null);
@@ -147,6 +155,18 @@ export default function SpaceDetailScreen() {
     <SafeAreaView style={sharedStyles.screen}>
       <Stack.Screen options={{ headerShown: false }} />
 
+      {refreshing && !loading && (
+        <Text style={sharedStyles.caption}>
+          Connecting...
+        </Text>
+      )}
+
+      {refreshError && (
+        <Text style={sharedStyles.caption}>
+          Showing saved data
+        </Text>
+      )}
+
       <CollapsibleTopBar
         leading={<SpaceBackButton />}
         icon={<SpaceIcon width={26} height={26} color={colors.secondary} />}
@@ -231,7 +251,7 @@ export default function SpaceDetailScreen() {
             icon={<ListIcon width={52} height={52} color={colors.primary} />}
             title="Nothing here yet"
             hint="Add your first list"
-            onPress={() => openCreateDialog("list")}
+            onPress={busy ? undefined : () => openCreateDialog("list")}
           />
         ) : (
           <View style={styles.resourceCards}>
