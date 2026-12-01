@@ -7,6 +7,13 @@ type CacheEntry<T> = {
 
 const CACHE_PREFIX = "onhand:cache:v1";
 
+export const cacheKeys = {
+  spaces: "spaces",
+  recentResources: "recent-resources",
+  spaceResources: (spaceId: string) => `space:${spaceId}:resources`,
+  resource: (type: "list" | "inventory", id: string) => `${type}:${id}`,
+} as const;
+
 function getUserPrefix(userId: string) {
   const apiUrl = process.env.EXPO_PUBLIC_API_URL;
   const supabaseUrl = process.env.EXPO_PUBLIC_SUPABASE_URL;

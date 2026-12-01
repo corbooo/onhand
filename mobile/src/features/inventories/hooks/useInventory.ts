@@ -34,6 +34,7 @@ export function useInventory(inventoryId: string | undefined) {
     mutateItem,
     insertItem,
     removeResourceItem,
+    reorderResourceItems,
   } = useResourceDetail<InventoryItem, InventoryDetail>(inventoryId, getInventoryDetail, "inventory");
 
   function updateItem(itemId: string, changes: InventoryItemChanges) {
@@ -45,9 +46,7 @@ export function useInventory(inventoryId: string | undefined) {
   }
 
   function saveItem(input: InventoryItemInput, itemId?: string) {
-    if (itemId) {
-      return updateItem(itemId, input);
-    }
+    if (itemId) return updateItem(itemId, input);
 
     return insertItem(
       {
@@ -63,27 +62,11 @@ export function useInventory(inventoryId: string | undefined) {
     return removeResourceItem(itemId, (current) => deleteInventoryItem(current.id, itemId));
   }
 
-  async function reorderItems(items: InventoryItem[], folderId?: string | null) {
-    if (!inventory) {
-      throw new Error("Inventory is not ready");
-    }
-
-    const orderedItems = reorderSubset(
-      inventory.items,
+  function reorderItems(items: InventoryItem[], folderId?: string | null) {
+    return reorderResourceItems(
       items.map((item) => item.id),
+      reorderInventoryItems,
       (item) => folderId === undefined || item.folder_id === folderId,
-    );
-
-    return mutate(
-      async (current) => {
-        await reorderInventoryItems(
-          current.id,
-          orderedItems.map((item) => item.id),
-        );
-
-        return { ...current, items: orderedItems };
-      },
-      (current) => ({ ...current, items: orderedItems }),
     );
   }
 
@@ -115,20 +98,20 @@ export function useInventory(inventoryId: string | undefined) {
   }
 
   function reorderFolders(folderIds: string[]) {
-    if (!inventory) {
-      throw new Error("Inventory is not ready");
+    function reorder(current: InventoryDetail): InventoryDetail {
+      return {
+        ...current,
+        folders: reorderSubset(current.folders, folderIds),
+      };
     }
 
-    const folders = reorderSubset(inventory.folders, folderIds);
+    return mutate(async (current) => {
+      const updated = reorder(current);
 
-    return mutate(
-      async (current) => {
-        await reorderInventoryFolders(current.id, folderIds);
+      await reorderInventoryFolders(current.id, folderIds);
 
-        return { ...current, folders };
-      },
-      (current) => ({ ...current, folders }),
-    );
+      return updated;
+    }, reorder);
   }
 
   function updateLinkedList(listId: string | null) {

@@ -1,5 +1,6 @@
-import { isConnectionError } from "@/lib/api";
+import { ApiError, isConnectionError } from "@/lib/api";
 import { readCache, writeCache, removeCache } from "@/lib/cache";
+import { getErrorMessage } from "@/lib/errors";
 import { createReadRetry } from "@/lib/retry";
 import { supabase } from "@/lib/supabase";
 
@@ -17,7 +18,6 @@ type CachedReadOptions<T> = {
   isValid: (data: T) => boolean;
   onState: (state: CachedReadState<T>) => void;
   onConfirmed?: (data: T) => void;
-  onInvalid?: () => void;
   isCurrent?: () => boolean;
 };
 
@@ -28,7 +28,6 @@ export function startCachedRead<T>({
   isValid,
   onState,
   onConfirmed,
-  onInvalid,
   isCurrent,
 }: CachedReadOptions<T>) {
   let active = true;
@@ -57,6 +56,8 @@ export function startCachedRead<T>({
 
       if (!canUpdate()) return;
 
+      if (!isValid(data)) throw new ApiError("Invalid response from the server.", 502);
+
       const { data: auth, error } = await supabase.auth.getSession();
 
       if (!canUpdate()) return;
@@ -75,17 +76,13 @@ export function startCachedRead<T>({
     } catch (error) {
       if (!canUpdate()) return;
 
-      const message = error instanceof Error ? error.message : "Could not load data";
+      const message = getErrorMessage(error, "Could not load data");
 
       const connectionError = isConnectionError(error);
       const retainCache = cachedData !== null && connectionError;
 
-      if (!connectionError) {
-        if (onInvalid) {
-          onInvalid();
-        } else {
-          removeCache(userId, cacheKey);
-        }
+      if (error instanceof ApiError && (error.status === 401 || error.status === 403 || error.status === 404)) {
+        removeCache(userId, cacheKey);
       }
 
       onState({

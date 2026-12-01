@@ -1,5 +1,4 @@
 import { useResourceDetail } from "@/hooks/useResourceDetail";
-import { reorderSubset } from "@/lib/reorder";
 
 import {
   createListItem,
@@ -27,6 +26,7 @@ export function useList(listId: string | undefined) {
     mutate,
     insertItem,
     removeResourceItem,
+    reorderResourceItems,
     mutateItem,
   } = useResourceDetail<ListItem, ListDetail>(listId, getListDetail, "list");
 
@@ -97,24 +97,8 @@ export function useList(listId: string | undefined) {
     );
   }
 
-  async function reorderItems(activeIds: string[]) {
-    if (!list) {
-      throw new Error("List is not ready");
-    }
-
-    const items = reorderSubset(list.items, activeIds, (item) => !item.checked && !item.saved_for_later);
-
-    return mutate(
-      async (current) => {
-        await reorderListItems(
-          current.id,
-          items.map((item) => item.id),
-        );
-
-        return { ...current, items };
-      },
-      (current) => ({ ...current, items }),
-    );
+  function reorderItems(activeIds: string[]) {
+    return reorderResourceItems(activeIds, reorderListItems, (item) => !item.checked && !item.saved_for_later);
   }
 
   return {

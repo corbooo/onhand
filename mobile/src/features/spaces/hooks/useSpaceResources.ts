@@ -7,30 +7,45 @@ import {
   deleteSpaceResource,
   getSpaceResources,
   renameSpaceResource,
+  type RecentResource,
+  type ResourceType,
+  type SpaceResource,
 } from "@/features/spaces/api";
-
-import type { ResourceType, SpaceResource } from "@/features/spaces/api";
 
 import { useForegroundFocusEffect } from "@/hooks/useForegroundFocusEffect";
 
-import { writeCache, removeCache } from "@/lib/cache";
-import { startCachedRead } from "@/lib/cachedRead";
+import { cacheKeys, readCache, removeCache, writeCache } from "@/lib/cache";
+import { startCachedRead, type CachedReadState } from "@/lib/cachedRead";
 import { supabase } from "@/lib/supabase";
 
-type ResourcesResult = {
+type ResourcesResult = CachedReadState<SpaceResource[]> & {
   scope: string;
-  resources: SpaceResource[] | null;
-  refreshing: boolean;
-  error: string | null;
-  refreshError: string | null;
 };
+
+function syncResourceCache(userId: string, resource: SpaceResource, name: string | null) {
+  removeCache(userId, cacheKeys.resource(resource.type, resource.id));
+
+  const cached = readCache<RecentResource[]>(userId, cacheKeys.recentResources);
+  if (!Array.isArray(cached?.data)) return;
+
+  const matches = (item: RecentResource) => item.id === resource.id && item.type === resource.type;
+
+  if (!cached.data.some(matches)) return;
+
+  const updated =
+    name === null
+      ? cached.data.filter((item) => !matches(item))
+      : cached.data.map((item) => (matches(item) ? { ...item, name } : item));
+
+  writeCache(userId, cacheKeys.recentResources, updated);
+}
 
 export function useSpaceResources(spaceId: string | undefined) {
   const { session, loading: authLoading } = useAuth();
   const userId = session?.user.id;
 
-  const cacheKey = `space:${spaceId}:resources`;
-  const scope = !authLoading && userId && spaceId ? `${userId}:${spaceId}` : null;
+  const cacheKey = spaceId ? cacheKeys.spaceResources(spaceId) : "";
+  const scope = !authLoading && userId && spaceId ? `${userId}:${cacheKey}` : null;
 
   const [result, setResult] = useState<ResourcesResult | null>(null);
   const [mutating, setMutating] = useState(false);
@@ -39,14 +54,12 @@ export function useSpaceResources(spaceId: string | undefined) {
   const mutationLock = useRef(false);
 
   const current = result?.scope === scope ? result : null;
-
-  const resources = current?.resources ?? [];
+  const data = current?.data ?? null;
   const refreshing = current?.refreshing ?? false;
   const error = current?.error ?? null;
   const refreshError = current?.refreshError ?? null;
 
-  const loading = authLoading || (!!scope && (!current || (current.resources === null && refreshing)));
-
+  const loading = authLoading || (!!scope && (!current || (data === null && refreshing)));
   const busy = mutating || refreshing || refreshError !== null;
 
   useEffect(() => {
@@ -67,27 +80,23 @@ export function useSpaceResources(spaceId: string | undefined) {
 
       const version = requestScope.current;
 
-      return startCachedRead<SpaceResource[]>({
+      return startCachedRead({
         userId,
         cacheKey,
         load: () => getSpaceResources(spaceId),
         isValid: Array.isArray,
         isCurrent: () => requestScope.current === version,
-        onState: ({ data, ...state }) => {
-          setResult({
-            ...state,
-            scope,
-            resources: data,
-          });
-        },
+        onState: (state) => setResult({ ...state, scope }),
       });
     }, [scope, userId, spaceId, cacheKey]),
   );
 
-  async function mutateResources(change: (current: SpaceResource[]) => Promise<SpaceResource[]>) {
-    if (!scope || !userId || !current?.resources || loading || error || busy || mutationLock.current) {
+  async function mutateResources(
+    change: (current: SpaceResource[]) => Promise<SpaceResource[]>,
+    onConfirmed?: (userId: string) => void,
+  ) {
+    if (!scope || !userId || !data || loading || error || busy || mutationLock.current)
       throw new Error("Space is not ready");
-    }
 
     const version = requestScope.current;
 
@@ -95,25 +104,28 @@ export function useSpaceResources(spaceId: string | undefined) {
     setMutating(true);
 
     try {
-      const updated = await change(current.resources);
+      const updated = await change(data);
 
       if (requestScope.current !== version) return;
-
-      const { data, error } = await supabase.auth.getSession();
-
-      if (requestScope.current !== version) return;
-      if (error) throw error;
-      if (data.session?.user.id !== userId) return;
-
-      writeCache(userId, cacheKey, updated);
 
       setResult({
         scope,
-        resources: updated,
+        data: updated,
         refreshing: false,
         error: null,
         refreshError: null,
       });
+
+      try {
+        const { data: auth, error } = await supabase.auth.getSession();
+
+        if (requestScope.current !== version || error || auth.session?.user.id !== userId) return;
+
+        writeCache(userId, cacheKey, updated);
+        onConfirmed?.(userId);
+      } catch {
+        console.warn("Could not persist confirmed resources");
+      }
     } finally {
       if (requestScope.current === version) {
         mutationLock.current = false;
@@ -122,52 +134,43 @@ export function useSpaceResources(spaceId: string | undefined) {
     }
   }
 
-  async function saveResource(target: ResourceType | SpaceResource, name: string) {
+  function saveResource(target: ResourceType | SpaceResource, name: string) {
     if (!spaceId) throw new Error("Space is not ready");
 
-    if (typeof target !== "string" && target.space_id !== spaceId) {
-      throw new Error("Resource belongs to another Space");
-    }
-
-    return mutateResources(async (current) => {
-      if (typeof target === "string") {
+    if (typeof target === "string") {
+      return mutateResources(async (current) => {
         const created = await createSpaceResource(spaceId, target, name);
         return [...current, created];
-      }
-
-      const saved = {
-        ...target,
-        ...(await renameSpaceResource(target, name)),
-      };
-
-      if (userId) {
-        removeCache(userId, `${saved.type}:${saved.id}`);
-        removeCache(userId, "recent-resources");
-      }
-
-      return current.map((resource) => (resource.id === saved.id && resource.type === saved.type ? saved : resource));
-    });
-  }
-
-  async function removeResource(resource: SpaceResource) {
-    if (resource.space_id !== spaceId) {
-      throw new Error("Resource belongs to another Space");
+      });
     }
 
-    return mutateResources(async (current) => {
-      await deleteSpaceResource(resource);
+    if (target.space_id !== spaceId) throw new Error("Resource belongs to another space");
 
-      if (userId) {
-        removeCache(userId, `${resource.type}:${resource.id}`);
-        removeCache(userId, "recent-resources");
-      }
+    return mutateResources(
+      async (current) => {
+        const saved = { ...target, ...(await renameSpaceResource(target, name)) };
 
-      return current.filter((item) => item.id !== resource.id || item.type !== resource.type);
-    });
+        return current.map((resource) => (resource.id === saved.id && resource.type === saved.type ? saved : resource));
+      },
+      (userId) => syncResourceCache(userId, target, name.trim()),
+    );
+  }
+
+  function removeResource(resource: SpaceResource) {
+    if (resource.space_id !== spaceId) throw new Error("Resource belongs to another space");
+
+    return mutateResources(
+      async (current) => {
+        await deleteSpaceResource(resource);
+
+        return current.filter((item) => item.id !== resource.id || item.type !== resource.type);
+      },
+      (userId) => syncResourceCache(userId, resource, null),
+    );
   }
 
   return {
-    resources,
+    resources: data ?? [],
     loading,
     refreshing,
     error,

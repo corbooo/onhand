@@ -2,18 +2,18 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { useAuth } from "@/context/AuthContext";
 
-import { useForegroundFocusEffect } from "./useForegroundFocusEffect";
+import { useForegroundFocusEffect } from "@/hooks/useForegroundFocusEffect";
 
-import { writeCache } from "@/lib/cache";
-import { startCachedRead } from "@/lib/cachedRead";
-import type { CachedReadState } from "@/lib/cachedRead";
+import { cacheKeys, writeCache } from "@/lib/cache";
+import { startCachedRead, type CachedReadState } from "@/lib/cachedRead";
+import { reorderSubset } from "@/lib/reorder";
 import { supabase } from "@/lib/supabase";
 
 type ResourceResult<T> = CachedReadState<T> & {
   scope: string;
 };
 
-export function useResourceDetail<Item extends { id: string }, T extends { items: Item[] }>(
+export function useResourceDetail<Item extends { id: string }, T extends { id: string; items: Item[] }>(
   resourceId: string | undefined,
   loadResource: (id: string) => Promise<T>,
   resourceType: "list" | "inventory",
@@ -21,7 +21,7 @@ export function useResourceDetail<Item extends { id: string }, T extends { items
   const { session, loading: authLoading } = useAuth();
   const userId = session?.user.id;
 
-  const cacheKey = `${resourceType}:${resourceId}`;
+  const cacheKey = resourceId ? cacheKeys.resource(resourceType, resourceId) : "";
   const scope = !authLoading && userId && resourceId ? `${userId}:${cacheKey}` : null;
 
   const [result, setResult] = useState<ResourceResult<T> | null>(null);
@@ -98,7 +98,9 @@ export function useResourceDetail<Item extends { id: string }, T extends { items
   }
 
   async function mutate(change: (current: T) => Promise<T>, optimistic?: (current: T) => T) {
-    if (!data || !scope || readOnly || exclusiveMutation.current || pendingRequests.current.size > 0)
+    const original = confirmedData.current;
+
+    if (!data || !original || !scope || readOnly || exclusiveMutation.current || pendingRequests.current.size > 0)
       throw new Error("Resource is not ready");
 
     exclusiveMutation.current = true;
@@ -106,39 +108,27 @@ export function useResourceDetail<Item extends { id: string }, T extends { items
 
     setBlocking(true);
 
-    try {
-      if (optimistic) {
-        setResult({
-          scope,
-          data: optimistic(data),
-          error: null,
-          refreshing: false,
-          refreshError: null,
-        });
-      }
+    const showData = (updated: T) => {
+      setResult({
+        scope,
+        data: updated,
+        error: null,
+        refreshing: false,
+        refreshError: null,
+      });
+    };
 
-      const updated = await change(data);
+    try {
+      if (optimistic) showData(optimistic(original));
+
+      const updated = await change(original);
 
       if (requestVersion.current === version) {
-        setResult({
-          scope,
-          data: updated,
-          error: null,
-          refreshing: false,
-          refreshError: null,
-        });
+        showData(updated);
         await persistConfirmed(updated);
       }
     } catch (error) {
-      if (optimistic !== undefined && requestVersion.current === version) {
-        setResult({
-          scope,
-          data,
-          error: null,
-          refreshing: false,
-          refreshError: null,
-        });
-      }
+      if (optimistic && requestVersion.current === version) showData(original);
 
       throw error;
     } finally {
@@ -180,11 +170,37 @@ export function useResourceDetail<Item extends { id: string }, T extends { items
     }, withoutItem);
   }
 
+  function reorderResourceItems(
+    orderedIds: string[],
+    saveOrder: (resourceId: string, itemIds: string[]) => Promise<void>,
+    matches?: (item: Item) => boolean,
+  ) {
+    function reorder(current: T): T {
+      return {
+        ...current,
+        items: reorderSubset(current.items, orderedIds, matches),
+      };
+    }
+
+    return mutate(async (current) => {
+      const updated = reorder(current);
+
+      await saveOrder(
+        current.id,
+        updated.items.map((item) => item.id),
+      );
+
+      return updated;
+    }, reorder);
+  }
+
   async function mutateItem(itemId: string, optimistic: (item: Item) => Item, change: (current: T) => Promise<Item>) {
-    if (!data || !scope || readOnly || exclusiveMutation.current || pendingRequests.current.has(itemId))
+    const snapshot = confirmedData.current;
+
+    if (!data || !snapshot || !scope || readOnly || exclusiveMutation.current || pendingRequests.current.has(itemId))
       throw new Error("Item is not ready");
 
-    const original = data.items.find((item) => item.id === itemId);
+    const original = snapshot.items.find((item) => item.id === itemId);
 
     if (!original) throw new Error("Item not found");
 
@@ -196,18 +212,20 @@ export function useResourceDetail<Item extends { id: string }, T extends { items
 
     requestVersion.current++;
 
+    function withItem(current: T, replacement: Item): T {
+      return {
+        ...current,
+        items: current.items.map((item) => (item.id === itemId ? replacement : item)),
+      };
+    }
+
     function replaceItem(replacement: Item) {
       setResult((previous) => {
-        if (previous?.scope !== scope || !previous.data) {
-          return previous;
-        }
+        if (previous?.scope !== scope || !previous.data) return previous;
 
         return {
           ...previous,
-          data: {
-            ...previous.data,
-            items: previous.data.items.map((item) => (item.id === itemId ? replacement : item)),
-          },
+          data: withItem(previous.data, replacement),
         };
       });
     }
@@ -215,24 +233,17 @@ export function useResourceDetail<Item extends { id: string }, T extends { items
     try {
       replaceItem(updated);
 
-      const confirmed = await change(data);
+      const confirmed = await change(snapshot);
 
       if (pendingRequests.current.get(itemId) === token) {
         replaceItem(confirmed);
 
-        const snapshot = confirmedData.current;
+        const latest = confirmedData.current;
 
-        if (snapshot) {
-          await persistConfirmed({
-            ...snapshot,
-            items: snapshot.items.map((item) => (item.id === itemId ? confirmed : item)),
-          });
-        }
+        if (latest) await persistConfirmed(withItem(latest, confirmed));
       }
     } catch (error) {
-      if (pendingRequests.current.get(itemId) === token) {
-        replaceItem(original);
-      }
+      if (pendingRequests.current.get(itemId) === token) replaceItem(original);
 
       throw error;
     } finally {
@@ -256,6 +267,7 @@ export function useResourceDetail<Item extends { id: string }, T extends { items
     mutate,
     insertItem,
     removeResourceItem,
+    reorderResourceItems,
     mutateItem,
   };
 }
