@@ -25,6 +25,17 @@ class ResourceNameRequest(BaseModel):
     name: Name
 
 
+class ResourceResponse(BaseModel):
+    id: UUID
+    space_id: UUID
+    name: str
+
+
+class RecentResourceResponse(ResourceResponse):
+    type: Literal["list", "inventory"]
+    updated_at: datetime
+
+
 # Spaces
 
 
@@ -34,21 +45,11 @@ class SpaceResponse(BaseModel):
     is_personal: bool
 
 
-class RecentResourceResponse(BaseModel):
-    id: UUID
-    space_id: UUID
-    name: str
-    type: Literal["list", "inventory"]
-    updated_at: datetime
-
-
 # Lists
 
 
-class ListResponse(BaseModel):
-    id: UUID
-    space_id: UUID
-    name: str
+class ListResponse(ResourceResponse):
+    pass
 
 
 class ListItemResponse(BaseModel):
@@ -79,11 +80,8 @@ class ListItemUpdate(BaseModel):
 # Inventories
 
 
-class InventoryResponse(BaseModel):
-    id: UUID
-    space_id: UUID
-    name: str
-
+class InventoryResponse(ResourceResponse):
+    pass
 
 class InventoryLinkUpdate(BaseModel):
     linked_list_id: UUID | None
@@ -110,20 +108,19 @@ class InventoryDetailResponse(InventoryResponse):
     items: list[InventoryItemResponse]
 
 
-class InventoryItemCreateRequest(BaseModel):
+class InventoryStockFields(BaseModel):
+    quantity: float | None = Field(default=None, ge=0, allow_inf_nan=False)
+    unit: str | None = Field(default=None, max_length=50)
+    low_stock_threshold: float | None = Field(default=None, ge=0, allow_inf_nan=False)
+    folder_id: UUID | None = None
+
+
+class InventoryItemCreateRequest(InventoryStockFields):
     name: Name
-    quantity: float | None = Field(default=None, ge=0, allow_inf_nan=False)
-    unit: str | None = Field(default=None, max_length=50)
-    low_stock_threshold: float | None = Field(default=None, ge=0, allow_inf_nan=False)
-    folder_id: UUID | None = None
 
 
-class InventoryItemUpdate(BaseModel):
+class InventoryItemUpdate(InventoryStockFields):
     name: Name | None = None
-    quantity: float | None = Field(default=None, ge=0, allow_inf_nan=False)
-    unit: str | None = Field(default=None, max_length=50)
-    low_stock_threshold: float | None = Field(default=None, ge=0, allow_inf_nan=False)
-    folder_id: UUID | None = None
 
 
 class ItemReorderRequest(BaseModel):

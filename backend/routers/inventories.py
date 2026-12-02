@@ -6,7 +6,8 @@ from psycopg.rows import DictRow
 
 from auth import get_current_user_id
 from database import get_connection
-from permissions import require_owned_space
+from permissions import require_owned_space, lock_owned_inventory
+from reorder import reorder_collection
 from schemas import (
     ResourceNameRequest,
     ItemReorderRequest,
@@ -21,24 +22,6 @@ from schemas import (
 )
 
 router = APIRouter(tags=["Inventories"])
-
-
-def lock_owned_inventory(
-    cursor: Cursor[DictRow], inventory_id: UUID, user_id: UUID
-) -> None:
-    cursor.execute(
-        """
-        SELECT i.id
-        FROM public.inventories AS i
-        JOIN public.spaces AS s ON i.space_id = s.id
-        WHERE i.id = %s AND s.owner_id = %s
-        FOR UPDATE OF i;
-    """,
-        [inventory_id, user_id],
-    )
-
-    if cursor.fetchone() is None:
-        raise HTTPException(status_code=404, detail="Inventory not found")
 
 
 def validate_inventory_folder(
@@ -293,50 +276,15 @@ def create_inventory_folder(
             return cursor.fetchone()
 
 
-@router.patch(
-    "/inventories/{inventory_id}/folders/reorder",
-    status_code=204,
-)
+@router.patch("/inventories/{inventory_id}/folders/reorder", status_code=204)
 def reorder_inventory_folders(
     inventory_id: UUID,
     data: FolderReorderRequest,
     user_id: UUID = Depends(get_current_user_id),
 ):
-    if len(data.folder_ids) != len(set(data.folder_ids)):
-        raise HTTPException(status_code=422, detail="Duplicate folder IDs")
-
-    with get_connection() as conn:
-        with conn.cursor() as cursor:
-            lock_owned_inventory(cursor, inventory_id, user_id)
-
-            cursor.execute(
-                """
-                SELECT id
-                FROM public.inventory_folders
-                WHERE inventory_id = %s;
-                """,
-                (inventory_id,),
-            )
-
-            existing_ids = {row["id"] for row in cursor.fetchall()}
-
-            if existing_ids != set(data.folder_ids):
-                raise HTTPException(
-                    status_code=409,
-                    detail="Inventory folders have changed. Refresh and try again.",
-                )
-
-            cursor.execute(
-                """
-                UPDATE public.inventory_folders AS folder
-                SET position = ordered.new_position - 1
-                FROM unnest(%s::uuid[]) WITH ORDINALITY
-                    AS ordered(id, new_position)
-                WHERE folder.id = ordered.id
-                    AND folder.inventory_id = %s;
-                """,
-                (data.folder_ids, inventory_id),
-            )
+    reorder_collection(
+        "inventory_folders", inventory_id, user_id, data.folder_ids
+    )
 
 
 @router.patch(
@@ -496,41 +444,9 @@ def reorder_inventory_items(
     data: ItemReorderRequest,
     user_id: UUID = Depends(get_current_user_id),
 ):
-    if len(data.item_ids) != len(set(data.item_ids)):
-        raise HTTPException(status_code=422, detail="Duplicate item IDs")
-
-    with get_connection() as conn:
-        with conn.cursor() as cursor:
-            lock_owned_inventory(cursor, inventory_id, user_id)
-
-            cursor.execute(
-                """
-                SELECT id
-                FROM public.inventory_items
-                WHERE inventory_id = %s;
-            """,
-                (inventory_id,),
-            )
-
-            existing_ids = {row["id"] for row in cursor.fetchall()}
-
-            if existing_ids != set(data.item_ids):
-                raise HTTPException(
-                    status_code=409,
-                    detail="Inventory items have changed. Refresh and try again.",
-                )
-
-            cursor.execute(
-                """
-                UPDATE public.inventory_items AS item
-                SET position = ordered.new_position - 1
-                FROM unnest(%s::uuid[]) WITH ORDINALITY
-                    AS ordered(id, new_position)
-                WHERE item.id = ordered.id
-                    AND item.inventory_id = %s;
-            """,
-                (data.item_ids, inventory_id),
-            )
+    reorder_collection(
+        "inventory_items", inventory_id, user_id, data.item_ids
+    )
 
 
 @router.patch(
@@ -555,30 +471,20 @@ def update_inventory_item(
         changes["unit"] = (changes["unit"] or "").strip() or None
 
     with get_connection() as conn:
-        with get_connection() as conn:
-            with conn.cursor() as cursor:
-                lock_owned_inventory(cursor, inventory_id, user_id)
+        with conn.cursor() as cursor:
+            lock_owned_inventory(cursor, inventory_id, user_id)
 
-                if "folder_id" in changes:
-                    validate_inventory_folder(cursor, inventory_id, changes["folder_id"])
+            if "folder_id" in changes:
+                validate_inventory_folder(cursor, inventory_id, changes["folder_id"])
 
             cursor.execute(
                 """
-                SELECT it.id,
-                    it.name,
-                    it.quantity,
-                    it.unit,
-                    it.low_stock_threshold,
-                    it.folder_id
-                FROM public.inventory_items AS it
-                JOIN public.inventories AS i ON it.inventory_id = i.id
-                JOIN public.spaces AS s ON i.space_id = s.id
-                WHERE it.id = %s
-                    AND i.id = %s
-                    AND s.owner_id = %s
-                FOR UPDATE OF it;
+                SELECT id, name, quantity, unit, low_stock_threshold, folder_id
+                FROM public.inventory_items
+                WHERE id = %s AND inventory_id = %s
+                FOR UPDATE;
                 """,
-                (item_id, inventory_id, user_id),
+                (item_id, inventory_id),
             )
 
             current = cursor.fetchone()

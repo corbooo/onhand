@@ -1,13 +1,12 @@
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException
-from psycopg import Cursor
-from psycopg.rows import DictRow
 from typing import Literal
 
 from auth import get_current_user_id
 from database import get_connection
-from permissions import require_owned_space
+from permissions import require_owned_space, lock_owned_list
+from reorder import reorder_collection
 from schemas import (
     ResourceNameRequest,
     ItemReorderRequest,
@@ -21,22 +20,6 @@ from schemas import (
 router = APIRouter(tags=["Lists"])
 
 ListItemSection = Literal["checked", "saved_for_later"]
-
-
-def lock_owned_list(cursor: Cursor[DictRow], list_id: UUID, user_id: UUID) -> None:
-    cursor.execute(
-        """
-        SELECT l.id
-        FROM public.lists as l
-        JOIN public.spaces AS s ON l.space_id = s.id
-        WHERE l.id = %s AND s.owner_id = %s
-        FOR UPDATE OF l;
-    """,
-        (list_id, user_id),
-    )
-
-    if cursor.fetchone() is None:
-        raise HTTPException(status_code=404, detail="List not found")
 
 
 @router.get("/spaces/{space_id}/lists", response_model=list[ListResponse])
@@ -211,41 +194,7 @@ def reorder_list_items(
     data: ItemReorderRequest,
     user_id: UUID = Depends(get_current_user_id),
 ):
-    if len(data.item_ids) != len(set(data.item_ids)):
-        raise HTTPException(status_code=422, detail="Duplicate item IDs")
-
-    with get_connection() as conn:
-        with conn.cursor() as cursor:
-            lock_owned_list(cursor, list_id, user_id)
-
-            cursor.execute(
-                """
-                SELECT id
-                FROM public.list_items
-                WHERE list_id = %s;
-            """,
-                (list_id,),
-            )
-
-            existing_ids = {row["id"] for row in cursor.fetchall()}
-
-            if existing_ids != set(data.item_ids):
-                raise HTTPException(
-                    status_code=409,
-                    detail="List items have changed. Refresh and try again.",
-                )
-
-            cursor.execute(
-                """
-                UPDATE public.list_items AS item
-                SET position = ordered.new_position - 1
-                FROM unnest(%s::uuid[]) WITH ORDINALITY
-                    AS ordered(id, new_position)
-                WHERE item.id = ordered.id
-                    AND item.list_id = %s;
-            """,
-                (data.item_ids, list_id),
-            )
+    reorder_collection("list_items", list_id, user_id, data.item_ids)
 
 
 @router.patch("/lists/{list_id}/items/{item_id}", response_model=ListItemResponse)

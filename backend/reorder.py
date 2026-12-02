@@ -1,0 +1,77 @@
+
+from typing import Literal
+from uuid import UUID
+
+from fastapi import HTTPException
+from psycopg import sql
+
+from database import get_connection
+from permissions import lock_owned_resource, ResourceType
+
+Collection = Literal["list_items", "inventory_items", "inventory_folders"]
+
+COLLECTIONS: dict[Collection, tuple[ResourceType, str, str]] = {
+    "list_items": ("list", "list_id", "item"),
+    "inventory_items": ("inventory", "inventory_id", "item"),
+    "inventory_folders": ("inventory", "inventory_id", "folder"),
+}
+
+
+def reorder_collection(
+    collection: Collection,
+    resource_id: UUID,
+    user_id: UUID,
+    ordered_ids: list[UUID],
+) -> None:
+    resource_type, parent_column, child_type = COLLECTIONS[collection]
+
+    requested_ids = set(ordered_ids)
+
+    if len(ordered_ids) != len(requested_ids):
+        raise HTTPException(
+            status_code=422,
+            detail=f"Duplicate {child_type} IDs",
+        )
+
+    table = sql.Identifier("public", collection)
+    parent = sql.Identifier(parent_column)
+
+    with get_connection() as conn:
+        with conn.cursor() as cursor:
+            lock_owned_resource(cursor, resource_type, resource_id, user_id)
+
+            cursor.execute(
+                sql.SQL(
+                    """
+                    SELECT id
+                    FROM {table}
+                    WHERE {parent} = %s;
+                    """
+                ).format(table=table, parent=parent),
+                (resource_id,),
+            )
+
+            existing_ids = {row["id"] for row in cursor.fetchall()}
+
+            if existing_ids != requested_ids:
+                raise HTTPException(
+                    status_code=409,
+                    detail=(
+                        f"{resource_type.capitalize()} {child_type}s "
+                        "have changed. Refresh and try again."
+                    ),
+                )
+
+            cursor.execute(
+                sql.SQL(
+                    """
+                    UPDATE {table} AS item
+                    SET position = ordered.new_position - 1
+                    FROM unnest(%s::uuid[]) WITH ORDINALITY
+                        AS ordered(id, new_position)
+                    WHERE item.id = ordered.id
+                        AND item.{parent} = %s;
+                    """
+                ).format(table=table, parent=parent),
+                (ordered_ids, resource_id),
+            )

@@ -1,9 +1,10 @@
-from uuid import UUID
-import config
-
 import httpx
+from uuid import UUID
+
 from fastapi import Depends, HTTPException, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+
+import config
 
 bearer_scheme = HTTPBearer(auto_error=False)
 
