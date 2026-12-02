@@ -31,8 +31,11 @@ class ResourceResponse(BaseModel):
     name: str
 
 
-class RecentResourceResponse(ResourceResponse):
+class SpaceResourceResponse(ResourceResponse):
     type: Literal["list", "inventory"]
+
+
+class RecentResourceResponse(SpaceResourceResponse):
     updated_at: datetime
 
 

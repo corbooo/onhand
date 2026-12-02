@@ -24,3 +24,11 @@ pool = ConnectionPool(
 
 def get_connection():
     return pool.connection()
+
+
+def check_database() -> None:
+    with get_connection() as conn:
+        with conn.cursor() as cursor:
+            cursor.execute("SET LOCAL statement_timeout = '2s';")
+            cursor.execute("SELECT 1;")
+            cursor.fetchone()

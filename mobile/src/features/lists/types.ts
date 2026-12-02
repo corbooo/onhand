@@ -1,3 +1,5 @@
+import type { ResourceSummary, ResourceDetail } from "@/types/resources";
+
 export type ListItem = {
   id: string;
   name: string;
@@ -6,14 +8,9 @@ export type ListItem = {
   saved_for_later: boolean;
 };
 
-export type ListSummary = {
-  id: string;
-  space_id: string;
-  name: string;
-};
+export type ListSummary = ResourceSummary;
 
-export type ListDetail = ListSummary & {
-  space_name: string;
+export type ListDetail = ResourceDetail & {
   items: ListItem[];
 };
 

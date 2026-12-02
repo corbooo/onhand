@@ -1,6 +1,8 @@
 import { apiDelete, apiGet, apiPatch, apiPost } from "@/lib/api";
 
-import { getSpaceLists } from "@/features/lists/api";
+import type { ResourceType, ResourceSummary, SpaceResource, RecentResource } from "@/types/resources";
+
+export type { ResourceType, SpaceResource, RecentResource } from "@/types/resources";
 
 export type Space = {
   id: string;
@@ -8,44 +10,22 @@ export type Space = {
   is_personal: boolean;
 };
 
-export type ResourceType = "list" | "inventory";
-
-type ResourceSummary = {
-  id: string;
-  space_id: string;
-  name: string;
-};
-
-export type SpaceResource = ResourceSummary & { type: ResourceType };
-
-export type RecentResource = SpaceResource & {
-  updated_at: string;
-};
-
 export function getRecentResources(): Promise<RecentResource[]> {
   return apiGet<RecentResource[]>("/spaces/recent-resources");
+}
+
+export function getSpaces(): Promise<Space[]> {
+  return apiGet<Space[]>("/spaces");
+}
+
+export function getSpaceResources(spaceId: string): Promise<SpaceResource[]> {
+  return apiGet<SpaceResource[]>(`/spaces/${spaceId}/resources`);
 }
 
 const resourcePaths = {
   list: "lists",
   inventory: "inventories",
 } as const;
-
-export function getSpaces(): Promise<Space[]> {
-  return apiGet<Space[]>("/spaces");
-}
-
-export async function getSpaceResources(spaceId: string): Promise<SpaceResource[]> {
-  const [lists, inventories] = await Promise.all([
-    getSpaceLists(spaceId),
-    apiGet<ResourceSummary[]>(`/spaces/${spaceId}/inventories`),
-  ]);
-
-  return [
-    ...lists.map((list): SpaceResource => ({ ...list, type: "list" })),
-    ...inventories.map((inventory): SpaceResource => ({ ...inventory, type: "inventory" })),
-  ];
-}
 
 export async function createSpaceResource(spaceId: string, type: ResourceType, name: string): Promise<SpaceResource> {
   const resource = await apiPost<ResourceSummary>(`/spaces/${spaceId}/${resourcePaths[type]}`, {
