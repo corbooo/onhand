@@ -3,6 +3,11 @@ import { StyleSheet } from "react-native";
 import { colors } from "./colors";
 import { fontSize, layout, navigation, radius, spacing } from "./tokens";
 
+const screenRoot = {
+  flex: 1,
+  backgroundColor: colors.background,
+};
+
 const center = {
   alignItems: "center",
   justifyContent: "center",
@@ -66,10 +71,10 @@ const button = {
 export const sharedStyles = StyleSheet.create({
   // Layout
 
+  screenRoot,
   screen: {
-    flex: 1,
+    ...screenRoot,
     padding: spacing.md,
-    backgroundColor: colors.background,
   },
   topLevelScreen: {
     paddingTop: spacing.sm,

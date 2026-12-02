@@ -11,7 +11,7 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Stack, useRouter } from "expo-router";
+import { useRouter } from "expo-router";
 import * as Linking from "expo-linking";
 import * as WebBrowser from "expo-web-browser";
 
@@ -125,8 +125,6 @@ export default function SignInScreen() {
 
   return (
     <SafeAreaView style={sharedStyles.screen}>
-      <Stack.Screen options={{ headerShown: false }} />
-
       <Pressable style={styles.backButton} onPress={returnToPreviousScreen} disabled={loading}>
         <BackIcon width={20} height={20} color={colors.muted} />
       </Pressable>

@@ -10,22 +10,24 @@ import SettingsIcon from "@/assets/icons/settings.svg";
 import SpacesIcon from "@/assets/icons/spaces.svg";
 
 import { colors } from "@/theme/colors";
+import { sharedStyles } from "@/theme/styles";
 import { navigation, spacing } from "@/theme/tokens";
 
 type ExpandableMenuProps = {
   onAdd: () => void;
+  addEnabled: boolean;
 };
 
 const BUTTON_SIZE = navigation.buttonSize;
 const ADD_WIDTH = 88;
 
 const destinations = [
-  { id: "home", path: "/", Icon: HomeIcon, color: colors.primary },
-  { id: "spaces", path: "/spaces", Icon: SpacesIcon, color: colors.secondary },
-  { id: "settings", path: "/settings", Icon: SettingsIcon, color: colors.text },
+  { id: "home", label: "Home", path: "/", Icon: HomeIcon, color: colors.primary },
+  { id: "spaces", label: "Spaces", path: "/spaces", Icon: SpacesIcon, color: colors.secondary },
+  { id: "settings", label: "Settings", path: "/settings", Icon: SettingsIcon, color: colors.text },
 ] as const;
 
-export default function ExpandableMenu({ onAdd }: ExpandableMenuProps) {
+export default function ExpandableMenu({ onAdd, addEnabled }: ExpandableMenuProps) {
   const pathname = usePathname();
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -35,7 +37,7 @@ export default function ExpandableMenu({ onAdd }: ExpandableMenuProps) {
   const [expanded, setExpanded] = useState(false);
 
   const current = destinations.find((destination) => destination.path === pathname);
-  const canAdd =
+  const showAdd =
     pathname === "/spaces" ||
     pathname.startsWith("/spaces/") ||
     pathname.startsWith("/lists/") ||
@@ -56,13 +58,17 @@ export default function ExpandableMenu({ onAdd }: ExpandableMenuProps) {
   }, [pathname]);
 
   useEffect(() => {
-    Animated.spring(progress, {
+    const animation = Animated.spring(progress, {
       toValue: expanded ? 1 : 0,
       stiffness: 220,
       damping: 24,
       mass: 1,
       useNativeDriver: false,
-    }).start();
+    });
+
+    animation.start();
+
+    return () => animation.stop();
   }, [expanded, progress]);
 
   if (pathname === "/sign-in" || pathname.startsWith("/auth/")) {
@@ -100,8 +106,14 @@ export default function ExpandableMenu({ onAdd }: ExpandableMenuProps) {
                   <Pressable
                     style={styles.button}
                     onPress={() => {
+                      if (!expanded) {
+                        setExpanded(true);
+                        return;
+                      }
+
                       setExpanded(false);
-                      router.navigate(destination.path);
+
+                      if (!active) router.navigate(destination.path);
                     }}
                   >
                     <Icon width={23} height={23} color={active ? destination.color : colors.muted} />
@@ -114,13 +126,12 @@ export default function ExpandableMenu({ onAdd }: ExpandableMenuProps) {
           <Pressable style={styles.button} onPress={() => setExpanded((value) => !value)}>
             <MenuIcon width={23} height={23} color={colors.text} />
           </Pressable>
-
-          {!expanded && <Pressable style={StyleSheet.absoluteFill} onPress={() => setExpanded(true)} />}
         </View>
 
-        {canAdd && (
+        {showAdd && (
           <Pressable
-            style={styles.addBubble}
+            style={[styles.addBubble, !addEnabled && sharedStyles.disabled]}
+            disabled={!addEnabled}
             onPress={() => {
               setExpanded(false);
               onAdd();
@@ -142,12 +153,10 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   menu: {
-    flexDirection: "row",
-    alignItems: "center",
+    ...sharedStyles.row,
+    ...sharedStyles.outline,
     padding: spacing.xs,
     backgroundColor: colors.surface,
-    borderColor: colors.border,
-    borderWidth: 1,
     borderRadius: navigation.height / 2,
     overflow: "hidden",
   },
@@ -163,22 +172,19 @@ const styles = StyleSheet.create({
     height: BUTTON_SIZE,
   },
   button: {
+    ...sharedStyles.center,
     width: BUTTON_SIZE,
     height: BUTTON_SIZE,
-    alignItems: "center",
-    justifyContent: "center",
   },
   dock: {
-    flexDirection: "row",
-    alignItems: "center",
+    ...sharedStyles.row,
     gap: spacing.sm,
   },
   addBubble: {
+    ...sharedStyles.center,
     width: ADD_WIDTH,
     height: navigation.height,
     borderRadius: navigation.height / 2,
     backgroundColor: colors.primary,
-    alignItems: "center",
-    justifyContent: "center",
   },
 });

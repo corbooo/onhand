@@ -33,14 +33,15 @@ export default function AddMenu({ actions, onSelect }: AddMenuProps) {
   return (
     <View style={styles.panel}>
       {actions.map((action) => {
-        const { id, label, enabled = true } = action;
+        const { id, label } = action;
+        const enabled = action.enabled !== false && !!action.onPress;
 
         const { Icon, color } = optionDetails[id] ?? { Icon: AddIcon, color: colors.muted };
 
         return (
           <Pressable
             key={id}
-            style={[styles.option, !enabled && { opacity: 0.4 }]}
+            style={[styles.option, !enabled && sharedStyles.disabled]}
             disabled={!enabled}
             onPress={() => onSelect(action)}
           >
@@ -55,22 +56,17 @@ export default function AddMenu({ actions, onSelect }: AddMenuProps) {
 
 const styles = StyleSheet.create({
   panel: {
+    ...sharedStyles.outlinedCard,
     width: 280,
     padding: spacing.sm,
     gap: spacing.sm,
-    backgroundColor: colors.surface,
-    borderColor: colors.border,
-    borderWidth: 1,
-    borderRadius: radius.lg,
   },
   option: {
-    flexDirection: "row",
-    alignItems: "center",
+    ...sharedStyles.outline,
+    ...sharedStyles.row,
     gap: spacing.md,
     minHeight: 56,
     paddingHorizontal: spacing.md,
     borderRadius: radius.sm,
-    borderWidth: 1,
-    borderColor: colors.border,
   },
 });

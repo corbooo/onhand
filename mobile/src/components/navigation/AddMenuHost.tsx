@@ -1,84 +1,73 @@
-import { useRef, useState } from "react";
-import type { ComponentRef, ReactNode } from "react";
-import { Animated, Pressable, StyleSheet, View } from "react-native";
+import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from "react";
+import { BackHandler, Pressable, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { usePathname } from "expo-router";
 import { BlurTargetView, BlurView } from "expo-blur";
+import Animated, { FadeIn, FadeInDown } from "react-native-reanimated";
 
 import AddMenu from "@/components/navigation/AddMenu";
 import ExpandableMenu from "@/components/navigation/ExpandableMenu";
 
-import { useMenu } from "@/context/MenuContext";
+import { useMenu, type MenuAction } from "@/context/MenuContext";
 
 import { colors } from "@/theme/colors";
+import { sharedStyles } from "@/theme/styles";
 import { navigation, spacing } from "@/theme/tokens";
 
-type AddMenuHostProps = {
-  children: ReactNode;
-};
-
-export default function AddMenuHost({ children }: AddMenuHostProps) {
+export default function AddMenuHost({ children }: { children: ReactNode }) {
+  const pathname = usePathname();
   const insets = useSafeAreaInsets();
-
-  const blurTarget = useRef<ComponentRef<typeof View>>(null);
-  const fade = useRef(new Animated.Value(0)).current;
-  const rise = useRef(new Animated.Value(24)).current;
-
-  const [open, setOpen] = useState(false);
-
   const { actions } = useMenu();
 
+  const blurTarget = useRef<ComponentRef<typeof View>>(null);
+  const [menuPath, setMenuPath] = useState<string | null>(null);
+
+  const addEnabled = actions.some((action) => action.enabled !== false && !!action.onPress);
+  const open = menuPath === pathname && addEnabled;
+
+  const dockBottom = Math.max(insets.bottom, navigation.bottomMargin);
+
+  useEffect(() => {
+    setMenuPath((current) => (current === pathname && addEnabled ? current : null));
+  }, [pathname, addEnabled]);
+
+  useEffect(() => {
+    if (!open) return;
+
+    const subscription = BackHandler.addEventListener("hardwareBackPress", () => {
+      setMenuPath(null);
+      return true;
+    });
+
+    return () => subscription.remove();
+  }, [open]);
+
   function openMenu() {
-    if (actions.length === 0) return;
-
-    fade.setValue(0);
-    rise.setValue(24);
-    setOpen(true);
-
-    Animated.parallel([
-      Animated.timing(fade, {
-        toValue: 1,
-        duration: 200,
-        useNativeDriver: true,
-      }),
-      Animated.spring(rise, {
-        toValue: 0,
-        damping: 20,
-        stiffness: 230,
-        useNativeDriver: true,
-      }),
-    ]).start();
+    if (addEnabled) setMenuPath(pathname);
   }
 
-  function closeMenu(onClosed?: () => void) {
-    Animated.parallel([
-      Animated.timing(fade, {
-        toValue: 0,
-        duration: 160,
-        useNativeDriver: true,
-      }),
-      Animated.timing(rise, {
-        toValue: 18,
-        duration: 160,
-        useNativeDriver: true,
-      }),
-    ]).start(({ finished }) => {
-      if (finished) {
-        setOpen(false);
-        onClosed?.();
-      }
-    });
+  function closeMenu() {
+    setMenuPath(null);
+  }
+
+  function selectAction(action: MenuAction) {
+    if (!open || action.enabled === false || !action.onPress) return;
+
+    closeMenu();
+    action.onPress();
   }
 
   return (
-    <View style={{ flex: 1 }}>
-      <BlurTargetView ref={blurTarget} style={{ flex: 1 }}>
+    <View style={sharedStyles.flexOne}>
+      <BlurTargetView ref={blurTarget} style={sharedStyles.flexOne}>
         {children}
-        <ExpandableMenu onAdd={openMenu} />
+
+        <ExpandableMenu onAdd={openMenu} addEnabled={addEnabled} />
       </BlurTargetView>
 
       {open && (
-        <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
-          <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { opacity: fade }]}>
+        <View style={StyleSheet.absoluteFill}>
+          <Animated.View entering={FadeIn.duration(180)} pointerEvents="none" style={StyleSheet.absoluteFill}>
             <BlurView
               blurTarget={blurTarget}
               blurMethod="dimezisBlurViewSdk31Plus"
@@ -87,22 +76,16 @@ export default function AddMenuHost({ children }: AddMenuHostProps) {
               style={StyleSheet.absoluteFill}
             />
 
-            <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.overlay }]} />
+            <View style={styles.overlay} />
           </Animated.View>
 
-          <Pressable style={StyleSheet.absoluteFill} onPress={() => closeMenu()} />
+          <Pressable style={StyleSheet.absoluteFill} onPress={closeMenu} />
 
           <Animated.View
-            style={[
-              styles.position,
-              {
-                bottom: Math.max(insets.bottom, navigation.bottomMargin) + navigation.height + spacing.lg,
-                opacity: fade,
-                transform: [{ translateY: rise }],
-              },
-            ]}
+            entering={FadeInDown.duration(200)}
+            style={[styles.position, { bottom: dockBottom + navigation.height + spacing.lg }]}
           >
-            <AddMenu actions={actions} onSelect={(action) => closeMenu(action.onPress)} />
+            <AddMenu actions={actions} onSelect={selectAction} />
           </Animated.View>
         </View>
       )}
@@ -111,6 +94,10 @@ export default function AddMenuHost({ children }: AddMenuHostProps) {
 }
 
 const styles = StyleSheet.create({
+  overlay: {
+    ...StyleSheet.absoluteFill,
+    backgroundColor: colors.overlay,
+  },
   position: {
     position: "absolute",
     left: 0,

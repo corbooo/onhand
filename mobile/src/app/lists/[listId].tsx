@@ -3,7 +3,7 @@ import { StyleSheet, Text, View } from "react-native";
 import type { ScrollView } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Animated, { useAnimatedRef } from "react-native-reanimated";
-import { Stack, useLocalSearchParams } from "expo-router";
+import { useLocalSearchParams } from "expo-router";
 
 import CheckmarkIcon from "@/assets/icons/checkmark.svg";
 import ListIcon from "@/assets/icons/list.svg";
@@ -228,8 +228,6 @@ export default function ListScreen() {
 
   return (
     <SafeAreaView style={sharedStyles.screen}>
-      <Stack.Screen options={{ headerShown: false }} />
-
       <CollapsibleTopBar
         leading={<SpaceBackButton />}
         icon={<ListIcon width={26} height={26} color={colors.primary} />}

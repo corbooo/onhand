@@ -103,8 +103,7 @@ export default function CollapsibleTopBar({
 
 const styles = StyleSheet.create({
   topBar: {
-    flexDirection: "row",
-    alignItems: "center",
+    ...sharedStyles.row,
     gap: spacing.sm,
     minHeight: 64,
   },
@@ -112,24 +111,21 @@ const styles = StyleSheet.create({
     minHeight: layout.touchTarget,
   },
   content: {
+    ...sharedStyles.row,
     flex: 1,
-    flexDirection: "row",
-    alignItems: "center",
+    minWidth: 0,
     gap: spacing.md,
   },
   icon: {
+    ...sharedStyles.center,
+    ...sharedStyles.outline,
     width: 44,
     height: 44,
-    alignItems: "center",
-    justifyContent: "center",
     backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
     borderRadius: radius.sm,
   },
   details: {
-    flex: 1,
-    minWidth: 0,
+    ...sharedStyles.itemDetails,
     gap: 2,
   },
 });

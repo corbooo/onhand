@@ -3,7 +3,7 @@ import type { ScrollView } from "react-native";
 import { BackHandler, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Animated, { useAnimatedRef } from "react-native-reanimated";
-import { Stack, useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
+import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 
 import InventoryIcon from "@/assets/icons/inventory.svg";
 
@@ -302,8 +302,6 @@ export default function InventoryScreen() {
 
   return (
     <SafeAreaView style={sharedStyles.screen}>
-      <Stack.Screen options={{ headerShown: false }} />
-
       <CollapsibleTopBar
         leading={<SpaceBackButton />}
         icon={<InventoryIcon width={26} height={26} color={colors.inventory} />}
