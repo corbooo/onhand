@@ -1,6 +1,6 @@
-import httpx
 from uuid import UUID
 
+import httpx
 from fastapi import Depends, HTTPException, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
@@ -25,9 +25,7 @@ def get_current_user_id(
             },
         )
     except httpx.RequestError:
-        raise HTTPException(
-            status_code=503, detail="Authentication service unavailable"
-        )
+        raise HTTPException(status_code=503, detail="Authentication service unavailable")
 
     if response.status_code in (401, 403):
         raise HTTPException(status_code=401, detail="Invalid or expired token")

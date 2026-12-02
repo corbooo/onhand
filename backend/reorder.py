@@ -1,4 +1,3 @@
-
 from typing import Literal
 from uuid import UUID
 
@@ -6,7 +5,7 @@ from fastapi import HTTPException
 from psycopg import sql
 
 from database import get_connection
-from permissions import lock_owned_resource, ResourceType
+from permissions import ResourceType, lock_owned_resource
 
 Collection = Literal["list_items", "inventory_items", "inventory_folders"]
 
@@ -56,10 +55,7 @@ def reorder_collection(
             if existing_ids != requested_ids:
                 raise HTTPException(
                     status_code=409,
-                    detail=(
-                        f"{resource_type.capitalize()} {child_type}s "
-                        "have changed. Refresh and try again."
-                    ),
+                    detail=(f"{resource_type.capitalize()} {child_type}s have changed. Refresh and try again."),
                 )
 
             cursor.execute(

@@ -1,12 +1,12 @@
-import httpx
+import logging
+from contextlib import asynccontextmanager
 from time import perf_counter
 from uuid import UUID
-import logging
 
-from contextlib import asynccontextmanager
-from fastapi.responses import JSONResponse
+import httpx
 from fastapi import Depends, FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from psycopg import Error, OperationalError
 from psycopg_pool import PoolTimeout
 
@@ -15,6 +15,7 @@ from database import check_database, pool
 from routers import inventories, lists, spaces
 
 logger = logging.getLogger("uvicorn.error")
+
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -61,11 +62,7 @@ async def log_request(request: Request, call_next):
         route = request.scope.get("route")
         path = getattr(route, "path", "unknown")
 
-        level = (
-            logging.ERROR if status_code >= 500
-            else logging.WARNING if status_code >= 400
-            else logging.INFO
-        )
+        level = logging.ERROR if status_code >= 500 else logging.WARNING if status_code >= 400 else logging.INFO
 
         logger.log(
             level,
@@ -75,6 +72,7 @@ async def log_request(request: Request, call_next):
             status_code,
             elapsed,
         )
+
 
 @app.exception_handler(PoolTimeout)
 @app.exception_handler(OperationalError)

@@ -6,11 +6,9 @@ from psycopg.rows import DictRow
 
 from auth import get_current_user_id
 from database import get_connection
-from permissions import require_owned_space, lock_owned_inventory
+from permissions import lock_owned_inventory, require_owned_space
 from reorder import reorder_collection
 from schemas import (
-    ResourceNameRequest,
-    ItemReorderRequest,
     FolderReorderRequest,
     InventoryDetailResponse,
     InventoryFolderResponse,
@@ -19,14 +17,14 @@ from schemas import (
     InventoryItemUpdate,
     InventoryLinkUpdate,
     InventoryResponse,
+    ItemReorderRequest,
+    ResourceNameRequest,
 )
 
 router = APIRouter(tags=["Inventories"])
 
 
-def validate_inventory_folder(
-    cursor: Cursor[DictRow], inventory_id: UUID, folder_id: UUID | None
-) -> None:
+def validate_inventory_folder(cursor: Cursor[DictRow], inventory_id: UUID, folder_id: UUID | None) -> None:
     if folder_id is None:
         return
 
@@ -65,9 +63,7 @@ def get_space_inventories(space_id: UUID, user_id: UUID = Depends(get_current_us
             return cursor.fetchall()
 
 
-@router.post(
-    "/spaces/{space_id}/inventories", response_model=InventoryResponse, status_code=201
-)
+@router.post("/spaces/{space_id}/inventories", response_model=InventoryResponse, status_code=201)
 def create_space_inventory(
     space_id: UUID,
     data: ResourceNameRequest,
@@ -97,9 +93,7 @@ def create_space_inventory(
 
 
 @router.get("/inventories/{inventory_id}", response_model=InventoryDetailResponse)
-def get_inventory_detail(
-    inventory_id: UUID, user_id: UUID = Depends(get_current_user_id)
-):
+def get_inventory_detail(inventory_id: UUID, user_id: UUID = Depends(get_current_user_id)):
     with get_connection() as conn:
         with conn.cursor() as cursor:
             cursor.execute(
@@ -177,9 +171,7 @@ def rename_inventory(
             return updated_inventory
 
 
-@router.patch(
-    "/inventories/{inventory_id}/linked-list", response_model=InventoryLinkUpdate
-)
+@router.patch("/inventories/{inventory_id}/linked-list", response_model=InventoryLinkUpdate)
 def set_linked_inventory(
     inventory_id: UUID,
     data: InventoryLinkUpdate,
@@ -202,9 +194,7 @@ def set_linked_inventory(
                 )
 
                 if cursor.fetchone() is None:
-                    raise HTTPException(
-                        status_code=422, detail="List must belong to the same Space"
-                    )
+                    raise HTTPException(status_code=422, detail="List must belong to the same Space")
 
             cursor.execute(
                 """
@@ -282,9 +272,7 @@ def reorder_inventory_folders(
     data: FolderReorderRequest,
     user_id: UUID = Depends(get_current_user_id),
 ):
-    reorder_collection(
-        "inventory_folders", inventory_id, user_id, data.folder_ids
-    )
+    reorder_collection("inventory_folders", inventory_id, user_id, data.folder_ids)
 
 
 @router.patch(
@@ -351,13 +339,9 @@ def delete_inventory_folder(
                 )
 
 
-def validate_low_stock_threshold(
-    quantity: float | None, threshold: float | None
-) -> None:
+def validate_low_stock_threshold(quantity: float | None, threshold: float | None) -> None:
     if threshold is not None and quantity is None:
-        raise HTTPException(
-            status_code=422, detail="A low-stock threshold requires a quantity"
-        )
+        raise HTTPException(status_code=422, detail="A low-stock threshold requires a quantity")
 
 
 @router.post(
@@ -421,9 +405,7 @@ def reorder_inventory_items(
     data: ItemReorderRequest,
     user_id: UUID = Depends(get_current_user_id),
 ):
-    reorder_collection(
-        "inventory_items", inventory_id, user_id, data.item_ids
-    )
+    reorder_collection("inventory_items", inventory_id, user_id, data.item_ids)
 
 
 @router.patch(
@@ -471,9 +453,7 @@ def update_inventory_item(
 
             current.update(changes)
 
-            validate_low_stock_threshold(
-                current["quantity"], current["low_stock_threshold"]
-            )
+            validate_low_stock_threshold(current["quantity"], current["low_stock_threshold"])
 
             cursor.execute(
                 """
@@ -502,9 +482,7 @@ def update_inventory_item(
 
 
 @router.delete("/inventories/{inventory_id}/items/{item_id}", status_code=204)
-def delete_inventory_item(
-    inventory_id: UUID, item_id: UUID, user_id: UUID = Depends(get_current_user_id)
-):
+def delete_inventory_item(inventory_id: UUID, item_id: UUID, user_id: UUID = Depends(get_current_user_id)):
     with get_connection() as conn:
         with conn.cursor() as cursor:
             lock_owned_inventory(cursor, inventory_id, user_id)

@@ -5,7 +5,7 @@ from fastapi import APIRouter, Depends
 from auth import get_current_user_id
 from database import get_connection
 from permissions import require_owned_space
-from schemas import SpaceResponse, SpaceResourceResponse, RecentResourceResponse
+from schemas import RecentResourceResponse, SpaceResourceResponse, SpaceResponse
 
 router = APIRouter(tags=["Spaces"])
 

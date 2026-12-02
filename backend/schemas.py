@@ -86,6 +86,7 @@ class ListItemUpdate(BaseModel):
 class InventoryResponse(ResourceResponse):
     pass
 
+
 class InventoryLinkUpdate(BaseModel):
     linked_list_id: UUID | None
 

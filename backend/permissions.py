@@ -1,4 +1,3 @@
-
 from typing import Literal
 from uuid import UUID
 
@@ -14,9 +13,7 @@ RESOURCE_TABLES = {
 }
 
 
-def require_owned_space(
-    cursor: Cursor[DictRow], space_id: UUID, user_id: UUID
-) -> None:
+def require_owned_space(cursor: Cursor[DictRow], space_id: UUID, user_id: UUID) -> None:
     cursor.execute(
         """
         SELECT id
@@ -58,13 +55,9 @@ def lock_owned_resource(
         )
 
 
-def lock_owned_list(
-    cursor: Cursor[DictRow], list_id: UUID, user_id: UUID
-) -> None:
+def lock_owned_list(cursor: Cursor[DictRow], list_id: UUID, user_id: UUID) -> None:
     lock_owned_resource(cursor, "list", list_id, user_id)
 
 
-def lock_owned_inventory(
-    cursor: Cursor[DictRow], inventory_id: UUID, user_id: UUID
-) -> None:
+def lock_owned_inventory(cursor: Cursor[DictRow], inventory_id: UUID, user_id: UUID) -> None:
     lock_owned_resource(cursor, "inventory", inventory_id, user_id)
