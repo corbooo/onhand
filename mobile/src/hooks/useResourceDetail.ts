@@ -43,6 +43,7 @@ export function useResourceDetail<Item extends { id: string }, T extends { id: s
   const loading = authLoading || (!!scope && (!current || (data === null && refreshing)));
 
   const readOnly = refreshing || refreshError !== null;
+  const mutating = blocking || pendingItemIds.size > 0;
 
   useEffect(() => {
     setResult(null);
@@ -261,7 +262,8 @@ export function useResourceDetail<Item extends { id: string }, T extends { id: s
     error,
     refreshError,
     userId,
-    busy: blocking || readOnly || pendingItemIds.size > 0,
+    mutating,
+    busy: mutating || readOnly,
     blocking: blocking || readOnly,
     pendingItemIds,
     mutate,

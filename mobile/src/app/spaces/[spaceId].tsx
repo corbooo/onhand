@@ -18,6 +18,7 @@ import MessageDialog from "@/components/dialogs/MessageDialog";
 import NameDialog from "@/components/dialogs/NameDialog";
 import ResourceCard from "@/components/spaces/ResourceCard";
 import ResourceHeader from "@/components/ui/ResourceHeader";
+import SectionHeading from "@/components/ui/SectionHeading";
 import SpaceBackButton from "@/components/navigation/SpaceBackButton";
 import StatCard from "@/components/ui/StatCard";
 
@@ -26,7 +27,6 @@ import { useSpaces } from "@/features/spaces/hooks/useSpaces";
 import { useSpaceResources } from "@/features/spaces/hooks/useSpaceResources";
 import type { ResourceType, SpaceResource } from "@/features/spaces/api";
 import { useConfirmation } from "@/hooks/useConfirmation";
-import { getErrorMessage } from "@/lib/errors";
 
 import { colors } from "@/theme/colors";
 import { sharedStyles } from "@/theme/styles";
@@ -48,7 +48,7 @@ export default function SpaceDetailScreen() {
   const { spaceId } = useLocalSearchParams<{ spaceId: string }>();
   const { spaces, userId, authLoading } = useSpaces();
   const { handleScroll, handleHeaderLayout, compactHeaderStyle } = useCollapsibleTopBar();
-  const { resources, loading, refreshing, error, refreshError, busy, saveResource, removeResource } =
+  const { resources, loading, refreshing, error, refreshError, busy, mutating, saveResource, removeResource } =
     useSpaceResources(spaceId);
 
   const [editor, setEditor] = useState<ResourceEditor | null>(null);
@@ -139,7 +139,8 @@ export default function SpaceDetailScreen() {
         title={editor?.mode === "rename" ? `Rename ${editor.resource.type}` : `New ${editor?.type ?? "resource"}`}
         value={editor?.name ?? ""}
         confirmLabel={editor?.mode === "rename" ? "Save" : "Create"}
-        busy={busy}
+        busy={mutating}
+        disabled={!canCreate}
         error={nameError}
         onChangeText={(name) => setEditor((current) => (current ? { ...current, name } : null))}
         onConfirm={saveEditor}
@@ -152,14 +153,15 @@ export default function SpaceDetailScreen() {
         message={`"${deletion.target?.name ?? ""}" and all its items will be permanently deleted.`}
         confirmLabel="Delete"
         destructive
-        busy={busy}
+        busy={mutating}
+        disabled={!canCreate}
         error={deletion.error}
         onConfirm={deletion.confirm}
         onClose={deletion.close}
       />
 
       <Animated.ScrollView
-        style={styles.resources}
+        style={sharedStyles.flexOne}
         contentContainerStyle={sharedStyles.scrollContent}
         onScroll={handleScroll}
         scrollEventThrottle={16}
@@ -199,19 +201,21 @@ export default function SpaceDetailScreen() {
               />
             </View>
 
-            <View style={styles.section}>
+            <View style={sharedStyles.section}>
               <View style={sharedStyles.rowBetween}>
-                <View style={styles.sectionHeading}>
-                  <Text style={sharedStyles.sectionTitle}>Resources</Text>
-                  <Text style={sharedStyles.caption}>{visibleResources.length}</Text>
-                </View>
-                <DropdownMenu
-                  trigger={<SortIcon width={24} height={24} color={colors.muted} />}
-                  actions={[
-                    { label: "Default", onPress: () => setSortOrder("default") },
-                    { label: "Name: A-Z", onPress: () => setSortOrder("asc") },
-                    { label: "Name: Z-A", onPress: () => setSortOrder("desc") },
-                  ]}
+                <SectionHeading
+                  title="Resources"
+                  count={visibleResources.length}
+                  action={
+                    <DropdownMenu
+                      trigger={<SortIcon width={24} height={24} color={colors.muted} />}
+                      actions={[
+                        { label: "Default", onPress: () => setSortOrder("default") },
+                        { label: "Name: A-Z", onPress: () => setSortOrder("asc") },
+                        { label: "Name: Z-A", onPress: () => setSortOrder("desc") },
+                      ]}
+                    />
+                  }
                 />
               </View>
 
@@ -267,20 +271,10 @@ export default function SpaceDetailScreen() {
 }
 
 const styles = StyleSheet.create({
-  resources: {
-    flex: 1,
-  },
   summary: {
     ...sharedStyles.row,
     gap: spacing.sm,
     marginBottom: spacing.lg,
-  },
-  section: {
-    gap: spacing.sm,
-  },
-  sectionHeading: {
-    ...sharedStyles.row,
-    gap: spacing.sm,
   },
   filters: {
     ...sharedStyles.row,
@@ -289,9 +283,8 @@ const styles = StyleSheet.create({
     flexWrap: "wrap",
   },
   filter: {
+    ...sharedStyles.outline,
     backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
     borderRadius: radius.lg,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,

@@ -1,11 +1,10 @@
 import { useCallback, useState } from "react";
 import type { ScrollView } from "react-native";
-import { BackHandler, StyleSheet, Text, View } from "react-native";
+import { BackHandler, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Animated, { useAnimatedRef } from "react-native-reanimated";
 import { Stack, useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 
-import DragIcon from "@/assets/icons/drag.svg";
 import InventoryIcon from "@/assets/icons/inventory.svg";
 
 import CollapsibleTopBar, { useCollapsibleTopBar } from "@/components/ui/CollapsibleTopBar";
@@ -20,6 +19,7 @@ import LoadingIndicator from "@/components/ui/LoadingIndicator";
 import MessageDialog from "@/components/dialogs/MessageDialog";
 import NameDialog from "@/components/dialogs/NameDialog";
 import ResourceHeader from "@/components/ui/ResourceHeader";
+import SectionHeading from "@/components/ui/SectionHeading";
 import SelectionDialog from "@/components/dialogs/SelectionDialog";
 import SortableGroup from "@/components/ui/SortableGroup";
 import SpaceBackButton from "@/components/navigation/SpaceBackButton";
@@ -56,6 +56,7 @@ export default function InventoryScreen() {
     refreshError,
     userId,
     busy,
+    mutating,
     updateItem,
     saveItem: persistItem,
     removeItem: deleteItem,
@@ -66,7 +67,7 @@ export default function InventoryScreen() {
     reorderFolders,
   } = useInventory(inventoryId);
 
-  const navigationBusy = busy && !refreshing && refreshError === null;
+  const navigationBusy = mutating;
 
   const [editor, setEditor] = useState<ItemEditor | null>(null);
   const [draft, setDraft] = useState<InventoryItemDraft>(EMPTY_DRAFT);
@@ -326,7 +327,8 @@ export default function InventoryScreen() {
         title={editor?.mode === "edit" ? "Edit item" : "Add item"}
         draft={draft}
         confirmLabel={editor?.mode === "edit" ? "Save" : "Add"}
-        busy={busy}
+        busy={mutating}
+        disabled={busy || !inventory}
         error={formError}
         onChange={setDraft}
         onConfirm={saveItem}
@@ -337,7 +339,8 @@ export default function InventoryScreen() {
         visible={movingItem !== null}
         title={`Move "${movingItem?.name ?? ""}"`}
         options={moveOptions}
-        busy={busy}
+        busy={mutating}
+        disabled={busy || !inventory}
         error={moveError}
         onSelect={(id) => {
           if (movingItem) void moveItem(movingItem, id);
@@ -351,7 +354,8 @@ export default function InventoryScreen() {
         message={`Remove "${removal.target?.name ?? ""}" from this inventory?`}
         confirmLabel="Remove"
         destructive
-        busy={busy}
+        busy={mutating}
+        disabled={busy || !inventory}
         error={removal.error}
         onConfirm={removal.confirm}
         onClose={removal.close}
@@ -362,7 +366,8 @@ export default function InventoryScreen() {
         title={folderDialog?.mode === "rename" ? "Rename folder" : "New folder"}
         value={folderName}
         confirmLabel={folderDialog?.mode === "rename" ? "Save" : "Create"}
-        busy={busy}
+        busy={mutating}
+        disabled={busy || !inventory}
         error={folderError}
         onChangeText={setFolderName}
         onConfirm={confirmFolder}
@@ -379,7 +384,8 @@ export default function InventoryScreen() {
         }
         confirmLabel="Delete"
         destructive
-        busy={busy}
+        busy={mutating}
+        disabled={busy || !inventory}
         error={folderError}
         onConfirm={confirmFolder}
         onClose={() => setFolderDialog(null)}
@@ -391,7 +397,8 @@ export default function InventoryScreen() {
         options={link.options}
         selectedId={linkedListId}
         loading={link.loading}
-        busy={busy}
+        busy={mutating}
+        disabled={busy || !inventory}
         error={link.selectionError}
         emptyMessage={link.listsUnavailable ? "Lists are unavailable" : "No lists in this Space yet"}
         onSelect={link.update}
@@ -408,7 +415,8 @@ export default function InventoryScreen() {
         }
         confirmLabel={linkedListId ? "Unlink" : "OK"}
         destructive={!!linkedListId}
-        busy={busy}
+        busy={mutating}
+        disabled={busy || !inventory}
         error={link.error}
         onConfirm={linkedListId ? () => link.update(null) : undefined}
         onClose={link.close}
@@ -425,7 +433,7 @@ export default function InventoryScreen() {
       ) : (
         <Animated.ScrollView
           ref={scrollRef}
-          style={styles.inventory}
+          style={sharedStyles.flexOne}
           contentContainerStyle={sharedStyles.scrollContent}
           onScroll={handleScroll}
           scrollEventThrottle={16}
@@ -438,7 +446,7 @@ export default function InventoryScreen() {
             onLayout={handleHeaderLayout}
           />
 
-          <View style={styles.dashboard}>
+          <View style={sharedStyles.resourceSection}>
             <InventorySummary
               totalItems={totalItems}
               folderCount={inventory.folders.length}
@@ -464,11 +472,12 @@ export default function InventoryScreen() {
           )}
 
           {inventory.folders.length > 0 && (
-            <View style={styles.section}>
-              <View style={styles.sectionHeading}>
-                <Text style={sharedStyles.sectionTitle}>Folders</Text>
-                <Text style={sharedStyles.caption}>{inventory.folders.length}</Text>
-              </View>
+            <View style={sharedStyles.resourceSection}>
+              <SectionHeading
+                title="Folders"
+                count={inventory.folders.length}
+                reorderable={inventory.folders.length > 1 && !busy && !activeFolder}
+              />
 
               <SortableGroup
                 data={inventory.folders}
@@ -497,18 +506,12 @@ export default function InventoryScreen() {
           )}
 
           {rootItems.length > 0 && (
-            <View style={styles.section}>
-              <View style={styles.sectionHeading}>
-                <Text style={sharedStyles.sectionTitle}>All Items</Text>
-                <Text style={sharedStyles.caption}>{rootItems.length}</Text>
-
-                {rootItems.length > 1 && !busy && (
-                  <View style={styles.reorderHint}>
-                    <DragIcon width={14} height={14} color={colors.muted} />
-                    <Text style={sharedStyles.caption}>Hold to reorder</Text>
-                  </View>
-                )}
-              </View>
+            <View style={sharedStyles.resourceSection}>
+              <SectionHeading
+                title="All Items"
+                count={rootItems.length}
+                reorderable={rootItems.length > 1 && !busy && !activeFolder}
+              />
 
               {renderItems(rootItems, scrollRef, null)}
             </View>
@@ -530,6 +533,8 @@ export default function InventoryScreen() {
 
           {!movingItem && moveError && <Text style={sharedStyles.errorText}>{moveError}</Text>}
 
+          {visibleItems.length > 1 && !busy && <SectionHeading title="Items" reorderable />}
+
           {visibleItems.length > 0 ? (
             renderItems(visibleItems, folderScrollRef, activeFolder.id)
           ) : (
@@ -540,26 +545,3 @@ export default function InventoryScreen() {
     </SafeAreaView>
   );
 }
-
-const styles = StyleSheet.create({
-  dashboard: {
-    gap: spacing.sm,
-    marginBottom: spacing.md,
-  },
-  sectionHeading: {
-    ...sharedStyles.row,
-    gap: spacing.sm,
-  },
-  reorderHint: {
-    ...sharedStyles.row,
-    marginLeft: "auto",
-    gap: spacing.xs,
-  },
-  section: {
-    gap: spacing.sm,
-    marginBottom: spacing.md,
-  },
-  inventory: {
-    flex: 1,
-  },
-});

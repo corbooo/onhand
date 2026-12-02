@@ -1,13 +1,12 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Link } from "expo-router";
 
-import EditIcon from "@/assets/icons/edit.svg";
 import ForwardIcon from "@/assets/icons/forward.svg";
 import InventoryIcon from "@/assets/icons/inventory.svg";
 import ListIcon from "@/assets/icons/list.svg";
-import TrashIcon from "@/assets/icons/trash.svg";
 
 import DropdownMenu from "@/components/ui/DropdownMenu";
+import { deleteAction, editAction } from "@/components/ui/menuActions";
 
 import type { SpaceResource } from "@/features/spaces/api";
 
@@ -31,7 +30,7 @@ export default function ResourceCard({ resource, spaceName, disabled = false, on
   const hasActions = !!onRename && !!onDelete;
 
   return (
-    <View style={[sharedStyles.card, styles.card]}>
+    <View style={[sharedStyles.outlinedCard, styles.card]}>
       <Link
         href={
           isList
@@ -67,22 +66,7 @@ export default function ResourceCard({ resource, spaceName, disabled = false, on
       </Link>
 
       {onRename && onDelete && (
-        <DropdownMenu
-          disabled={disabled}
-          actions={[
-            {
-              label: "Rename",
-              icon: <EditIcon width={20} height={20} color={colors.muted} />,
-              onPress: onRename,
-            },
-            {
-              label: "Delete",
-              icon: <TrashIcon width={20} height={20} color={colors.danger} />,
-              onPress: onDelete,
-              destructive: true,
-            },
-          ]}
-        />
+        <DropdownMenu disabled={disabled} actions={[editAction(onRename, "Rename"), deleteAction(onDelete)]} />
       )}
     </View>
   );
@@ -94,8 +78,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.sm,
     paddingVertical: spacing.xs,
     gap: spacing.xs,
-    borderWidth: 1,
-    borderColor: colors.border,
   },
   link: {
     ...sharedStyles.row,
@@ -104,10 +86,9 @@ const styles = StyleSheet.create({
     minHeight: layout.touchTarget,
   },
   icon: {
+    ...sharedStyles.center,
     width: 40,
     height: 40,
-    alignItems: "center",
-    justifyContent: "center",
     borderRadius: radius.sm,
   },
 });

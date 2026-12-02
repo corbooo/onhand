@@ -38,7 +38,7 @@ export default function SpaceCard({ space, featured = false }: SpaceCardProps) {
       <Pressable
         accessibilityRole="button"
         style={StyleSheet.flatten([
-          sharedStyles.card,
+          sharedStyles.outlinedCard,
           featured ? sharedStyles.workspaceTile : styles.compact,
           featured && styles.featured,
         ])}
@@ -71,8 +71,6 @@ const styles = StyleSheet.create({
   compact: {
     ...sharedStyles.row,
     gap: spacing.md,
-    borderWidth: 1,
-    borderColor: colors.border,
   },
   icon: {
     ...sharedStyles.iconTarget,

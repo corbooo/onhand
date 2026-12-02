@@ -15,6 +15,7 @@ import EmptyState from "@/components/ui/EmptyState";
 import LoadingIndicator from "@/components/ui/LoadingIndicator";
 import ResourceCard from "@/components/spaces/ResourceCard";
 import SpaceCard from "@/components/spaces/SpaceCard";
+import SectionHeading from "@/components/ui/SectionHeading";
 
 import { useSpaces } from "@/features/spaces/hooks/useSpaces";
 import { useRecentResources } from "@/features/spaces/hooks/useRecentResources";
@@ -23,7 +24,7 @@ import { useAuth } from "@/context/AuthContext";
 
 import { colors } from "@/theme/colors";
 import { sharedStyles } from "@/theme/styles";
-import { fontSize, spacing } from "@/theme/tokens";
+import { spacing } from "@/theme/tokens";
 
 export default function HomeScreen() {
   const router = useRouter();
@@ -101,7 +102,7 @@ export default function HomeScreen() {
           <Text style={sharedStyles.errorText}>{error}</Text>
         ) : (
           <>
-            <View style={styles.section}>
+            <View style={sharedStyles.pageSection}>
               <Text style={sharedStyles.sectionTitle}>Workspaces</Text>
 
               <View style={styles.workspaceGrid}>
@@ -132,14 +133,15 @@ export default function HomeScreen() {
             </View>
 
             {personalSpace && (
-              <View style={styles.section}>
-                <View style={sharedStyles.rowBetween}>
-                  <Text style={sharedStyles.sectionTitle}>Quick access</Text>
-
-                  <Link href="/(tabs)/spaces" style={sharedStyles.actionText}>
-                    View all
-                  </Link>
-                </View>
+              <View style={sharedStyles.pageSection}>
+                <SectionHeading
+                  title="Quick access"
+                  action={
+                    <Link href="/(tabs)/spaces" style={sharedStyles.actionText}>
+                      View all
+                    </Link>
+                  }
+                />
 
                 {resourcesLoading ? (
                   <LoadingIndicator />
@@ -204,9 +206,7 @@ const styles = StyleSheet.create({
     maxWidth: 320,
   },
   tagline: {
-    fontSize: fontSize.heading,
-    fontWeight: "600",
-    color: colors.text,
+    ...sharedStyles.sectionTitle,
     textAlign: "center",
   },
   accent: {
@@ -218,16 +218,11 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
   },
   accountIcon: {
+    ...sharedStyles.center,
     width: 56,
     height: 56,
     borderRadius: 28,
     backgroundColor: colors.surface,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  section: {
-    gap: spacing.sm,
-    marginBottom: spacing.lg,
   },
   workspaceGrid: {
     flexDirection: "row",

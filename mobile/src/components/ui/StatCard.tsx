@@ -3,7 +3,7 @@ import { StyleSheet, Text, View } from "react-native";
 
 import { colors } from "@/theme/colors";
 import { sharedStyles } from "@/theme/styles";
-import { fontSize, spacing } from "@/theme/tokens";
+import { spacing } from "@/theme/tokens";
 
 type StatCardProps = {
   label: string;
@@ -23,7 +23,7 @@ export default function StatCard({
   borderColor = colors.border,
 }: StatCardProps) {
   return (
-    <View style={[sharedStyles.card, styles.card, { backgroundColor, borderColor }]}>
+    <View style={[sharedStyles.outlinedCard, styles.card, { backgroundColor, borderColor }]}>
       <View style={sharedStyles.rowBetween}>
         {icon}
         <Text style={[styles.value, { color }]}>{value}</Text>
@@ -36,16 +36,13 @@ export default function StatCard({
 const styles = StyleSheet.create({
   card: {
     flex: 1,
-    paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
     gap: spacing.xs,
-    borderWidth: 1,
   },
   value: {
+    ...sharedStyles.title,
     flex: 1,
     textAlign: "center",
-    fontSize: fontSize.title,
-    fontWeight: "700",
     fontVariant: ["tabular-nums"],
   },
 });

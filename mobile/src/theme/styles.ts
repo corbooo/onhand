@@ -3,16 +3,73 @@ import { StyleSheet } from "react-native";
 import { colors } from "./colors";
 import { fontSize, layout, navigation, radius, spacing } from "./tokens";
 
+const center = {
+  alignItems: "center",
+  justifyContent: "center",
+} as const;
+
+const row = {
+  flexDirection: "row",
+  alignItems: "center",
+} as const;
+
+const outline = {
+  borderWidth: 1,
+  borderColor: colors.border,
+};
+
+const card = {
+  padding: spacing.md,
+  borderRadius: radius.lg,
+  backgroundColor: colors.surface,
+};
+
+const bodyText = {
+  fontSize: fontSize.body,
+  color: colors.text,
+};
+
+const itemTitle = {
+  ...bodyText,
+  fontWeight: "600",
+} as const;
+
+const sectionTitle = {
+  ...itemTitle,
+  fontSize: fontSize.heading,
+};
+
+const sectionLabel = {
+  fontSize: fontSize.caption,
+  fontWeight: "600",
+  color: colors.muted,
+  textTransform: "uppercase",
+  letterSpacing: 1,
+} as const;
+
+const section = {
+  gap: spacing.sm,
+};
+
+const separator = {
+  height: 1,
+  backgroundColor: colors.border,
+};
+
+const button = {
+  ...center,
+  minHeight: layout.touchTarget,
+  paddingHorizontal: spacing.md,
+  borderRadius: radius.sm,
+};
+
 export const sharedStyles = StyleSheet.create({
+  // Layout
+
   screen: {
     flex: 1,
     padding: spacing.md,
     backgroundColor: colors.background,
-  },
-  title: {
-    fontSize: fontSize.title,
-    fontWeight: "700",
-    color: colors.text,
   },
   topLevelScreen: {
     paddingTop: spacing.sm,
@@ -20,113 +77,121 @@ export const sharedStyles = StyleSheet.create({
   scrollContent: {
     paddingBottom: navigation.height + spacing.md,
   },
-  card: {
-    padding: spacing.md,
-    borderRadius: radius.lg,
-    backgroundColor: colors.surface,
+  flexOne: {
+    flex: 1,
+  },
+  center,
+  row,
+  rowBetween: {
+    ...row,
+    justifyContent: "space-between",
+  },
+  section,
+  pageSection: {
+    ...section,
+    marginBottom: spacing.lg,
+  },
+  resourceSection: {
+    ...section,
+    marginBottom: spacing.md,
+  },
+  sectionHeading: {
+    ...row,
+    gap: spacing.sm,
+  },
+  headerRow: {
+    ...row,
+    gap: spacing.md,
+    marginBottom: spacing.md,
+  },
+
+  // Surfaces
+
+  outline,
+  card,
+  outlinedCard: {
+    ...card,
+    ...outline,
   },
   workspaceTile: {
     flexGrow: 1,
     minHeight: 136,
     justifyContent: "space-between",
     gap: spacing.md,
-    borderWidth: 1,
+    ...outline,
   },
-  input: {
-    padding: spacing.md,
-    minHeight: layout.touchTarget,
-    borderWidth: 1,
-    borderRadius: radius.sm,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
+  separator,
+  divider: {
+    ...separator,
+    marginBottom: spacing.lg,
+  },
+
+  // Typography
+
+  title: {
+    fontSize: fontSize.title,
+    fontWeight: "700",
     color: colors.text,
-    fontSize: fontSize.body,
   },
-  primaryButton: {
-    minHeight: layout.touchTarget,
-    alignItems: "center",
-    justifyContent: "center",
-    paddingHorizontal: spacing.md,
-    borderRadius: radius.sm,
-    backgroundColor: colors.primary,
-  },
-  primaryButtonText: {
-    fontSize: fontSize.body,
-    color: colors.onPrimary,
-    fontWeight: "600",
-  },
+  sectionTitle,
+  itemTitle,
   subtitle: {
-    fontSize: fontSize.body,
+    ...bodyText,
     color: colors.muted,
   },
   paragraph: {
-    fontSize: fontSize.body,
-    lineHeight: 24,
+    ...bodyText,
     color: colors.muted,
+    lineHeight: 24,
   },
   caption: {
     fontSize: fontSize.caption,
     color: colors.muted,
   },
-  sectionTitle: {
-    fontSize: fontSize.heading,
-    fontWeight: "600",
-    color: colors.text,
-  },
-  itemTitle: {
-    fontSize: fontSize.body,
-    fontWeight: "600",
-    color: colors.text,
-  },
-  separator: {
-    height: 1,
-    backgroundColor: colors.border,
-  },
-  divider: {
-    height: 1,
-    backgroundColor: colors.border,
-    marginBottom: spacing.lg,
-  },
-  row: {
-    flexDirection: "row",
-    alignItems: "center",
-  },
-  rowBetween: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
+  sectionLabel,
+  resourceLabel: {
+    ...sectionLabel,
+    color: colors.secondary,
   },
   actionText: {
-    fontSize: fontSize.body,
+    ...itemTitle,
     color: colors.secondary,
-    fontWeight: "600",
   },
   dangerText: {
-    fontSize: fontSize.body,
+    ...itemTitle,
     color: colors.danger,
-    fontWeight: "600",
-  },
-  formField: {
-    gap: spacing.sm,
   },
   errorText: {
-    fontSize: fontSize.body,
+    ...bodyText,
     color: colors.danger,
   },
-  sectionLabel: {
-    fontSize: fontSize.caption,
-    fontWeight: "600",
-    color: colors.muted,
-    textTransform: "uppercase",
-    letterSpacing: 1,
+
+  // Forms and buttons
+
+  formField: section,
+  input: {
+    ...bodyText,
+    ...outline,
+    padding: spacing.md,
+    minHeight: layout.touchTarget,
+    borderRadius: radius.sm,
+    backgroundColor: colors.surface,
   },
-  resourceLabel: {
-    fontSize: fontSize.caption,
-    fontWeight: "600",
-    color: colors.secondary,
-    textTransform: "uppercase",
-    letterSpacing: 1,
+  button,
+  primaryButton: {
+    ...button,
+    backgroundColor: colors.primary,
   },
+  primaryButtonText: {
+    ...itemTitle,
+    color: colors.onPrimary,
+  },
+  disabled: {
+    opacity: 0.4,
+  },
+
+  // Resource items
+
   itemGroup: {
     backgroundColor: colors.surface,
     borderRadius: radius.lg,
@@ -134,6 +199,7 @@ export const sharedStyles = StyleSheet.create({
     paddingVertical: spacing.xs,
   },
   itemRow: {
+    ...row,
     minHeight: 64,
     paddingVertical: spacing.sm,
     gap: spacing.sm,
@@ -148,9 +214,8 @@ export const sharedStyles = StyleSheet.create({
     borderTopColor: colors.border,
   },
   iconTarget: {
+    ...center,
     width: layout.touchTarget,
     height: layout.touchTarget,
-    alignItems: "center",
-    justifyContent: "center",
   },
 });

@@ -1,57 +1,25 @@
-import { TextInput } from "react-native";
+import Dialog, { type FormDialogProps } from "@/components/dialogs/Dialog";
+import FormInput from "@/components/ui/FormInput";
 
-import Dialog from "@/components/dialogs/Dialog";
-
-import { colors } from "@/theme/colors";
-import { sharedStyles } from "@/theme/styles";
-
-type NameDialogProps = {
-  visible: boolean;
-  title: string;
+type NameDialogProps = FormDialogProps & {
   value: string;
-  confirmLabel: string;
-  busy?: boolean;
-  error?: string | null;
   onChangeText: (value: string) => void;
-  onConfirm: () => void;
-  onClose: () => void;
 };
 
-export default function NameDialog({
-  visible,
-  title,
-  value,
-  confirmLabel,
-  busy = false,
-  error = null,
-  onChangeText,
-  onConfirm,
-  onClose,
-}: NameDialogProps) {
-  const canSubmit = value.trim().length > 0 && !busy;
+export default function NameDialog({ value, onChangeText, ...dialog }: NameDialogProps) {
+  const canSubmit = !!value.trim() && !dialog.busy && !dialog.disabled;
 
   return (
-    <Dialog
-      visible={visible}
-      title={title}
-      confirmLabel={confirmLabel}
-      busy={busy}
-      error={error}
-      confirmDisabled={!canSubmit}
-      onConfirm={onConfirm}
-      onClose={onClose}
-    >
-      <TextInput
-        style={sharedStyles.input}
+    <Dialog {...dialog} confirmDisabled={!value.trim()}>
+      <FormInput
         placeholder="Name"
-        placeholderTextColor={colors.muted}
+        accessibilityLabel="Name"
         value={value}
         onChangeText={onChangeText}
         onSubmitEditing={() => {
-          if (canSubmit) onConfirm();
+          if (canSubmit) dialog.onConfirm();
         }}
-        editable={!busy}
-        maxLength={100}
+        editable={!dialog.busy && !dialog.disabled}
         autoFocus
         selectTextOnFocus
       />

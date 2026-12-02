@@ -2,9 +2,11 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import CheckmarkIcon from "@/assets/icons/checkmark.svg";
 import RestoreIcon from "@/assets/icons/restore.svg";
+import SavedIcon from "@/assets/icons/saved.svg";
 
 import DragHandle from "@/components/ui/DragHandle";
 import DropdownMenu from "@/components/ui/DropdownMenu";
+import { deleteAction, editAction } from "@/components/ui/menuActions";
 
 import { colors } from "@/theme/colors";
 import { sharedStyles } from "@/theme/styles";
@@ -40,14 +42,7 @@ export default function ListItemRow({
   const isActive = !checked && !savedForLater;
 
   return (
-    <View
-      style={[
-        sharedStyles.row,
-        sharedStyles.itemRow,
-        (checked || savedForLater) && styles.secondaryRow,
-        divider && sharedStyles.itemDivider,
-      ]}
-    >
+    <View style={[sharedStyles.itemRow, !isActive && styles.secondaryRow, divider && sharedStyles.itemDivider]}>
       <Pressable style={sharedStyles.iconTarget} onPress={onToggle} disabled={toggleDisabled}>
         {savedForLater ? (
           <RestoreIcon width={26} height={26} color={colors.muted} />
@@ -70,13 +65,21 @@ export default function ListItemRow({
         <DropdownMenu
           disabled={disabled}
           actions={[
-            { label: "Edit", onPress: onEdit },
-            ...(!checked && !savedForLater ? [{ label: "Save for later", onPress: onSaveForLater }] : []),
-            { label: "Remove", onPress: onRemove, destructive: true },
+            editAction(onEdit),
+            ...(isActive
+              ? [
+                  {
+                    label: "Save for later",
+                    icon: <SavedIcon width={20} height={20} color={colors.muted} />,
+                    onPress: onSaveForLater,
+                  },
+                ]
+              : []),
+            deleteAction(onRemove, "Remove"),
           ]}
         />
 
-        {!checked && !savedForLater && <DragHandle />}
+        {isActive && <DragHandle />}
       </View>
     </View>
   );

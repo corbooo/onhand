@@ -66,7 +66,7 @@ export default function SpacesScreen() {
           <Text style={sharedStyles.errorText}>{error}</Text>
         ) : (
           <>
-            <View style={styles.section}>
+            <View style={sharedStyles.pageSection}>
               <Text style={sharedStyles.sectionLabel}>Your workspace</Text>
               {personalSpace ? (
                 <SpaceCard space={personalSpace} featured />
@@ -75,7 +75,7 @@ export default function SpacesScreen() {
               )}
             </View>
 
-            <View style={styles.section}>
+            <View style={sharedStyles.pageSection}>
               <Text style={sharedStyles.sectionTitle}>Shared spaces</Text>
               {sharedSpaces.length === 0 ? (
                 <EmptyState
@@ -97,9 +97,5 @@ export default function SpacesScreen() {
 const styles = StyleSheet.create({
   page: {
     flexGrow: 1,
-  },
-  section: {
-    gap: spacing.sm,
-    marginBottom: spacing.lg,
   },
 });

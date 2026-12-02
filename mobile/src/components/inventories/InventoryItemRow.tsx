@@ -7,6 +7,7 @@ import TrashIcon from "@/assets/icons/trash.svg";
 
 import DragHandle from "@/components/ui/DragHandle";
 import DropdownMenu from "@/components/ui/DropdownMenu";
+import { deleteAction, editAction } from "@/components/ui/menuActions";
 
 import { colors } from "@/theme/colors";
 import { sharedStyles } from "@/theme/styles";
@@ -38,7 +39,7 @@ export default function InventoryItemRow({
   onRemove,
 }: InventoryItemRowProps) {
   return (
-    <View style={[sharedStyles.row, sharedStyles.itemRow, divider && sharedStyles.itemDivider]}>
+    <View style={[sharedStyles.itemRow, divider && sharedStyles.itemDivider]}>
       <View style={sharedStyles.itemDetails}>
         <Text style={sharedStyles.itemTitle}>{name}</Text>
 
@@ -62,11 +63,7 @@ export default function InventoryItemRow({
         <DropdownMenu
           disabled={disabled}
           actions={[
-            {
-              label: "Edit",
-              icon: <EditIcon width={20} height={20} color={colors.muted} />,
-              onPress: onEdit,
-            },
+            editAction(onEdit),
             ...(onMove
               ? [
                   {
@@ -87,12 +84,7 @@ export default function InventoryItemRow({
                   },
                 ]
               : []),
-            {
-              label: "Remove",
-              icon: <TrashIcon width={20} height={20} color={colors.danger} />,
-              onPress: onRemove,
-              destructive: true,
-            },
+            deleteAction(onRemove, "Remove"),
           ]}
         />
 

@@ -6,7 +6,6 @@ import Animated, { useAnimatedRef } from "react-native-reanimated";
 import { Stack, useLocalSearchParams } from "expo-router";
 
 import CheckmarkIcon from "@/assets/icons/checkmark.svg";
-import DragIcon from "@/assets/icons/drag.svg";
 import ListIcon from "@/assets/icons/list.svg";
 import SavedIcon from "@/assets/icons/saved.svg";
 
@@ -20,6 +19,7 @@ import ListProgress from "@/components/lists/ListProgress";
 import LoadingIndicator from "@/components/ui/LoadingIndicator";
 import MessageDialog from "@/components/dialogs/MessageDialog";
 import ResourceHeader from "@/components/ui/ResourceHeader";
+import SectionHeading from "@/components/ui/SectionHeading";
 import SortableGroup from "@/components/ui/SortableGroup";
 import SpaceBackButton from "@/components/navigation/SpaceBackButton";
 
@@ -54,6 +54,7 @@ export default function ListScreen() {
     refreshError,
     userId,
     busy,
+    mutating,
     blocking,
     pendingItemIds,
     createItem,
@@ -259,7 +260,8 @@ export default function ListScreen() {
         message={`Remove "${removal.target?.name ?? ""}" from this list?`}
         confirmLabel="Remove"
         destructive
-        busy={busy}
+        busy={mutating}
+        disabled={busy || !list}
         error={removal.error}
         onConfirm={removal.confirm}
         onClose={removal.close}
@@ -275,7 +277,8 @@ export default function ListScreen() {
         }
         confirmLabel={restoringSection ? restoreLabel : "Remove"}
         destructive={sectionAction?.action === "remove"}
-        busy={busy}
+        busy={mutating}
+        disabled={busy || !list}
         error={sectionConfirmation.error}
         onConfirm={sectionConfirmation.confirm}
         onClose={sectionConfirmation.close}
@@ -288,7 +291,8 @@ export default function ListScreen() {
           name={editor?.name ?? ""}
           quantity={editor?.quantity ?? ""}
           confirmLabel={editor?.itemId ? "Save" : "Add"}
-          busy={busy}
+          busy={mutating}
+          disabled={busy || !list}
           error={formError}
           onChangeName={(name) => setEditor((current) => (current ? { ...current, name } : null))}
           onChangeQuantity={(quantity) => setEditor((current) => (current ? { ...current, quantity } : null))}
@@ -308,7 +312,7 @@ export default function ListScreen() {
       ) : (
         <Animated.ScrollView
           ref={scrollRef}
-          style={styles.list}
+          style={sharedStyles.flexOne}
           contentContainerStyle={sharedStyles.scrollContent}
           onScroll={handleScroll}
           scrollEventThrottle={16}
@@ -331,11 +335,8 @@ export default function ListScreen() {
                 <View style={sharedStyles.rowBetween}>
                   <Text style={sharedStyles.sectionTitle}>Active items</Text>
 
-                  {activeItems.length > 1 && (
-                    <View style={styles.reorderHint}>
-                      <DragIcon width={14} height={14} color={colors.muted} />
-                      <Text style={sharedStyles.caption}>Hold to reorder</Text>
-                    </View>
+                  {activeItems.length > 0 && (
+                    <SectionHeading title="Active items" reorderable={activeItems.length > 1 && !busy} />
                   )}
                 </View>
               )}
@@ -381,19 +382,11 @@ const styles = StyleSheet.create({
   subtitle: {
     marginTop: spacing.xs,
   },
-  list: {
-    flex: 1,
-  },
   itemSections: {
     gap: spacing.md,
   },
-  reorderHint: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.xs,
-  },
   activeGroup: {
-    borderWidth: 1,
+    ...sharedStyles.outline,
     borderColor: colors.borderWarm,
   },
   secondaryGroup: {
@@ -405,8 +398,7 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   checkedHeader: {
-    borderWidth: 1,
-    borderColor: colors.border,
+    ...sharedStyles.outline,
     borderRadius: radius.lg,
     paddingHorizontal: spacing.sm,
   },

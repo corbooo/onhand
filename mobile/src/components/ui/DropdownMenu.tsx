@@ -8,7 +8,7 @@ import { colors } from "@/theme/colors";
 import { sharedStyles } from "@/theme/styles";
 import { fontSize, layout, radius, spacing } from "@/theme/tokens";
 
-type MenuAction = {
+export type DropdownAction = {
   label: string;
   onPress: () => void;
   icon?: ReactNode;
@@ -17,7 +17,7 @@ type MenuAction = {
 };
 type DropdownMenuProps = {
   trigger?: ReactNode;
-  actions: MenuAction[];
+  actions: DropdownAction[];
   disabled?: boolean;
 };
 
@@ -65,7 +65,7 @@ export default function DropdownMenu({
     });
   }
 
-  function selectAction(action: MenuAction) {
+  function selectAction(action: DropdownAction) {
     if (Platform.OS === "ios") {
       pendingAction.current = action.onPress;
       setAnchor(null);

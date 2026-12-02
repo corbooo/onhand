@@ -176,6 +176,7 @@ export function useSpaceResources(spaceId: string | undefined) {
     error,
     refreshError,
     busy,
+    mutating,
     saveResource,
     removeResource,
   };
