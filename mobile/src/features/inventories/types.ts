@@ -1,3 +1,5 @@
+import type { ResourceDetail } from "@/types/resources";
+
 export type InventoryItem = {
   id: string;
   name: string;
@@ -7,11 +9,7 @@ export type InventoryItem = {
   folder_id: string | null;
 };
 
-export type InventoryDetail = {
-  id: string;
-  space_id: string;
-  space_name: string;
-  name: string;
+export type InventoryDetail = ResourceDetail & {
   linked_list_id: string | null;
   items: InventoryItem[];
   folders: InventoryFolder[];

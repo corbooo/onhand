@@ -1,4 +1,3 @@
-
 import type { ReactNode } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import type { ScrollView } from "react-native";
@@ -18,6 +17,7 @@ type InventoryFolderPanelProps = {
   children: ReactNode;
   scrollRef: AnimatedRef<ScrollView>;
   busy?: boolean;
+  navigationDisabled?: boolean;
   onAdd: () => void;
   onClose: () => void;
 };
@@ -28,16 +28,13 @@ export default function InventoryFolderPanel({
   children,
   scrollRef,
   busy = false,
+  navigationDisabled = busy,
   onAdd,
   onClose,
 }: InventoryFolderPanelProps) {
   return (
     <Animated.View entering={FadeIn.duration(150)} style={styles.overlay}>
-      <Pressable
-        style={StyleSheet.absoluteFill}
-        onPress={onClose}
-        disabled={busy}
-      />
+      <Pressable style={StyleSheet.absoluteFill} onPress={onClose} disabled={navigationDisabled} />
 
       <Animated.View entering={FadeInDown.duration(200)} style={styles.panel}>
         <View style={styles.header}>
@@ -50,31 +47,17 @@ export default function InventoryFolderPanel({
             </Text>
           </View>
 
-          <Pressable
-            style={sharedStyles.iconTarget}
-            onPress={onClose}
-            disabled={busy}
-          >
-            <CloseIcon width={18} height={18} color={colors.muted}/>
+          <Pressable style={sharedStyles.iconTarget} onPress={onClose} disabled={navigationDisabled}>
+            <CloseIcon width={18} height={18} color={colors.muted} />
           </Pressable>
         </View>
 
-        <Animated.ScrollView
-          ref={scrollRef}
-          showsVerticalScrollIndicator={false}
-          style={styles.content}
-        >
+        <Animated.ScrollView ref={scrollRef} showsVerticalScrollIndicator={false} style={styles.content}>
           {children}
         </Animated.ScrollView>
 
-        <Pressable
-          style={styles.addButton}
-          onPress={onAdd}
-          disabled={busy}
-        >
-          <Text style={sharedStyles.primaryButtonText}>
-            + Add item
-          </Text>
+        <Pressable style={styles.addButton} onPress={onAdd} disabled={busy}>
+          <Text style={sharedStyles.primaryButtonText}>+ Add item</Text>
         </Pressable>
       </Animated.View>
     </Animated.View>

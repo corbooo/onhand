@@ -1,4 +1,4 @@
-import { ReactNode } from "react";
+import type { ReactNode } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { colors } from "@/theme/colors";
@@ -13,17 +13,10 @@ type EmptyStateProps = {
   variant?: "card" | "page";
 };
 
-export default function EmptyState({
-  icon,
-  title,
-  hint,
-  onPress,
-  variant = "card",
-}: EmptyStateProps) {
+export default function EmptyState({ icon, title, hint, onPress, variant = "card" }: EmptyStateProps) {
   return (
     <View style={[styles.container, variant === "card" ? styles.card : styles.page]}>
       {icon}
-
       <Text style={[sharedStyles.sectionTitle, styles.centered]}>{title}</Text>
 
       {onPress ? (
@@ -31,7 +24,7 @@ export default function EmptyState({
           <Text style={[sharedStyles.actionText, styles.centered]}>{hint}</Text>
         </Pressable>
       ) : (
-        <Text style={[sharedStyles.actionText, styles.centered]}>{hint}</Text>
+        <Text style={[sharedStyles.caption, styles.centered]}>{hint}</Text>
       )}
     </View>
   );

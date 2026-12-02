@@ -3,14 +3,32 @@ import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
 
 import { colors } from "@/theme/colors";
 import { sharedStyles } from "@/theme/styles";
-import { layout, radius, spacing } from "@/theme/tokens";
+import { spacing } from "@/theme/tokens";
 
-type DialogFrameProps = {
+export type DialogBaseProps = {
   visible: boolean;
   title: string;
-  children: ReactNode;
   busy?: boolean;
+  disabled?: boolean;
+  error?: string | null;
   onClose: () => void;
+};
+
+export type FormDialogProps = DialogBaseProps & {
+  confirmLabel: string;
+  onConfirm: () => void;
+};
+
+export type DialogProps = DialogBaseProps & {
+  children: ReactNode;
+  confirmLabel?: string;
+  destructive?: boolean;
+  confirmDisabled?: boolean;
+  onConfirm?: () => void;
+};
+
+type DialogFrameProps = Pick<DialogBaseProps, "visible" | "title" | "busy" | "onClose"> & {
+  children: ReactNode;
 };
 
 export function DialogFrame({ visible, title, children, busy = false, onClose }: DialogFrameProps) {
@@ -28,7 +46,6 @@ export function DialogFrame({ visible, title, children, busy = false, onClose }:
 
         <View style={styles.panel}>
           <Text style={sharedStyles.sectionTitle}>{title}</Text>
-
           {children}
         </View>
       </View>
@@ -36,18 +53,17 @@ export function DialogFrame({ visible, title, children, busy = false, onClose }:
   );
 }
 
-type DialogProps = {
-  visible: boolean;
-  title: string;
-  children: ReactNode;
-  confirmLabel?: string;
-  destructive?: boolean;
-  busy?: boolean;
-  confirmDisabled?: boolean;
-  error?: string | null;
-  onConfirm?: () => void;
-  onClose: () => void;
-};
+export function DialogCancel({ busy = false, onClose }: Pick<DialogBaseProps, "busy" | "onClose">) {
+  return (
+    <Pressable
+      style={[sharedStyles.button, styles.button, busy && sharedStyles.disabled]}
+      onPress={onClose}
+      disabled={busy}
+    >
+      <Text style={styles.cancelText}>Cancel</Text>
+    </Pressable>
+  );
+}
 
 export default function Dialog({
   visible,
@@ -56,12 +72,13 @@ export default function Dialog({
   confirmLabel = "OK",
   destructive = false,
   busy = false,
+  disabled = false,
   confirmDisabled = false,
   error,
   onConfirm,
   onClose,
 }: DialogProps) {
-  const disabled = busy || confirmDisabled;
+  const blocked = busy || (!!onConfirm && (disabled || confirmDisabled));
 
   return (
     <DialogFrame visible={visible} title={title} busy={busy} onClose={onClose}>
@@ -69,26 +86,24 @@ export default function Dialog({
 
       {error && <Text style={sharedStyles.errorText}>{error}</Text>}
 
+      {disabled && !busy && onConfirm && !error && (
+        <Text style={sharedStyles.caption}>Changes are temporarily unavailable.</Text>
+      )}
+
       <View style={styles.actions}>
-        {onConfirm && (
-          <Pressable style={styles.button} onPress={onClose} disabled={busy}>
-            <Text style={styles.cancel}>Cancel</Text>
-          </Pressable>
-        )}
+        {onConfirm && <DialogCancel busy={busy} onClose={onClose} />}
 
         <Pressable
           style={[
             sharedStyles.primaryButton,
             styles.button,
-            destructive && { backgroundColor: colors.danger },
-            disabled && { opacity: 0.4 },
+            destructive && styles.destructive,
+            blocked && sharedStyles.disabled,
           ]}
           onPress={onConfirm ?? onClose}
-          disabled={disabled}
+          disabled={blocked}
         >
-          <Text style={sharedStyles.primaryButtonText}>
-            {busy ? "Please wait..." : confirmLabel}
-          </Text>
+          <Text style={sharedStyles.primaryButtonText}>{busy ? "Please wait..." : confirmLabel}</Text>
         </Pressable>
       </View>
     </DialogFrame>
@@ -97,36 +112,30 @@ export default function Dialog({
 
 const styles = StyleSheet.create({
   overlay: {
+    ...sharedStyles.center,
     flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
     backgroundColor: colors.overlay,
     padding: spacing.md,
   },
   panel: {
+    ...sharedStyles.outlinedCard,
     width: "100%",
     maxWidth: 380,
-    padding: spacing.md,
     gap: spacing.md,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
   },
   actions: {
-    flexDirection: "row",
+    ...sharedStyles.row,
     justifyContent: "flex-end",
-    alignItems: "center",
     gap: spacing.sm,
   },
   button: {
-    minHeight: layout.touchTarget,
-    justifyContent: "center",
-    paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
   },
-  cancel: {
+  cancelText: {
+    ...sharedStyles.itemTitle,
     color: colors.muted,
-    fontWeight: "600",
+  },
+  destructive: {
+    backgroundColor: colors.danger,
   },
 });

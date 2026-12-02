@@ -1,14 +1,20 @@
+import logging
+from contextlib import asynccontextmanager
+from time import perf_counter
 from uuid import UUID
 
+import httpx
 from fastapi import Depends, FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
-from time import perf_counter
-from contextlib import asynccontextmanager
-from database import pool
-import httpx
+from fastapi.responses import JSONResponse
+from psycopg import Error, OperationalError
+from psycopg_pool import PoolTimeout
 
 from auth import get_current_user_id
+from database import check_database, pool
 from routers import inventories, lists, spaces
+
+logger = logging.getLogger("uvicorn.error")
 
 
 @asynccontextmanager
@@ -42,18 +48,41 @@ app.add_middleware(
 
 
 @app.middleware("http")
-async def measure_request_time(request: Request, call_next):
+async def log_request(request: Request, call_next):
     start = perf_counter()
+    status_code = 500
 
-    response = await call_next(request)
+    try:
+        response = await call_next(request)
+        status_code = response.status_code
 
-    elapsed = (perf_counter() - start) * 1000
-    route = request.scope.get("route")
-    path = getattr(route, "path", "unknown")
+        return response
+    finally:
+        elapsed = (perf_counter() - start) * 1000
+        route = request.scope.get("route")
+        path = getattr(route, "path", "unknown")
 
-    print(f"{request.method} {path} | {response.status_code} | {elapsed:.1f} ms")
+        level = logging.ERROR if status_code >= 500 else logging.WARNING if status_code >= 400 else logging.INFO
 
-    return response
+        logger.log(
+            level,
+            "%s %s | %s | %.1f ms",
+            request.method,
+            path,
+            status_code,
+            elapsed,
+        )
+
+
+@app.exception_handler(PoolTimeout)
+@app.exception_handler(OperationalError)
+async def handle_database_error(request: Request, exc: Exception):
+    logger.error("Database operation failed: %s", type(exc).__name__)
+
+    return JSONResponse(
+        status_code=503,
+        content={"detail": "Database temporarily unavailable"},
+    )
 
 
 app.include_router(spaces.router)
@@ -64,6 +93,27 @@ app.include_router(inventories.router)
 @app.get("/health", tags=["System"])
 def health():
     return {"status": "ok"}
+
+
+@app.get("/ready", tags=["System"])
+def readiness():
+    try:
+        check_database()
+    except (Error, PoolTimeout) as exc:
+        logger.warning("Database readiness check failed: %s", type(exc).__name__)
+
+        return JSONResponse(
+            status_code=503,
+            content={
+                "status": "unavailable",
+                "database": "disconnected",
+            },
+        )
+
+    return {
+        "status": "ok",
+        "database": "connected",
+    }
 
 
 @app.get("/me", tags=["System"])

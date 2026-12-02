@@ -1,84 +1,43 @@
 import { useState } from "react";
-import { Pressable, Text, TextInput, View } from "react-native";
+import { Pressable, Text } from "react-native";
 
-import Dialog from "@/components/dialogs/Dialog";
+import Dialog, { type FormDialogProps } from "@/components/dialogs/Dialog";
+import FormInput from "@/components/ui/FormInput";
 
-import { colors } from "@/theme/colors";
 import { sharedStyles } from "@/theme/styles";
 
-type ItemDialogProps = {
-  visible: boolean;
-  title: string;
+type ItemDialogProps = FormDialogProps & {
   name: string;
   quantity: string;
-  confirmLabel: string;
-  busy?: boolean;
-  error?: string | null;
   onChangeName: (value: string) => void;
   onChangeQuantity: (value: string) => void;
-  onConfirm: () => void;
-  onClose: () => void;
 };
 
-export default function ItemDialog({
-  visible,
-  title,
-  name,
-  quantity,
-  confirmLabel,
-  busy = false,
-  error = null,
-  onChangeName,
-  onChangeQuantity,
-  onConfirm,
-  onClose,
-}: ItemDialogProps) {
-  const canSubmit = name.trim().length > 0 && !busy;
-
+export default function ItemDialog({ name, quantity, onChangeName, onChangeQuantity, ...dialog }: ItemDialogProps) {
   const [showQuantity, setShowQuantity] = useState(!!quantity);
+  const editable = !dialog.busy && !dialog.disabled;
 
   return (
-    <Dialog
-      visible={visible}
-      title={title}
-      confirmLabel={confirmLabel}
-      busy={busy}
-      error={error}
-      confirmDisabled={!canSubmit}
-      onConfirm={onConfirm}
-      onClose={onClose}
-    >
-      <View style={sharedStyles.formField}>
-        <Text style={sharedStyles.subtitle}>Item name</Text>
-
-        <TextInput
-          style={sharedStyles.input}
-          placeholder="Name"
-          placeholderTextColor={colors.muted}
-          value={name}
-          onChangeText={onChangeName}
-          editable={!busy}
-          autoFocus
-          maxLength={100}
-        />
-      </View>
+    <Dialog {...dialog} confirmDisabled={!name.trim()}>
+      <FormInput
+        label="Item name"
+        placeholder="Name"
+        value={name}
+        onChangeText={onChangeName}
+        editable={editable}
+        autoFocus
+      />
 
       {showQuantity || quantity ? (
-        <View style={sharedStyles.formField}>
-          <Text style={sharedStyles.subtitle}>Quantity (optional)</Text>
-
-          <TextInput
-            style={sharedStyles.input}
-            placeholder="e.g. 2 bottles"
-            placeholderTextColor={colors.muted}
-            value={quantity}
-            onChangeText={onChangeQuantity}
-            editable={!busy}
-            maxLength={100}
-          />
-        </View>
+        <FormInput
+          label="Quantity (optional)"
+          placeholder="e.g. 2 bottles"
+          value={quantity}
+          onChangeText={onChangeQuantity}
+          editable={editable}
+        />
       ) : (
-        <Pressable onPress={() => setShowQuantity(true)} disabled={busy}>
+        <Pressable onPress={() => setShowQuantity(true)} disabled={!editable}>
           <Text style={sharedStyles.actionText}>+ Add quantity</Text>
         </Pressable>
       )}

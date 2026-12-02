@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { useAuth } from "@/context/AuthContext";
 
@@ -7,119 +7,176 @@ import {
   deleteSpaceResource,
   getSpaceResources,
   renameSpaceResource,
+  type RecentResource,
+  type ResourceType,
+  type SpaceResource,
 } from "@/features/spaces/api";
 
-import type { ResourceType, SpaceResource } from "@/features/spaces/api";
+import { useForegroundFocusEffect } from "@/hooks/useForegroundFocusEffect";
+
+import { cacheKeys, readCache, removeCache, writeCache } from "@/lib/cache";
+import { startCachedRead, type CachedReadState } from "@/lib/cachedRead";
+import { supabase } from "@/lib/supabase";
+
+type ResourcesResult = CachedReadState<SpaceResource[]> & {
+  scope: string;
+};
+
+function syncResourceCache(userId: string, resource: SpaceResource, name: string | null) {
+  removeCache(userId, cacheKeys.resource(resource.type, resource.id));
+
+  const cached = readCache<RecentResource[]>(userId, cacheKeys.recentResources);
+  if (!Array.isArray(cached?.data)) return;
+
+  const matches = (item: RecentResource) => item.id === resource.id && item.type === resource.type;
+
+  if (!cached.data.some(matches)) return;
+
+  const updated =
+    name === null
+      ? cached.data.filter((item) => !matches(item))
+      : cached.data.map((item) => (matches(item) ? { ...item, name } : item));
+
+  writeCache(userId, cacheKeys.recentResources, updated);
+}
 
 export function useSpaceResources(spaceId: string | undefined) {
   const { session, loading: authLoading } = useAuth();
   const userId = session?.user.id;
 
-  const [resources, setResources] = useState<SpaceResource[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
+  const cacheKey = spaceId ? cacheKeys.spaceResources(spaceId) : "";
+  const scope = !authLoading && userId && spaceId ? `${userId}:${cacheKey}` : null;
+
+  const [result, setResult] = useState<ResourcesResult | null>(null);
+  const [mutating, setMutating] = useState(false);
 
   const requestScope = useRef(0);
+  const mutationLock = useRef(false);
+
+  const current = result?.scope === scope ? result : null;
+  const data = current?.data ?? null;
+  const refreshing = current?.refreshing ?? false;
+  const error = current?.error ?? null;
+  const refreshError = current?.refreshError ?? null;
+
+  const loading = authLoading || (!!scope && (!current || (data === null && refreshing)));
+  const busy = mutating || refreshing || refreshError !== null;
 
   useEffect(() => {
-    const scope = ++requestScope.current;
+    requestScope.current++;
 
-    setResources([]);
-    setError(null);
-    setBusy(false);
-
-    if (authLoading || !userId || !spaceId) {
-      setLoading(authLoading);
-      return;
-    }
-
-    setLoading(true);
-
-    getSpaceResources(spaceId)
-      .then((data) => {
-        if (requestScope.current === scope) {
-          setResources(data);
-        }
-      })
-      .catch((error) => {
-        if (requestScope.current === scope) {
-          setError(error instanceof Error ? error.message : "Could not load resources");
-        }
-      })
-      .finally(() => {
-        if (requestScope.current === scope) {
-          setLoading(false);
-        }
-      });
+    setResult(null);
+    setMutating(false);
+    mutationLock.current = false;
 
     return () => {
       requestScope.current++;
     };
-  }, [spaceId, userId, authLoading]);
+  }, [scope]);
 
-  async function saveResource(target: ResourceType | SpaceResource, name: string) {
-    if (!spaceId || !userId || loading || error || busy) {
+  useForegroundFocusEffect(
+    useCallback(() => {
+      if (!scope || !userId || !spaceId || mutationLock.current) return;
+
+      const version = requestScope.current;
+
+      return startCachedRead({
+        userId,
+        cacheKey,
+        load: () => getSpaceResources(spaceId),
+        isValid: Array.isArray,
+        isCurrent: () => requestScope.current === version,
+        onState: (state) => setResult({ ...state, scope }),
+      });
+    }, [scope, userId, spaceId, cacheKey]),
+  );
+
+  async function mutateResources(
+    change: (current: SpaceResource[]) => Promise<SpaceResource[]>,
+    onConfirmed?: (userId: string) => void,
+  ) {
+    if (!scope || !userId || !data || loading || error || busy || mutationLock.current)
       throw new Error("Space is not ready");
-    }
 
-    if (typeof target !== "string" && target.space_id !== spaceId) {
-      throw new Error("Resource belongs to another Space");
-    }
+    const version = requestScope.current;
 
-    const scope = requestScope.current;
-    setBusy(true);
+    mutationLock.current = true;
+    setMutating(true);
 
     try {
-      const saved =
-        typeof target === "string"
-          ? await createSpaceResource(spaceId, target, name)
-          : { ...target, ...(await renameSpaceResource(target, name)) };
+      const updated = await change(data);
 
-      if (requestScope.current === scope) {
-        setResources((current) =>
-          typeof target === "string"
-            ? [...current, saved]
-            : current.map((resource) =>
-                resource.id === saved.id && resource.type === saved.type ? saved : resource,
-              ),
-        );
+      if (requestScope.current !== version) return;
+
+      setResult({
+        scope,
+        data: updated,
+        refreshing: false,
+        error: null,
+        refreshError: null,
+      });
+
+      try {
+        const { data: auth, error } = await supabase.auth.getSession();
+
+        if (requestScope.current !== version || error || auth.session?.user.id !== userId) return;
+
+        writeCache(userId, cacheKey, updated);
+        onConfirmed?.(userId);
+      } catch {
+        console.warn("Could not persist confirmed resources");
       }
     } finally {
-      if (requestScope.current === scope) {
-        setBusy(false);
+      if (requestScope.current === version) {
+        mutationLock.current = false;
+        setMutating(false);
       }
     }
   }
 
-  async function removeResource(resource: SpaceResource) {
-    if (!userId || loading || error || busy || resource.space_id !== spaceId) {
-      throw new Error("Space is not ready");
+  function saveResource(target: ResourceType | SpaceResource, name: string) {
+    if (!spaceId) throw new Error("Space is not ready");
+
+    if (typeof target === "string") {
+      return mutateResources(async (current) => {
+        const created = await createSpaceResource(spaceId, target, name);
+        return [...current, created];
+      });
     }
 
-    const scope = requestScope.current;
-    setBusy(true);
+    if (target.space_id !== spaceId) throw new Error("Resource belongs to another space");
 
-    try {
-      await deleteSpaceResource(resource);
+    return mutateResources(
+      async (current) => {
+        const saved = { ...target, ...(await renameSpaceResource(target, name)) };
 
-      if (requestScope.current === scope) {
-        setResources((current) =>
-          current.filter((item) => item.id !== resource.id || item.type !== resource.type),
-        );
-      }
-    } finally {
-      if (requestScope.current === scope) {
-        setBusy(false);
-      }
-    }
+        return current.map((resource) => (resource.id === saved.id && resource.type === saved.type ? saved : resource));
+      },
+      (userId) => syncResourceCache(userId, target, name.trim()),
+    );
+  }
+
+  function removeResource(resource: SpaceResource) {
+    if (resource.space_id !== spaceId) throw new Error("Resource belongs to another space");
+
+    return mutateResources(
+      async (current) => {
+        await deleteSpaceResource(resource);
+
+        return current.filter((item) => item.id !== resource.id || item.type !== resource.type);
+      },
+      (userId) => syncResourceCache(userId, resource, null),
+    );
   }
 
   return {
-    resources,
+    resources: data ?? [],
     loading,
+    refreshing,
     error,
+    refreshError,
     busy,
+    mutating,
     saveResource,
     removeResource,
   };

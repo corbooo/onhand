@@ -9,6 +9,9 @@ import Animated, {
   useSharedValue,
 } from "react-native-reanimated";
 
+import ConnectionIndicator from "@/components/ui/ConnectionIndicator";
+import type { ConnectionIndicatorProps } from "@/components/ui/ConnectionIndicator";
+
 import { colors } from "@/theme/colors";
 import { sharedStyles } from "@/theme/styles";
 import { layout, radius, spacing } from "@/theme/tokens";
@@ -48,6 +51,7 @@ type CollapsibleTopBarProps = {
   title?: string;
   label?: string;
   summary?: ReactNode;
+  connection?: ConnectionIndicatorProps;
   leading?: ReactNode;
   trailing?: ReactNode;
   animatedStyle: ReturnType<typeof useCollapsibleTopBar>["compactHeaderStyle"];
@@ -58,6 +62,7 @@ export default function CollapsibleTopBar({
   title,
   label,
   summary,
+  connection,
   leading,
   trailing,
   animatedStyle,
@@ -90,6 +95,7 @@ export default function CollapsibleTopBar({
         </Animated.View>
       )}
 
+      {connection && <ConnectionIndicator {...connection} />}
       {trailing}
     </View>
   );
@@ -97,33 +103,29 @@ export default function CollapsibleTopBar({
 
 const styles = StyleSheet.create({
   topBar: {
-    flexDirection: "row",
-    alignItems: "center",
+    ...sharedStyles.row,
     gap: spacing.sm,
-    minHeight: 72,
+    minHeight: 64,
   },
   tabBar: {
     minHeight: layout.touchTarget,
   },
   content: {
+    ...sharedStyles.row,
     flex: 1,
-    flexDirection: "row",
-    alignItems: "center",
+    minWidth: 0,
     gap: spacing.md,
   },
   icon: {
+    ...sharedStyles.center,
+    ...sharedStyles.outline,
     width: 44,
     height: 44,
-    alignItems: "center",
-    justifyContent: "center",
     backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
     borderRadius: radius.sm,
   },
   details: {
-    flex: 1,
-    minWidth: 0,
+    ...sharedStyles.itemDetails,
     gap: 2,
   },
 });

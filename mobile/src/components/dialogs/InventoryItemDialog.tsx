@@ -1,92 +1,78 @@
-import { Text, TextInput, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 
-import Dialog from "@/components/dialogs/Dialog";
+import Dialog, { type FormDialogProps } from "@/components/dialogs/Dialog";
+import FormInput from "@/components/ui/FormInput";
 
 import type { InventoryItemDraft } from "@/features/inventories/types";
 
 import { sharedStyles } from "@/theme/styles";
 import { spacing } from "@/theme/tokens";
 
-type InventoryItemDialogProps = {
-  visible: boolean;
-  title: string;
+type InventoryItemDialogProps = FormDialogProps & {
   draft: InventoryItemDraft;
-  confirmLabel: string;
-  busy?: boolean;
-  error?: string | null;
   onChange: (draft: InventoryItemDraft) => void;
-  onConfirm: () => void;
-  onClose: () => void;
 };
 
-const fieldRows = [
-  [{ key: "name", label: "Item name", numeric: false, maxLength: 100 }],
-  [
-    { key: "quantity", label: "Quantity", numeric: true, maxLength: 50 },
-    { key: "unit", label: "Unit", numeric: false, maxLength: 50 },
-  ],
-  [
-    {
-      key: "lowStockThreshold",
-      label: "Low-stock threshold",
-      numeric: true,
-      maxLength: 50,
-    },
-  ],
-] as const;
+export default function InventoryItemDialog({ draft, onChange, ...dialog }: InventoryItemDialogProps) {
+  const editable = !dialog.busy && !dialog.disabled;
 
-export default function InventoryItemDialog({
-  visible,
-  title,
-  draft,
-  confirmLabel,
-  busy = false,
-  error = null,
-  onChange,
-  onConfirm,
-  onClose,
-}: InventoryItemDialogProps) {
+  function updateField(key: keyof InventoryItemDraft, value: string) {
+    onChange({ ...draft, [key]: value });
+  }
+
   return (
-    <Dialog
-      visible={visible}
-      title={title}
-      confirmLabel={confirmLabel}
-      busy={busy}
-      error={error}
-      confirmDisabled={!draft.name.trim()}
-      onConfirm={onConfirm}
-      onClose={onClose}
-    >
-      <View style={{ gap: spacing.md }}>
-        {fieldRows.map((row, index) => (
-          <View key={row[0].key} style={sharedStyles.formField}>
-            {index === 1 && (
-              <>
-                <View style={sharedStyles.separator} />
-                <Text style={sharedStyles.subtitle}>Stock details (optional)</Text>
-              </>
-            )}
+    <Dialog {...dialog} confirmDisabled={!draft.name.trim()}>
+      <FormInput
+        label="Item name"
+        value={draft.name}
+        onChangeText={(value) => updateField("name", value)}
+        editable={editable}
+        autoFocus
+      />
 
-            <View style={{ flexDirection: "row", gap: spacing.sm }}>
-              {row.map((field) => (
-                <View key={field.key} style={[sharedStyles.itemDetails, sharedStyles.formField]}>
-                  <Text style={sharedStyles.subtitle}>{field.label}</Text>
+      <View style={sharedStyles.formField}>
+        <View style={sharedStyles.separator} />
+        <Text style={sharedStyles.subtitle}>Stock details (optional)</Text>
 
-                  <TextInput
-                    style={sharedStyles.input}
-                    value={draft[field.key]}
-                    onChangeText={(value) => onChange({ ...draft, [field.key]: value })}
-                    keyboardType={field.numeric ? "decimal-pad" : "default"}
-                    editable={!busy}
-                    maxLength={field.maxLength}
-                    autoFocus={field.key === "name"}
-                  />
-                </View>
-              ))}
-            </View>
+        <View style={styles.stockRow}>
+          <View style={sharedStyles.itemDetails}>
+            <FormInput
+              label="Quantity"
+              value={draft.quantity}
+              onChangeText={(value) => updateField("quantity", value)}
+              keyboardType="decimal-pad"
+              maxLength={50}
+              editable={editable}
+            />
           </View>
-        ))}
+
+          <View style={sharedStyles.itemDetails}>
+            <FormInput
+              label="Unit"
+              value={draft.unit}
+              onChangeText={(value) => updateField("unit", value)}
+              maxLength={50}
+              editable={editable}
+            />
+          </View>
+        </View>
       </View>
+
+      <FormInput
+        label="Low-stock threshold"
+        value={draft.lowStockThreshold}
+        onChangeText={(value) => updateField("lowStockThreshold", value)}
+        keyboardType="decimal-pad"
+        maxLength={50}
+        editable={editable}
+      />
     </Dialog>
   );
 }
+
+const styles = StyleSheet.create({
+  stockRow: {
+    flexDirection: "row",
+    gap: spacing.sm,
+  },
+});

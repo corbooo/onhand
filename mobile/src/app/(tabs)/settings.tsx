@@ -2,6 +2,8 @@ import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
+import * as Application from "expo-application";
+import Constants from "expo-constants";
 import { Link } from "expo-router";
 
 import AccountIcon from "@/assets/icons/account.svg";
@@ -49,6 +51,9 @@ const features = [
 export default function SettingsScreen() {
   const { session, loading } = useAuth();
   const { handleScroll, handleHeaderLayout, compactHeaderStyle } = useCollapsibleTopBar();
+
+  const appVersion = Application.nativeApplicationVersion ?? Constants.expoConfig?.version ?? "Unknown";
+  const buildVersion = Application.nativeBuildVersion;
 
   const [signOutOpen, setSignOutOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
@@ -103,10 +108,7 @@ export default function SettingsScreen() {
         showsVerticalScrollIndicator={false}
       >
         <View onLayout={handleHeaderLayout}>
-          <PageHeader
-            title="Settings"
-            icon={<SettingsIcon width={30} height={30} color={colors.text} />}
-          />
+          <PageHeader title="Settings" icon={<SettingsIcon width={30} height={30} color={colors.text} />} />
 
           <View style={sharedStyles.divider} />
         </View>
@@ -123,13 +125,9 @@ export default function SettingsScreen() {
               </View>
 
               <View style={sharedStyles.itemDetails}>
-                <Text style={sharedStyles.itemTitle}>
-                  {session ? "Personal account" : "Not signed in"}
-                </Text>
+                <Text style={sharedStyles.itemTitle}>{session ? "Personal account" : "Not signed in"}</Text>
                 <Text style={sharedStyles.subtitle}>
-                  {session
-                    ? (session.user.email ?? "Signed in")
-                    : "Sign in to access your workspace"}
+                  {session ? (session.user.email ?? "Signed in") : "Sign in to access your workspace"}
                 </Text>
               </View>
             </View>
@@ -167,8 +165,8 @@ export default function SettingsScreen() {
           </View>
 
           <Text style={sharedStyles.paragraph}>
-            Your lists, inventories, and everyday essentials - together in one connected workspace.
-            Onhand is built to help you spend less time organizing the little things.
+            Your lists, inventories, and everyday essentials - together in one connected workspace. Onhand is built to
+            help you spend less time organizing the little things.
           </Text>
 
           <View style={sharedStyles.separator} />
@@ -182,23 +180,19 @@ export default function SettingsScreen() {
               </View>
             </View>
           ))}
-
-          <View style={sharedStyles.separator} />
-
-          <View style={sharedStyles.rowBetween}>
-            <Text style={sharedStyles.itemTitle}>Release</Text>
-            <Text style={sharedStyles.subtitle}>Development</Text>
-          </View>
         </View>
 
         <View style={styles.footer}>
           <CMLogo width={44} height={44} />
-          <Text style={[sharedStyles.caption, styles.copyright]}>
-            Designed and developed by Corbin Moseman
+
+          <Text style={[sharedStyles.caption, styles.copyright]}>Designed and developed by Corbin Moseman</Text>
+
+          <Text style={sharedStyles.caption}>
+            Version {appVersion}
+            {buildVersion && ` · Build ${buildVersion}`}
           </Text>
-          <Text style={[sharedStyles.caption, styles.copyright]}>
-            © {new Date().getFullYear()} Corbin Moseman
-          </Text>
+
+          <Text style={[sharedStyles.caption, styles.copyright]}>© {new Date().getFullYear()} Corbin Moseman</Text>
         </View>
       </Animated.ScrollView>
     </SafeAreaView>
@@ -220,13 +214,10 @@ const styles = StyleSheet.create({
     gap: spacing.md,
   },
   accountIcon: {
-    width: layout.touchTarget,
-    height: layout.touchTarget,
+    ...sharedStyles.iconTarget,
+    ...sharedStyles.outline,
     borderRadius: layout.touchTarget / 2,
-    borderWidth: 1,
     borderColor: colors.borderCool,
-    alignItems: "center",
-    justifyContent: "center",
   },
   action: {
     minHeight: layout.touchTarget,

@@ -4,6 +4,15 @@ export const colors = {
   selection: "#4bc8c81f",
   inventory: "#94a3b8",
 
+  listSurface: "#34251c",
+  listBorder: "#63432e",
+  inventorySurface: "#232d37",
+  inventoryBorder: "#414f5e",
+
+  spaceSurface: "#192e2e",
+  spaceBorder: "#365c5c",
+  spaceMuted: "#9bbdbd",
+
   folder: "#d7a55a",
   folderSurface: "#32281e",
   folderBorder: "#5a4b32",

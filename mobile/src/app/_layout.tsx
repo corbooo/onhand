@@ -7,22 +7,20 @@ import { AuthProvider } from "@/context/AuthContext";
 import { MenuProvider } from "@/context/MenuContext";
 
 import { colors } from "@/theme/colors";
+import { sharedStyles } from "@/theme/styles";
 
 export default function RootLayout() {
   return (
-    <GestureHandlerRootView style={{ flex: 1, backgroundColor: colors.background }}>
+    <GestureHandlerRootView style={sharedStyles.screenRoot}>
       <AuthProvider>
         <MenuProvider>
           <AddMenuHost>
             <Stack
               screenOptions={{
-                headerStyle: { backgroundColor: colors.background },
-                headerTintColor: colors.text,
+                headerShown: false,
+                contentStyle: { backgroundColor: colors.background },
               }}
-            >
-              <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-              <Stack.Screen name="lists/[listId]" />
-            </Stack>
+            />
           </AddMenuHost>
         </MenuProvider>
       </AuthProvider>

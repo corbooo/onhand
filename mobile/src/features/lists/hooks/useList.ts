@@ -1,5 +1,4 @@
 import { useResourceDetail } from "@/hooks/useResourceDetail";
-import { reorderSubset } from "@/lib/reorder";
 
 import {
   createListItem,
@@ -11,28 +10,26 @@ import {
   reorderListItems,
 } from "@/features/lists/api";
 
-import type {
-  ListItem,
-  ListDetail,
-  ListItemChanges,
-  ListItemInput,
-  ListItemSection,
-} from "@/features/lists/types";
+import type { ListItem, ListDetail, ListItemChanges, ListItemInput, ListItemSection } from "@/features/lists/types";
 
 export function useList(listId: string | undefined) {
   const {
     data: list,
     loading,
+    refreshing,
     error,
+    refreshError,
     userId,
     busy,
+    mutating,
     blocking,
     pendingItemIds,
     mutate,
     insertItem,
     removeResourceItem,
+    reorderResourceItems,
     mutateItem,
-  } = useResourceDetail<ListItem, ListDetail>(listId, getListDetail);
+  } = useResourceDetail<ListItem, ListDetail>(listId, getListDetail, "list");
 
   function createItem(input: ListItemInput) {
     return insertItem(
@@ -53,9 +50,7 @@ export function useList(listId: string | undefined) {
         ...item,
         ...changes,
         checked: changes.saved_for_later ? false : (changes.checked ?? item.checked),
-        saved_for_later: changes.checked
-          ? false
-          : (changes.saved_for_later ?? item.saved_for_later),
+        saved_for_later: changes.checked ? false : (changes.saved_for_later ?? item.saved_for_later),
       }),
       (current) => updateListItem(current.id, itemId, changes),
     );
@@ -103,36 +98,19 @@ export function useList(listId: string | undefined) {
     );
   }
 
-  async function reorderItems(activeIds: string[]) {
-    if (!list) {
-      throw new Error("List is not ready");
-    }
-
-    const items = reorderSubset(
-      list.items,
-      activeIds,
-      (item) => !item.checked && !item.saved_for_later,
-    );
-
-    return mutate(
-      async (current) => {
-        await reorderListItems(
-          current.id,
-          items.map((item) => item.id),
-        );
-
-        return { ...current, items };
-      },
-      (current) => ({ ...current, items }),
-    );
+  function reorderItems(activeIds: string[]) {
+    return reorderResourceItems(activeIds, reorderListItems, (item) => !item.checked && !item.saved_for_later);
   }
 
   return {
     list,
     loading,
+    refreshing,
     error,
+    refreshError,
     userId,
     busy,
+    mutating,
     blocking,
     pendingItemIds,
     createItem,

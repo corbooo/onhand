@@ -63,10 +63,10 @@ export function useScreenActions(actions: MenuAction[]) {
 
   const buildMenuActions = useCallback(
     () =>
-      latestActions.current.map(({ id, label, enabled }) => ({
+      latestActions.current.map(({ id, label, enabled, onPress }) => ({
         id,
         label,
-        enabled,
+        enabled: enabled !== false && !!onPress,
         onPress: () => {
           if (!focused.current) return;
 
@@ -81,7 +81,7 @@ export function useScreenActions(actions: MenuAction[]) {
   );
 
   const signature = JSON.stringify(
-    actions.map(({ id, label, enabled }) => [id, label, enabled !== false]),
+    actions.map(({ id, label, enabled, onPress }) => [id, label, enabled !== false && !!onPress]),
   );
 
   useFocusEffect(

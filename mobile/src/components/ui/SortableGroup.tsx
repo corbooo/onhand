@@ -53,9 +53,7 @@ export default function SortableGroup<T extends { id: string }>({
           void onReorder(data);
         }
       }}
-      renderItem={({ item, index }) => (
-        <View style={styles.draggableItem}>{renderItem(item, index)}</View>
-      )}
+      renderItem={({ item, index }) => <View style={styles.draggableItem}>{renderItem(item, index)}</View>}
     />
   );
 }

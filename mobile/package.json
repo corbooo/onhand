@@ -1,11 +1,12 @@
 {
   "name": "mobile",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "main": "expo-router/entry",
   "dependencies": {
-    "@expo/ui": "~58.0.30",
+    "@expo/ui": "~58.1.0",
     "@supabase/supabase-js": "^2.119.0",
-    "expo": "~58.1.0",
+    "expo": "~58.1.1",
+    "expo-application": "~58.1.2",
     "expo-blur": "~58.0.6",
     "expo-constants": "~58.0.15",
     "expo-device": "~58.0.5",
@@ -13,7 +14,7 @@
     "expo-glass-effect": "~58.0.6",
     "expo-image": "~58.0.19",
     "expo-linking": "~58.0.17",
-    "expo-router": "~58.0.33",
+    "expo-router": "~58.0.34",
     "expo-splash-screen": "~58.0.15",
     "expo-sqlite": "~58.0.18",
     "expo-status-bar": "~58.0.5",
@@ -44,9 +45,10 @@
     "android": "expo start --android",
     "ios": "expo start --ios",
     "web": "expo start --web",
-    "lint": "expo lint",
-    "format": "prettier --write src",
-    "format:check": "prettier --check src"
+    "typecheck": "tsc --noEmit",
+    "format": "prettier --write src app.json eas.json package.json tsconfig.json metro.config.js",
+    "format:check": "prettier --check src app.json eas.json package.json tsconfig.json metro.config.js",
+    "check": "npm run typecheck && npm run format:check"
   },
   "private": true
 }

@@ -1,52 +1,87 @@
 import { supabase } from "@/lib/supabase";
 
 const API_URL = process.env.EXPO_PUBLIC_API_URL;
+const READ_TIMEOUT_MS = 20_000;
+const WRITE_TIMEOUT_MS = 45_000;
 
-async function apiRequest<T>(
-  path: string,
-  method: "GET" | "POST" | "PATCH" | "DELETE",
-  body?: object,
-): Promise<T> {
+export class ApiError extends Error {
+  readonly status: number | null;
+
+  constructor(message: string, status: number | null) {
+    super(message);
+    this.name = "ApiError";
+    this.status = status;
+  }
+}
+
+export function isConnectionError(error: unknown): boolean {
+  return error instanceof ApiError && (error.status === null || error.status >= 500);
+}
+
+const WRITE_FAILURE_MESSAGE = "The change could not be confirmed. Reopen the resource before retrying.";
+
+async function apiRequest<T>(path: string, method: "GET" | "POST" | "PATCH" | "DELETE", body?: object): Promise<T> {
   const { data, error } = await supabase.auth.getSession();
 
   if (error) throw error;
   if (!data.session) throw new Error("Not signed in");
   if (!API_URL) throw new Error("API URL not configured");
 
-  const response = await fetch(`${API_URL}${path}`, {
-    method,
-    headers: {
-      Authorization: `Bearer ${data.session.access_token}`,
-      ...(body ? { "Content-Type": "application/json" } : {}),
-    },
-    ...(body ? { body: JSON.stringify(body) } : {}),
-  });
+  const isRead = method === "GET";
+  const controller = new AbortController();
 
-  if (!response.ok) {
-    const payload: unknown = await response.json().catch(() => null);
+  const timeout = setTimeout(() => controller.abort(), isRead ? READ_TIMEOUT_MS : WRITE_TIMEOUT_MS);
 
-    if (
-      response.status < 500 &&
-      typeof payload === "object" &&
-      payload !== null &&
-      "detail" in payload &&
-      typeof payload.detail === "string"
-    ) {
-      throw new Error(payload.detail);
+  try {
+    const response = await fetch(`${API_URL}${path}`, {
+      method,
+      signal: controller.signal,
+      headers: {
+        Authorization: `Bearer ${data.session.access_token}`,
+        ...(body ? { "Content-Type": "application/json" } : {}),
+      },
+      ...(body ? { body: JSON.stringify(body) } : {}),
+    }).catch(() => {
+      throw new ApiError(isRead ? "Could not connect to the server." : WRITE_FAILURE_MESSAGE, null);
+    });
+
+    if (!response.ok) {
+      const payload: unknown = await response.json().catch(() => null);
+
+      if (
+        response.status < 500 &&
+        typeof payload === "object" &&
+        payload !== null &&
+        "detail" in payload &&
+        typeof payload.detail === "string"
+      ) {
+        throw new ApiError(payload.detail, response.status);
+      }
+
+      throw new ApiError(
+        response.status >= 500
+          ? isRead
+            ? "The server is temporarily unavailable. Please try again."
+            : WRITE_FAILURE_MESSAGE
+          : `API request failed: ${response.status}`,
+        response.status,
+      );
     }
 
-    throw new Error(
-      response.status >= 500
-        ? "The server is temporarily unavailable. Please try again."
-        : `API request failed: ${response.status}`,
-    );
-  }
+    if (response.status === 204) {
+      return undefined as T;
+    }
 
-  if (response.status === 204) {
-    return undefined as T;
-  }
+    return (await response.json()) as T;
+  } catch (error) {
+    if (controller.signal.aborted) {
+      throw new ApiError(isRead ? "The server took too long to respond." : WRITE_FAILURE_MESSAGE, null);
+    }
 
-  return (await response.json()) as T;
+    throw error;
+  } finally {
+    clearTimeout(timeout);
+  }
 }
 
 export function apiGet<T>(path: string): Promise<T> {

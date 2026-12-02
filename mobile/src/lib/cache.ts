@@ -1,0 +1,76 @@
+import "expo-sqlite/localStorage/install";
+
+type CacheEntry<T> = {
+  data: T;
+  updatedAt: number;
+};
+
+const CACHE_PREFIX = "onhand:cache:v1";
+
+export const cacheKeys = {
+  spaces: "spaces",
+  recentResources: "recent-resources",
+  spaceResources: (spaceId: string) => `space:${spaceId}:resources`,
+  resource: (type: "list" | "inventory", id: string) => `${type}:${id}`,
+} as const;
+
+function getUserPrefix(userId: string) {
+  const apiUrl = process.env.EXPO_PUBLIC_API_URL;
+  const supabaseUrl = process.env.EXPO_PUBLIC_SUPABASE_URL;
+
+  return `${CACHE_PREFIX}:${apiUrl}:${supabaseUrl}:${userId}:`;
+}
+
+function getCacheKey(userId: string, key: string) {
+  return `${getUserPrefix(userId)}${key}`;
+}
+
+export function writeCache<T>(userId: string, key: string, data: T) {
+  const entry: CacheEntry<T> = {
+    data,
+    updatedAt: Date.now(),
+  };
+
+  try {
+    localStorage.setItem(getCacheKey(userId, key), JSON.stringify(entry));
+  } catch {
+    console.warn("Could not write cache");
+  }
+}
+
+export function readCache<T>(userId: string, key: string): CacheEntry<T> | null {
+  try {
+    const raw = localStorage.getItem(getCacheKey(userId, key));
+
+    if (raw === null) return null;
+
+    return JSON.parse(raw) as CacheEntry<T>;
+  } catch {
+    console.warn("Could not read cache");
+    return null;
+  }
+}
+
+export function removeCache(userId: string, key: string) {
+  try {
+    localStorage.removeItem(getCacheKey(userId, key));
+  } catch {
+    console.warn("Could not remove cache");
+  }
+}
+
+export function clearUserCache(userId: string) {
+  const prefix = getUserPrefix(userId);
+
+  try {
+    for (let i = localStorage.length - 1; i >= 0; i--) {
+      const key = localStorage.key(i);
+
+      if (key?.startsWith(prefix)) {
+        localStorage.removeItem(key);
+      }
+    }
+  } catch {
+    console.warn("Could not clear user cache");
+  }
+}

@@ -3,10 +3,9 @@ import { StyleSheet, Text, View } from "react-native";
 import type { ScrollView } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Animated, { useAnimatedRef } from "react-native-reanimated";
-import { Stack, useLocalSearchParams } from "expo-router";
+import { useLocalSearchParams } from "expo-router";
 
 import CheckmarkIcon from "@/assets/icons/checkmark.svg";
-import DragIcon from "@/assets/icons/drag.svg";
 import ListIcon from "@/assets/icons/list.svg";
 import SavedIcon from "@/assets/icons/saved.svg";
 
@@ -20,17 +19,15 @@ import ListProgress from "@/components/lists/ListProgress";
 import LoadingIndicator from "@/components/ui/LoadingIndicator";
 import MessageDialog from "@/components/dialogs/MessageDialog";
 import ResourceHeader from "@/components/ui/ResourceHeader";
+import SectionHeading from "@/components/ui/SectionHeading";
 import SortableGroup from "@/components/ui/SortableGroup";
 import SpaceBackButton from "@/components/navigation/SpaceBackButton";
 
 import { useScreenActions } from "@/context/MenuContext";
 import { useList } from "@/features/lists/hooks/useList";
-import type {
-  ListItem,
-  ListItemInput,
-  ListItemChanges,
-  ListItemSection,
-} from "@/features/lists/types";
+import type { ListItem, ListItemInput, ListItemChanges, ListItemSection } from "@/features/lists/types";
+import { useConfirmation } from "@/hooks/useConfirmation";
+import { getErrorMessage } from "@/lib/errors";
 
 import { colors } from "@/theme/colors";
 import { sharedStyles } from "@/theme/styles";
@@ -52,9 +49,12 @@ export default function ListScreen() {
   const {
     list,
     loading,
+    refreshing,
     error,
+    refreshError,
     userId,
     busy,
+    mutating,
     blocking,
     pendingItemIds,
     createItem,
@@ -68,11 +68,15 @@ export default function ListScreen() {
   const [editor, setEditor] = useState<ItemEditor | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
 
-  const [removingItem, setRemovingItem] = useState<ListItem | null>(null);
-  const [removeError, setRemoveError] = useState<string | null>(null);
+  const removal = useConfirmation<ListItem>(busy || !list, (item) => deleteItem(item.id), "Could not remove item");
 
-  const [sectionAction, setSectionAction] = useState<SectionAction | null>(null);
-  const [sectionActionError, setSectionActionError] = useState<string | null>(null);
+  const sectionConfirmation = useConfirmation<SectionAction>(
+    busy || !list,
+    ({ section, action }) => (action === "restore" ? restoreSection(section) : deleteSection(section)),
+    "Could not update items",
+  );
+
+  const sectionAction = sectionConfirmation.target;
 
   const [message, setMessage] = useState<{ title: string; message: string } | null>(null);
 
@@ -81,21 +85,14 @@ export default function ListScreen() {
   const savedItems = list?.items.filter((item) => item.saved_for_later) ?? [];
   const totalItems = activeItems.length + checkedItems.length;
 
-  function openCreateDialog() {
-    if (busy) return;
-
-    setFormError(null);
-    setEditor({ name: "", quantity: "" });
-  }
-
-  function openEditDialog(item: ListItem) {
+  function openItemEditor(item?: ListItem) {
     if (busy) return;
 
     setFormError(null);
     setEditor({
-      itemId: item.id,
-      name: item.name,
-      quantity: item.quantity,
+      itemId: item?.id,
+      name: item?.name ?? "",
+      quantity: item?.quantity ?? "",
     });
   }
 
@@ -126,7 +123,7 @@ export default function ListScreen() {
       await request;
     } catch (error) {
       setEditor(submittedEditor);
-      setFormError(error instanceof Error ? error.message : "Could not save item");
+      setFormError(getErrorMessage(error, "Could not save item"));
     }
   }
 
@@ -136,40 +133,7 @@ export default function ListScreen() {
     try {
       await updateItem(itemId, changes);
     } catch (error) {
-      showMessage(
-        "Could not update item",
-        error instanceof Error ? error.message : "Unknown error",
-      );
-    }
-  }
-
-  async function removeItem(itemId: string) {
-    if (!list || busy) return;
-
-    setRemoveError(null);
-    try {
-      await deleteItem(itemId);
-      setRemovingItem(null);
-    } catch (error) {
-      setRemoveError(error instanceof Error ? error.message : "Could not remove item");
-    }
-  }
-
-  async function handleSectionAction() {
-    if (!list || !sectionAction || busy) return;
-
-    setSectionActionError(null);
-
-    try {
-      if (sectionAction.action === "restore") {
-        await restoreSection(sectionAction.section);
-      } else {
-        await deleteSection(sectionAction.section);
-      }
-
-      setSectionAction(null);
-    } catch (error) {
-      setSectionActionError(error instanceof Error ? error.message : "Could not update items");
+      showMessage("Could not update item", getErrorMessage(error, "Unknown error"));
     }
   }
 
@@ -179,16 +143,8 @@ export default function ListScreen() {
     try {
       await reorderItems(items.map((item) => item.id));
     } catch (error) {
-      showMessage(
-        "Could not save item order",
-        error instanceof Error ? error.message : "Please try again.",
-      );
+      showMessage("Could not save item order", getErrorMessage(error, "Please try again."));
     }
-  }
-
-  function openSectionAction(section: ListItemSection, action: SectionAction["action"]) {
-    setSectionActionError(null);
-    setSectionAction({ section, action });
   }
 
   function showMessage(title: string, message: string) {
@@ -207,17 +163,11 @@ export default function ListScreen() {
         disabled={busy}
         savedForLater={item.saved_for_later}
         onToggle={() =>
-          handleItemChange(
-            item.id,
-            item.saved_for_later ? { saved_for_later: false } : { checked: !item.checked },
-          )
+          handleItemChange(item.id, item.saved_for_later ? { saved_for_later: false } : { checked: !item.checked })
         }
         onSaveForLater={() => handleItemChange(item.id, { saved_for_later: true })}
-        onEdit={() => openEditDialog(item)}
-        onRemove={() => {
-          setRemoveError(null);
-          setRemovingItem(item);
-        }}
+        onEdit={() => openItemEditor(item)}
+        onRemove={() => removal.open(item)}
       />
     );
   }
@@ -246,12 +196,12 @@ export default function ListScreen() {
             actions={[
               {
                 label: saved ? "Restore all" : "Uncheck all",
-                onPress: () => openSectionAction(section, "restore"),
+                onPress: () => sectionConfirmation.open({ section, action: "restore" }),
               },
               {
                 label: "Remove all",
                 destructive: true,
-                onPress: () => openSectionAction(section, "remove"),
+                onPress: () => sectionConfirmation.open({ section, action: "remove" }),
               },
             ]}
           />
@@ -267,7 +217,7 @@ export default function ListScreen() {
       id: "add-item",
       label: "Add Item",
       enabled: !!list && !!userId && !loading && !error && !busy,
-      onPress: openCreateDialog,
+      onPress: () => openItemEditor(),
     },
   ]);
 
@@ -278,13 +228,20 @@ export default function ListScreen() {
 
   return (
     <SafeAreaView style={sharedStyles.screen}>
-      <Stack.Screen options={{ headerShown: false }} />
-
       <CollapsibleTopBar
         leading={<SpaceBackButton />}
         icon={<ListIcon width={26} height={26} color={colors.primary} />}
         label={list?.space_name}
         title={list?.name}
+        connection={
+          userId
+            ? {
+                refreshing,
+                refreshError,
+                ready: !!list && !loading && !error,
+              }
+            : undefined
+        }
         animatedStyle={compactHeaderStyle}
       />
 
@@ -296,19 +253,16 @@ export default function ListScreen() {
       />
 
       <MessageDialog
-        visible={removingItem !== null}
+        visible={removal.target !== null}
         title="Remove item?"
-        message={`Remove "${removingItem?.name ?? ""}" from this list?`}
+        message={`Remove "${removal.target?.name ?? ""}" from this list?`}
         confirmLabel="Remove"
         destructive
-        busy={busy}
-        error={removeError}
-        onConfirm={() => {
-          if (removingItem) {
-            void removeItem(removingItem.id);
-          }
-        }}
-        onClose={() => setRemovingItem(null)}
+        busy={mutating}
+        disabled={busy || !list}
+        error={removal.error}
+        onConfirm={removal.confirm}
+        onClose={removal.close}
       />
 
       <MessageDialog
@@ -321,10 +275,11 @@ export default function ListScreen() {
         }
         confirmLabel={restoringSection ? restoreLabel : "Remove"}
         destructive={sectionAction?.action === "remove"}
-        busy={busy}
-        error={sectionActionError}
-        onConfirm={handleSectionAction}
-        onClose={() => setSectionAction(null)}
+        busy={mutating}
+        disabled={busy || !list}
+        error={sectionConfirmation.error}
+        onConfirm={sectionConfirmation.confirm}
+        onClose={sectionConfirmation.close}
       />
 
       {editor !== null && (
@@ -334,12 +289,11 @@ export default function ListScreen() {
           name={editor?.name ?? ""}
           quantity={editor?.quantity ?? ""}
           confirmLabel={editor?.itemId ? "Save" : "Add"}
-          busy={busy}
+          busy={mutating}
+          disabled={busy || !list}
           error={formError}
           onChangeName={(name) => setEditor((current) => (current ? { ...current, name } : null))}
-          onChangeQuantity={(quantity) =>
-            setEditor((current) => (current ? { ...current, quantity } : null))
-          }
+          onChangeQuantity={(quantity) => setEditor((current) => (current ? { ...current, quantity } : null))}
           onConfirm={saveItem}
           onClose={() => setEditor(null)}
         />
@@ -356,7 +310,7 @@ export default function ListScreen() {
       ) : (
         <Animated.ScrollView
           ref={scrollRef}
-          style={styles.list}
+          style={sharedStyles.flexOne}
           contentContainerStyle={sharedStyles.scrollContent}
           onScroll={handleScroll}
           scrollEventThrottle={16}
@@ -372,24 +326,11 @@ export default function ListScreen() {
           <ListProgress remaining={activeItems.length} checked={checkedItems.length} />
 
           {list.items.length === 0 ? (
-            <EmptyState
-              title="Nothing here yet"
-              hint="Add your first item"
-              onPress={openCreateDialog}
-            />
+            <EmptyState title="Nothing here yet" hint="Add your first item" onPress={() => openItemEditor()} />
           ) : (
             <View style={styles.itemSections}>
               {activeItems.length > 0 && (
-                <View style={sharedStyles.rowBetween}>
-                  <Text style={sharedStyles.sectionTitle}>Active items</Text>
-
-                  {activeItems.length > 1 && (
-                    <View style={styles.reorderHint}>
-                      <DragIcon width={14} height={14} color={colors.muted} />
-                      <Text style={sharedStyles.caption}>Hold to reorder</Text>
-                    </View>
-                  )}
-                </View>
+                <SectionHeading title="Active items" reorderable={activeItems.length > 1 && !busy} />
               )}
 
               {activeItems.length > 0 ? (
@@ -404,9 +345,7 @@ export default function ListScreen() {
                 </View>
               ) : (
                 <View style={styles.allChecked}>
-                  {checkedItems.length > 0 && (
-                    <CheckmarkIcon width={24} height={24} color={colors.secondary} />
-                  )}
+                  {checkedItems.length > 0 && <CheckmarkIcon width={24} height={24} color={colors.secondary} />}
 
                   <Text style={sharedStyles.subtitle}>
                     {totalItems === 0 ? "No active items." : "No remaining items."}
@@ -435,19 +374,11 @@ const styles = StyleSheet.create({
   subtitle: {
     marginTop: spacing.xs,
   },
-  list: {
-    flex: 1,
-  },
   itemSections: {
     gap: spacing.md,
   },
-  reorderHint: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.xs,
-  },
   activeGroup: {
-    borderWidth: 1,
+    ...sharedStyles.outline,
     borderColor: colors.borderWarm,
   },
   secondaryGroup: {
@@ -459,8 +390,7 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   checkedHeader: {
-    borderWidth: 1,
-    borderColor: colors.border,
+    ...sharedStyles.outline,
     borderRadius: radius.lg,
     paddingHorizontal: spacing.sm,
   },

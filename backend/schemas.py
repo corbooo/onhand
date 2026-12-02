@@ -1,4 +1,5 @@
-from typing import Annotated
+from datetime import datetime
+from typing import Annotated, Literal
 from uuid import UUID
 
 from pydantic import AfterValidator, BaseModel, Field
@@ -24,6 +25,20 @@ class ResourceNameRequest(BaseModel):
     name: Name
 
 
+class ResourceResponse(BaseModel):
+    id: UUID
+    space_id: UUID
+    name: str
+
+
+class SpaceResourceResponse(ResourceResponse):
+    type: Literal["list", "inventory"]
+
+
+class RecentResourceResponse(SpaceResourceResponse):
+    updated_at: datetime
+
+
 # Spaces
 
 
@@ -36,10 +51,8 @@ class SpaceResponse(BaseModel):
 # Lists
 
 
-class ListResponse(BaseModel):
-    id: UUID
-    space_id: UUID
-    name: str
+class ListResponse(ResourceResponse):
+    pass
 
 
 class ListItemResponse(BaseModel):
@@ -70,10 +83,8 @@ class ListItemUpdate(BaseModel):
 # Inventories
 
 
-class InventoryResponse(BaseModel):
-    id: UUID
-    space_id: UUID
-    name: str
+class InventoryResponse(ResourceResponse):
+    pass
 
 
 class InventoryLinkUpdate(BaseModel):
@@ -101,20 +112,19 @@ class InventoryDetailResponse(InventoryResponse):
     items: list[InventoryItemResponse]
 
 
-class InventoryItemCreateRequest(BaseModel):
+class InventoryStockFields(BaseModel):
+    quantity: float | None = Field(default=None, ge=0, allow_inf_nan=False)
+    unit: str | None = Field(default=None, max_length=50)
+    low_stock_threshold: float | None = Field(default=None, ge=0, allow_inf_nan=False)
+    folder_id: UUID | None = None
+
+
+class InventoryItemCreateRequest(InventoryStockFields):
     name: Name
-    quantity: float | None = Field(default=None, ge=0, allow_inf_nan=False)
-    unit: str | None = Field(default=None, max_length=50)
-    low_stock_threshold: float | None = Field(default=None, ge=0, allow_inf_nan=False)
-    folder_id: UUID | None = None
 
 
-class InventoryItemUpdate(BaseModel):
+class InventoryItemUpdate(InventoryStockFields):
     name: Name | None = None
-    quantity: float | None = Field(default=None, ge=0, allow_inf_nan=False)
-    unit: str | None = Field(default=None, max_length=50)
-    low_stock_threshold: float | None = Field(default=None, ge=0, allow_inf_nan=False)
-    folder_id: UUID | None = None
 
 
 class ItemReorderRequest(BaseModel):

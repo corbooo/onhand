@@ -4,7 +4,7 @@ import type { LayoutChangeEvent } from "react-native";
 
 import { colors } from "@/theme/colors";
 import { sharedStyles } from "@/theme/styles";
-import { radius, spacing } from "@/theme/tokens";
+import { radius } from "@/theme/tokens";
 
 type ResourceHeaderProps = {
   icon: ReactNode;
@@ -14,15 +14,9 @@ type ResourceHeaderProps = {
   onLayout?: (event: LayoutChangeEvent) => void;
 };
 
-export default function ResourceHeader({
-  icon,
-  spaceName,
-  title,
-  summary,
-  onLayout,
-}: ResourceHeaderProps) {
+export default function ResourceHeader({ icon, spaceName, title, summary, onLayout }: ResourceHeaderProps) {
   return (
-    <View style={[sharedStyles.row, styles.header]} onLayout={onLayout}>
+    <View style={sharedStyles.headerRow} onLayout={onLayout}>
       <View style={styles.icon}>{icon}</View>
 
       <View style={sharedStyles.itemDetails}>
@@ -37,10 +31,6 @@ export default function ResourceHeader({
 }
 
 const styles = StyleSheet.create({
-  header: {
-    gap: spacing.md,
-    marginBottom: spacing.md,
-  },
   icon: {
     ...sharedStyles.iconTarget,
     backgroundColor: colors.surface,

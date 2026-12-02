@@ -15,11 +15,7 @@ type LinkedResourceCardProps = {
 
 export default function LinkedResourceCard({ label, name, onPress }: LinkedResourceCardProps) {
   return (
-    <Pressable
-      style={[sharedStyles.card, sharedStyles.row, styles.card]}
-      onPress={onPress}
-      disabled={!onPress}
-    >
+    <Pressable style={[sharedStyles.card, sharedStyles.row, styles.card]} onPress={onPress} disabled={!onPress}>
       <LinkIcon width={18} height={18} color={colors.secondary} />
 
       <Text style={sharedStyles.caption}>{label}</Text>

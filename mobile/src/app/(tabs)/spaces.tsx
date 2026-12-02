@@ -3,9 +3,9 @@ import Animated from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 
+import PersonalIcon from "@/assets/icons/personal_space.svg";
 import SharedIcon from "@/assets/icons/shared_space.svg";
 import SpacesIcon from "@/assets/icons/spaces.svg";
-import PersonalIcon from "@/assets/icons/personal_space.svg";
 
 import CollapsibleTopBar, { useCollapsibleTopBar } from "@/components/ui/CollapsibleTopBar";
 import EmptyState from "@/components/ui/EmptyState";
@@ -13,35 +13,29 @@ import LoadingIndicator from "@/components/ui/LoadingIndicator";
 import PageHeader from "@/components/ui/PageHeader";
 import SpaceCard from "@/components/spaces/SpaceCard";
 
-import { useSpaces } from "@/features/spaces/hooks/useSpaces";
-
 import { useScreenActions } from "@/context/MenuContext";
+import { useSpaces } from "@/features/spaces/hooks/useSpaces";
 
 import { colors } from "@/theme/colors";
 import { sharedStyles } from "@/theme/styles";
-import { fontSize, spacing } from "@/theme/tokens";
+import { spacing } from "@/theme/tokens";
 
 export default function SpacesScreen() {
-  const { spaces, loading, error, userId } = useSpaces();
   const router = useRouter();
+  const { spaces, loading, refreshing, error, refreshError, userId } = useSpaces();
   const { handleScroll, handleHeaderLayout, compactHeaderStyle } = useCollapsibleTopBar();
 
   const personalSpace = spaces.find((space) => space.is_personal);
   const sharedSpaces = spaces.filter((space) => !space.is_personal);
 
-  useScreenActions([
-    {
-      id: "create-space",
-      label: "New Space",
-      enabled: false,
-    },
-  ]);
+  useScreenActions([{ id: "create-space", label: "New Space", enabled: false }]);
 
   return (
     <SafeAreaView style={[sharedStyles.screen, sharedStyles.topLevelScreen]}>
       <CollapsibleTopBar
         title="Spaces"
         icon={<SpacesIcon width={26} height={26} color={colors.secondary} />}
+        connection={userId ? { refreshing, refreshError, ready: !loading && !error } : undefined}
         animatedStyle={compactHeaderStyle}
       />
 
@@ -51,19 +45,12 @@ export default function SpacesScreen() {
         scrollEventThrottle={16}
         showsVerticalScrollIndicator={false}
       >
-        <View onLayout={handleHeaderLayout}>
-          <PageHeader
-            title="Spaces"
-            titleColor={colors.secondary}
-            icon={<SpacesIcon width={30} height={30} color={colors.secondary} />}
-          />
-
-          <View style={styles.hero}>
-            <Text style={styles.heroTitle}>Organize your way.</Text>
-          </View>
-
-          <View style={sharedStyles.divider} />
-        </View>
+        <PageHeader
+          title="Spaces"
+          subtitle="Everything, organized."
+          icon={<SpacesIcon width={36} height={36} color={colors.secondary} />}
+          onLayout={handleHeaderLayout}
+        />
 
         {loading ? (
           <LoadingIndicator />
@@ -76,23 +63,25 @@ export default function SpacesScreen() {
             variant="page"
           />
         ) : error ? (
-          <Text style={sharedStyles.subtitle}>{error}</Text>
+          <Text style={sharedStyles.errorText}>{error}</Text>
         ) : (
           <>
-            {personalSpace ? (
-              <SpaceCard space={personalSpace} />
-            ) : (
-              <Text style={sharedStyles.subtitle}>Your personal space is unavailable.</Text>
-            )}
+            <View style={sharedStyles.pageSection}>
+              <Text style={sharedStyles.sectionLabel}>Your workspace</Text>
+              {personalSpace ? (
+                <SpaceCard space={personalSpace} featured expanded />
+              ) : (
+                <Text style={sharedStyles.caption}>Your personal space is unavailable.</Text>
+              )}
+            </View>
 
-            <View style={styles.sharedSection}>
-              <Text style={sharedStyles.sectionLabel}>Shared Spaces</Text>
-
+            <View style={sharedStyles.pageSection}>
+              <Text style={sharedStyles.sectionTitle}>Shared spaces</Text>
               {sharedSpaces.length === 0 ? (
                 <EmptyState
-                  icon={<SharedIcon width={48} height={48} color={colors.secondary} />}
+                  icon={<SharedIcon width={36} height={36} color={colors.secondary} />}
                   title="No shared spaces yet"
-                  hint="Spaces you share will appear here"
+                  hint="Shared workspaces will appear here."
                 />
               ) : (
                 sharedSpaces.map((space) => <SpaceCard key={space.id} space={space} />)
@@ -108,17 +97,5 @@ export default function SpacesScreen() {
 const styles = StyleSheet.create({
   page: {
     flexGrow: 1,
-  },
-  hero: {
-    marginBottom: spacing.lg,
-  },
-  heroTitle: {
-    fontSize: fontSize.heading,
-    fontWeight: "700",
-    color: colors.text,
-  },
-  sharedSection: {
-    marginTop: spacing.lg,
-    gap: spacing.md,
   },
 });

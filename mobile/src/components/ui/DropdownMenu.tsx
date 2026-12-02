@@ -1,14 +1,6 @@
 import { useRef, useState } from "react";
 import type { ReactNode } from "react";
-import {
-  Modal,
-  Platform,
-  Pressable,
-  StyleSheet,
-  Text,
-  useWindowDimensions,
-  View,
-} from "react-native";
+import { Modal, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 
 import MoreIcon from "@/assets/icons/more.svg";
 
@@ -16,7 +8,7 @@ import { colors } from "@/theme/colors";
 import { sharedStyles } from "@/theme/styles";
 import { fontSize, layout, radius, spacing } from "@/theme/tokens";
 
-type MenuAction = {
+export type DropdownAction = {
   label: string;
   onPress: () => void;
   icon?: ReactNode;
@@ -25,7 +17,7 @@ type MenuAction = {
 };
 type DropdownMenuProps = {
   trigger?: ReactNode;
-  actions: MenuAction[];
+  actions: DropdownAction[];
   disabled?: boolean;
 };
 
@@ -58,10 +50,7 @@ export default function DropdownMenu({
   const menuHeight = actions.length * ACTION_HEIGHT + MENU_PADDING * 2 + 2;
 
   const left = anchor
-    ? Math.max(
-        SCREEN_MARGIN,
-        Math.min(anchor.x + anchor.width - menuWidth, width - menuWidth - SCREEN_MARGIN),
-      )
+    ? Math.max(SCREEN_MARGIN, Math.min(anchor.x + anchor.width - menuWidth, width - menuWidth - SCREEN_MARGIN))
     : 0;
 
   const top = anchor
@@ -76,7 +65,7 @@ export default function DropdownMenu({
     });
   }
 
-  function selectAction(action: MenuAction) {
+  function selectAction(action: DropdownAction) {
     if (Platform.OS === "ios") {
       pendingAction.current = action.onPress;
       setAnchor(null);
@@ -94,11 +83,7 @@ export default function DropdownMenu({
 
   return (
     <View ref={triggerRef} collapsable={false}>
-      <Pressable
-        style={sharedStyles.iconTarget}
-        onPress={openMenu}
-        disabled={disabled}
-      >
+      <Pressable style={sharedStyles.iconTarget} onPress={openMenu} disabled={disabled}>
         {trigger}
       </Pressable>
 
@@ -122,7 +107,12 @@ export default function DropdownMenu({
                 >
                   {action.icon}
 
-                  <Text style={[styles.actionText, { color: action.destructive ? colors.danger : action.color ?? colors.text }]}>
+                  <Text
+                    style={[
+                      styles.actionText,
+                      { color: action.destructive ? colors.danger : (action.color ?? colors.text) },
+                    ]}
+                  >
                     {action.label}
                   </Text>
                 </Pressable>

@@ -4,24 +4,18 @@ import { useRouter } from "expo-router";
 import BackIcon from "@/assets/icons/back.svg";
 
 import { colors } from "@/theme/colors";
-import { layout } from "@/theme/tokens";
+import { sharedStyles } from "@/theme/styles";
 
 export default function SpaceBackButton() {
   const router = useRouter();
 
   function goBack() {
-    if (router.canGoBack()) {
-      router.back();
-    } else {
-      router.replace("/(tabs)/spaces");
-    }
+    if (router.canGoBack()) router.back();
+    else router.replace("/(tabs)/spaces");
   }
 
   return (
-    <Pressable
-      style={styles.button}
-      onPress={goBack}
-    >
+    <Pressable style={styles.button} onPress={goBack}>
       <BackIcon width={20} height={20} color={colors.muted} />
     </Pressable>
   );
@@ -29,9 +23,7 @@ export default function SpaceBackButton() {
 
 const styles = StyleSheet.create({
   button: {
-    width: layout.touchTarget,
-    height: layout.touchTarget,
+    ...sharedStyles.iconTarget,
     alignItems: "flex-start",
-    justifyContent: "center",
   },
 });

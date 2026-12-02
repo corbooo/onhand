@@ -4,16 +4,21 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Link, useRouter } from "expo-router";
 
 import AccountIcon from "@/assets/icons/account.svg";
+import ForwardIcon from "@/assets/icons/forward.svg";
 import HomeIcon from "@/assets/icons/home.svg";
 import PersonalIcon from "@/assets/icons/personal_space.svg";
+import SpacesIcon from "@/assets/icons/spaces.svg";
 import OnHandWordmark from "@/assets/images/wordmark.svg";
 
 import CollapsibleTopBar, { useCollapsibleTopBar } from "@/components/ui/CollapsibleTopBar";
 import EmptyState from "@/components/ui/EmptyState";
 import LoadingIndicator from "@/components/ui/LoadingIndicator";
+import ResourceCard from "@/components/spaces/ResourceCard";
 import SpaceCard from "@/components/spaces/SpaceCard";
+import SectionHeading from "@/components/ui/SectionHeading";
 
 import { useSpaces } from "@/features/spaces/hooks/useSpaces";
+import { useRecentResources } from "@/features/spaces/hooks/useRecentResources";
 
 import { colors } from "@/theme/colors";
 import { sharedStyles } from "@/theme/styles";
@@ -21,21 +26,41 @@ import { layout, spacing } from "@/theme/tokens";
 
 export default function HomeScreen() {
   const router = useRouter();
-  const { spaces, loading, error, userId } = useSpaces();
+  const { spaces, loading, refreshing, error, refreshError, userId } = useSpaces();
   const { handleScroll, handleHeaderLayout, compactHeaderStyle } = useCollapsibleTopBar();
 
-  const previewSpaces = spaces.slice(0, 4);
+  const personalSpace = spaces.find((space) => space.is_personal);
+  const {
+    resources,
+    loading: resourcesLoading,
+    refreshing: resourcesRefreshing,
+    error: resourcesError,
+    refreshError: resourcesRefreshError,
+  } = useRecentResources();
 
   return (
-    <SafeAreaView style={sharedStyles.screen}>
+    <SafeAreaView style={[sharedStyles.screen, sharedStyles.topLevelScreen]}>
       <CollapsibleTopBar
         title="Home"
         icon={<HomeIcon width={26} height={26} color={colors.primary} />}
+        connection={
+          userId
+            ? {
+                refreshing: refreshing || resourcesRefreshing,
+                refreshError: refreshError ?? resourcesRefreshError,
+                ready: !loading && !resourcesLoading && !error && !resourcesError,
+              }
+            : undefined
+        }
         animatedStyle={compactHeaderStyle}
         trailing={
-          <Link href="/(tabs)/settings" asChild>
-            <Pressable style={styles.account}>
-              <AccountIcon width={26} height={26} color={colors.text} />
+          <Link href={userId ? "/(tabs)/settings" : "/sign-in"} asChild>
+            <Pressable
+              style={styles.account}
+              accessibilityRole="button"
+              accessibilityLabel={userId ? "Account settings" : "Sign in"}
+            >
+              <AccountIcon width={24} height={24} color={colors.text} />
             </Pressable>
           </Link>
         }
@@ -47,58 +72,115 @@ export default function HomeScreen() {
         scrollEventThrottle={16}
         showsVerticalScrollIndicator={false}
       >
-        <View onLayout={handleHeaderLayout}>
-          <View style={styles.header}>
-            <View style={styles.brand}>
-              <OnHandWordmark width="100%" height={112} />
-            </View>
+        <View style={styles.header} onLayout={handleHeaderLayout}>
+          <View style={styles.brand}>
+            <OnHandWordmark width="100%" height={112} />
           </View>
 
-          <View style={styles.hero}>
-            <Text style={[sharedStyles.title, styles.heroTitle]}>
-              Life, <Text style={styles.accent}>within reach.</Text>
-            </Text>
-
-            <Text style={[sharedStyles.subtitle, { textAlign: "center" }]}>
-              Everything in one place.
-            </Text>
-          </View>
-
-          <View style={sharedStyles.divider} />
-        </View>
-
-        <View style={[sharedStyles.rowBetween, styles.sectionHeader]}>
-          <Text style={sharedStyles.sectionTitle}>Your spaces</Text>
-
-          <Link href="/(tabs)/spaces" style={styles.viewAll}>
-            View all
-          </Link>
+          <Text style={styles.tagline}>
+            Life, <Text style={styles.accent}>within reach.</Text>
+          </Text>
         </View>
 
         {loading ? (
           <LoadingIndicator />
-        ) : error ? (
-          <Text style={sharedStyles.subtitle}>{error}</Text>
         ) : !userId ? (
           <EmptyState
             icon={<PersonalIcon width={48} height={48} color={colors.secondary} />}
-            title="You're not signed in"
+            title="Welcome to onhand"
             hint="Sign in or create an account"
             onPress={() => router.push("/sign-in")}
           />
-        ) : previewSpaces.length === 0 ? (
-          <EmptyState
-            icon={<PersonalIcon width={48} height={48} color={colors.secondary} />}
-            title="No spaces available"
-            hint="View your spaces"
-            onPress={() => router.push("/(tabs)/spaces")}
-          />
+        ) : error ? (
+          <Text style={sharedStyles.errorText}>{error}</Text>
         ) : (
-          <View style={styles.spaces}>
-            {previewSpaces.map((space) => (
-              <SpaceCard key={space.id} space={space} />
-            ))}
-          </View>
+          <>
+            <View style={sharedStyles.pageSection}>
+              <Text style={sharedStyles.sectionTitle}>Workspaces</Text>
+
+              <View style={styles.workspaceGrid}>
+                {personalSpace && (
+                  <View style={styles.workspaceColumn}>
+                    <SpaceCard space={personalSpace} featured />
+                  </View>
+                )}
+
+                <View style={styles.workspaceColumn}>
+                  <Link href="/(tabs)/spaces" asChild>
+                    <Pressable
+                      style={StyleSheet.flatten([sharedStyles.card, sharedStyles.workspaceTile, styles.allSpaces])}
+                    >
+                      <View style={sharedStyles.rowBetween}>
+                        <SpacesIcon width={32} height={32} color={colors.secondary} />
+                        <ForwardIcon width={16} height={16} color={colors.muted} />
+                      </View>
+
+                      <View style={styles.tileDetails}>
+                        <Text style={sharedStyles.sectionTitle}>All spaces</Text>
+                        <Text style={sharedStyles.caption}>Explore spaces</Text>
+                      </View>
+                    </Pressable>
+                  </Link>
+                </View>
+              </View>
+            </View>
+
+            {personalSpace && (
+              <View style={sharedStyles.pageSection}>
+                <SectionHeading
+                  title="Quick access"
+                  action={
+                    <Link href="/(tabs)/spaces" style={sharedStyles.actionText}>
+                      View all
+                    </Link>
+                  }
+                />
+
+                {resourcesLoading ? (
+                  <LoadingIndicator />
+                ) : resourcesError ? (
+                  <Text style={sharedStyles.caption}>{resourcesError}</Text>
+                ) : resources.length === 0 ? (
+                  <EmptyState
+                    title="Nothing to show yet"
+                    hint="Create a list or inventory in your space"
+                    onPress={() =>
+                      router.push({
+                        pathname: "/spaces/[spaceId]",
+                        params: { spaceId: personalSpace.id },
+                      })
+                    }
+                  />
+                ) : (
+                  resources.map((resource) => (
+                    <ResourceCard
+                      key={`${resource.type}:${resource.id}`}
+                      resource={resource}
+                      spaceName={spaces.find((space) => space.id === resource.space_id)?.name}
+                    />
+                  ))
+                )}
+              </View>
+            )}
+
+            <View style={styles.footer}>
+              <Text style={sharedStyles.sectionTitle}>Make room for what matters.</Text>
+
+              <Text style={styles.footerDescription}>Plan what you need. Organize what you have.</Text>
+
+              {personalSpace && (
+                <Link
+                  href={{
+                    pathname: "/spaces/[spaceId]",
+                    params: { spaceId: personalSpace.id },
+                  }}
+                  style={sharedStyles.actionText}
+                >
+                  Start Organizing
+                </Link>
+              )}
+            </View>
+          </>
         )}
       </Animated.ScrollView>
     </SafeAreaView>
@@ -108,39 +190,49 @@ export default function HomeScreen() {
 const styles = StyleSheet.create({
   header: {
     alignItems: "center",
-  },
-  brand: {
-    width: "95%",
-    maxWidth: 340,
-  },
-  account: {
-    width: layout.touchTarget,
-    height: layout.touchTarget,
-    borderRadius: layout.touchTarget / 2,
-    backgroundColor: colors.surface,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  hero: {
-    alignItems: "center",
-    marginTop: spacing.md,
+    marginTop: spacing.lg,
     marginBottom: spacing.lg,
     gap: spacing.sm,
   },
-  heroTitle: {
+  brand: {
+    width: "90%",
+    maxWidth: 320,
+  },
+  tagline: {
+    ...sharedStyles.sectionTitle,
     textAlign: "center",
   },
   accent: {
     color: colors.primary,
   },
-  sectionHeader: {
-    marginBottom: spacing.md,
+  account: {
+    ...sharedStyles.iconTarget,
+    ...sharedStyles.outline,
+    borderRadius: layout.touchTarget / 2,
+    backgroundColor: colors.surface,
   },
-  viewAll: {
-    color: colors.secondary,
-    fontWeight: "500",
+  workspaceGrid: {
+    flexDirection: "row",
+    alignItems: "stretch",
+    gap: spacing.sm,
   },
-  spaces: {
-    gap: spacing.md,
+  workspaceColumn: {
+    flex: 1,
+    minWidth: 0,
+  },
+  allSpaces: {
+    borderColor: colors.border,
+  },
+  tileDetails: {
+    gap: spacing.xs,
+  },
+  footer: {
+    alignItems: "center",
+    gap: spacing.sm,
+    paddingVertical: spacing.lg,
+  },
+  footerDescription: {
+    ...sharedStyles.subtitle,
+    textAlign: "center",
   },
 });
