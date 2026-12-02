@@ -1,9 +1,7 @@
 import { StyleSheet, Text, View } from "react-native";
 
-import EditIcon from "@/assets/icons/edit.svg";
 import MoveIcon from "@/assets/icons/move.svg";
-import RestoreIcon from "@/assets/icons/restore.svg";
-import TrashIcon from "@/assets/icons/trash.svg";
+import RemoveIcon from "@/assets/icons/remove_from_folder.svg";
 
 import DragHandle from "@/components/ui/DragHandle";
 import DropdownMenu from "@/components/ui/DropdownMenu";
@@ -78,7 +76,7 @@ export default function InventoryItemRow({
               ? [
                   {
                     label: "Remove from folder",
-                    icon: <RestoreIcon width={20} height={20} color={colors.folder} />,
+                    icon: <RemoveIcon width={20} height={20} color={colors.folder} />,
                     color: colors.folder,
                     onPress: onRemoveFromFolder,
                   },
