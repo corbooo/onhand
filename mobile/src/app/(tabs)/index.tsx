@@ -20,15 +20,12 @@ import SectionHeading from "@/components/ui/SectionHeading";
 import { useSpaces } from "@/features/spaces/hooks/useSpaces";
 import { useRecentResources } from "@/features/spaces/hooks/useRecentResources";
 
-import { useAuth } from "@/context/AuthContext";
-
 import { colors } from "@/theme/colors";
 import { sharedStyles } from "@/theme/styles";
-import { spacing } from "@/theme/tokens";
+import { layout, spacing } from "@/theme/tokens";
 
 export default function HomeScreen() {
   const router = useRouter();
-  const { session } = useAuth();
   const { spaces, loading, refreshing, error, refreshError, userId } = useSpaces();
   const { handleScroll, handleHeaderLayout, compactHeaderStyle } = useCollapsibleTopBar();
 
@@ -40,8 +37,6 @@ export default function HomeScreen() {
     error: resourcesError,
     refreshError: resourcesRefreshError,
   } = useRecentResources();
-
-  const previewResources = resources;
 
   return (
     <SafeAreaView style={[sharedStyles.screen, sharedStyles.topLevelScreen]}>
@@ -59,15 +54,13 @@ export default function HomeScreen() {
         }
         animatedStyle={compactHeaderStyle}
         trailing={
-          <Link href="/(tabs)/settings" asChild>
-            <Pressable style={styles.account}>
-              <View style={styles.accountIcon}>
-                <AccountIcon width={30} height={30} color={colors.text} />
-              </View>
-
-              <Text style={sharedStyles.caption} numberOfLines={1}>
-                {session?.user.email ?? "Account"}
-              </Text>
+          <Link href={userId ? "/(tabs)/settings" : "/sign-in"} asChild>
+            <Pressable
+              style={styles.account}
+              accessibilityRole="button"
+              accessibilityLabel={userId ? "Account settings" : "Sign in"}
+            >
+              <AccountIcon width={24} height={24} color={colors.text} />
             </Pressable>
           </Link>
         }
@@ -147,7 +140,7 @@ export default function HomeScreen() {
                   <LoadingIndicator />
                 ) : resourcesError ? (
                   <Text style={sharedStyles.caption}>{resourcesError}</Text>
-                ) : previewResources.length === 0 ? (
+                ) : resources.length === 0 ? (
                   <EmptyState
                     title="Nothing to show yet"
                     hint="Create a list or inventory in your space"
@@ -159,7 +152,7 @@ export default function HomeScreen() {
                     }
                   />
                 ) : (
-                  previewResources.map((resource) => (
+                  resources.map((resource) => (
                     <ResourceCard
                       key={`${resource.type}:${resource.id}`}
                       resource={resource}
@@ -213,15 +206,9 @@ const styles = StyleSheet.create({
     color: colors.primary,
   },
   account: {
-    maxWidth: 112,
-    alignItems: "center",
-    gap: spacing.xs,
-  },
-  accountIcon: {
-    ...sharedStyles.center,
-    width: 56,
-    height: 56,
-    borderRadius: 28,
+    ...sharedStyles.iconTarget,
+    ...sharedStyles.outline,
+    borderRadius: layout.touchTarget / 2,
     backgroundColor: colors.surface,
   },
   workspaceGrid: {

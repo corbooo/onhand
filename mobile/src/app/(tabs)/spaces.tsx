@@ -69,7 +69,7 @@ export default function SpacesScreen() {
             <View style={sharedStyles.pageSection}>
               <Text style={sharedStyles.sectionLabel}>Your workspace</Text>
               {personalSpace ? (
-                <SpaceCard space={personalSpace} featured />
+                <SpaceCard space={personalSpace} featured expanded />
               ) : (
                 <Text style={sharedStyles.caption}>Your personal space is unavailable.</Text>
               )}

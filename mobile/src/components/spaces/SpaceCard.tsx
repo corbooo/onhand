@@ -14,22 +14,36 @@ import { radius, spacing } from "@/theme/tokens";
 type SpaceCardProps = {
   space: Space;
   featured?: boolean;
+  expanded?: boolean;
 };
 
-export default function SpaceCard({ space, featured = false }: SpaceCardProps) {
+export default function SpaceCard({ space, featured = false, expanded = false }: SpaceCardProps) {
   const Icon = space.is_personal ? PersonalIcon : SharedIcon;
   const name = space.is_personal ? "Personal Space" : space.name;
-  const description = space.is_personal ? "Your private workspace" : "Shared workspace";
+  const description = space.is_personal
+    ? expanded
+      ? "Your lists and inventories, all in one place."
+      : "Your private workspace"
+    : "Shared workspace";
 
-  const icon = <Icon width={32} height={32} color={colors.secondary} />;
-  const arrow = <ForwardIcon width={16} height={16} color={featured ? colors.secondary : colors.muted} />;
+  const iconSize = expanded ? 36 : 32;
+  const arrowSize = expanded ? 20 : 16;
+
+  const icon = <Icon width={iconSize} height={iconSize} color={colors.secondary} />;
+  const arrow = <ForwardIcon width={arrowSize} height={arrowSize} color={featured ? colors.secondary : colors.muted} />;
 
   const details = (
     <View style={featured ? styles.details : sharedStyles.itemDetails}>
-      <Text style={featured ? sharedStyles.sectionTitle : sharedStyles.itemTitle} numberOfLines={2}>
+      <Text
+        style={expanded ? sharedStyles.title : featured ? sharedStyles.sectionTitle : sharedStyles.itemTitle}
+        numberOfLines={2}
+      >
         {name}
       </Text>
-      <Text style={[sharedStyles.caption, featured && styles.featuredCaption]}>{description}</Text>
+
+      <Text style={[expanded ? sharedStyles.subtitle : sharedStyles.caption, featured && styles.featuredCaption]}>
+        {description}
+      </Text>
     </View>
   );
 
@@ -41,6 +55,7 @@ export default function SpaceCard({ space, featured = false }: SpaceCardProps) {
           sharedStyles.outlinedCard,
           featured ? sharedStyles.workspaceTile : styles.compact,
           featured && styles.featured,
+          expanded && styles.expanded,
         ])}
       >
         {featured ? (
@@ -68,6 +83,12 @@ const styles = StyleSheet.create({
     backgroundColor: colors.spaceSurface,
     borderColor: colors.spaceBorder,
   },
+  expanded: {
+    minHeight: 160,
+  },
+  featuredCaption: {
+    color: colors.spaceMuted,
+  },
   compact: {
     ...sharedStyles.row,
     gap: spacing.md,
@@ -79,8 +100,5 @@ const styles = StyleSheet.create({
   },
   details: {
     gap: spacing.xs,
-  },
-  featuredCaption: {
-    color: colors.spaceMuted,
   },
 });

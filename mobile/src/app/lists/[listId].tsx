@@ -330,13 +330,7 @@ export default function ListScreen() {
           ) : (
             <View style={styles.itemSections}>
               {activeItems.length > 0 && (
-                <View style={sharedStyles.rowBetween}>
-                  <Text style={sharedStyles.sectionTitle}>Active items</Text>
-
-                  {activeItems.length > 0 && (
-                    <SectionHeading title="Active items" reorderable={activeItems.length > 1 && !busy} />
-                  )}
-                </View>
+                <SectionHeading title="Active items" reorderable={activeItems.length > 1 && !busy} />
               )}
 
               {activeItems.length > 0 ? (
