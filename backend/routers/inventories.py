@@ -122,7 +122,7 @@ def get_inventory_detail(
                 SELECT id, name, quantity, unit, low_stock_threshold, folder_id
                 FROM public.inventory_items
                 WHERE inventory_id = %s
-                ORDER BY position NULLS LAST, created_at, id;
+                ORDER BY position, created_at, id;
             """,
                 (inventory_id,),
             )
@@ -379,29 +379,6 @@ def create_inventory_item(
         with conn.cursor() as cursor:
             lock_owned_inventory(cursor, inventory_id, user_id)
             validate_inventory_folder(cursor, inventory_id, data.folder_id)
-
-            cursor.execute(
-                """
-                WITH pending_items AS (
-                    SELECT id,
-                        (
-                            SELECT COALESCE(MAX(position), -1)
-                            FROM public.inventory_items
-                            WHERE inventory_id = %s
-                        ) + ROW_NUMBER() OVER (
-                            ORDER BY created_at, id
-                        ) AS new_position
-                    FROM public.inventory_items
-                    WHERE inventory_id = %s
-                        AND position IS NULL
-                )
-                UPDATE public.inventory_items AS item
-                SET position = pending_items.new_position
-                FROM pending_items
-                WHERE item.id = pending_items.id;
-            """,
-                [inventory_id, inventory_id],
-            )
 
             cursor.execute(
                 """
