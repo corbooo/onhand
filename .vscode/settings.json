@@ -19,6 +19,8 @@
   "[typescript][typescriptreact][javascript][javascriptreact][json]": {
     "editor.defaultFormatter": "esbenp.prettier-vscode"
   },
+  
+  "typescript.tsdk": "mobile/node_modules/typescript/lib",
 
   "files.exclude": {
     "**/__pycache__": true,
@@ -26,5 +28,6 @@
     "**/.venv": true,
     "**/node_modules": true,
     "**/.expo": true
-  }
+  },
+  "js/ts.tsdk.path": "mobile/node_modules/typescript/lib"
 }

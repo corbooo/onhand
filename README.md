@@ -2,88 +2,100 @@
 
 **Life, within reach.**
 
-OnHand is a mobile-first application for organizing shopping lists, inventories, and everyday essentials. It is designed around personal workspaces, with collaborative workspaces planned for a future release.
+OnHand is a mobile-first application for organizing shopping lists, inventories, and everyday essentials. It brings personal organization into one connected workspace, with collaborative spaces planned for a future release.
 
 ## Features
 
-- Personal Space provisioned automatically when an account is created.
-- Create, rename, and delete lists and inventories.
-- Check off list items, save items for later, restore or remove entire sections, and reorder active items.
-- Track optional inventory quantities, units, and low-stock thresholds.
-- Organize inventory items into folders, move items between folders, and reorder folders and items.
-- Link an inventory to a list in the same space.
-- Quickly access the three most recently modified resources from Home.
-- Keep previously loaded resources available through a persistent local cache, with background refresh, limited read retries, and connection indicators.
-- Email/password authentication and a Google OAuth sign-in flow (requires provider and redirect configuration).
+- **Personal Space:** Automatically created for each new account.
+- **Lists:** Create, rename, delete, check off, reorder, and save items for later. Restore or remove entire completed and saved sections.
+- **Inventories:** Track optional quantities, units, and low-stock thresholds. Organize items into folders and reorder items and folders.
+- **Linked resources:** Connect an inventory to a list in the same space.
+- **Quick Access:** Open up to three recently modified resources from Home.
+- **Connection resilience:** Persistent read cache, foreground refresh, bounded read retries, and optimistic updates with rollback.
+- **Authentication:** Email/password and Google OAuth sign-in (Google requires provider and redirect configuration).
 
-Cached resources are read-only until a successful refresh. New or previously uncached resources require connectivity. The backend remains the source of truth.
-
-Shared-space invitations and membership permissions, resource folders within spaces, and transferring items between linked lists and inventories are planned; they are not implemented as collaborative or transfer workflows yet.
+Shared-space memberships, invitations, resource folders within spaces, and linked-resource item transfers/restocking workflows are planned, not completed features. Offline editing is not supported. Cached data may be stale and is read-only until refreshed; access also depends on the authentication session.
 
 ## Technology
 
 | Layer | Technology |
 | --- | --- |
-| Client | React Native, Expo, Expo Router, TypeScript |
-| API | Python, FastAPI, psycopg |
-| Data | PostgreSQL, Supabase migrations |
+| Mobile | React Native, Expo, Expo Router, TypeScript |
+| API | Python 3.13 development target, FastAPI, Psycopg |
+| Database | PostgreSQL, Supabase CLI migrations |
 | Authentication | Supabase Auth |
 | Local cache | expo-sqlite key-value storage |
-| Android distribution | Expo Application Services (EAS) |
+| Hosting | Render (FastAPI), Supabase (PostgreSQL and Auth) |
+| Distribution | EAS internal Android builds |
+| Development | VS Code, Git, Prettier, Ruff, unittest |
 
-The mobile app sends authenticated HTTP requests to FastAPI. FastAPI verifies the Supabase access token, checks resource access, and reads or modifies PostgreSQL. The current authorization model grants access based on space ownership.
+## Architecture
+
+```text
+Mobile screen → Feature hook → API function → HTTP client
+                                                    │
+                                             FastAPI router
+                                                    │
+                                      Authentication / authorization
+                                                    │
+                                               PostgreSQL
+```
+
+The app signs in directly through Supabase Auth. Its HTTP client attaches the Supabase access token to API requests. FastAPI verifies the token, checks space ownership, validates input, and performs database operations. PostgreSQL constraints enforce data integrity. Application tables are not intended to be accessed directly by mobile clients; RLS remains enabled and application table privileges for public client roles are restricted by migration.
+
+The backend is the source of truth. Local cache entries are scoped to user, environment and resource. Read failures may retain previously retrieved data; access denials remove the affected cached entry. Mutations are not automatically retried because a timed-out write may already have committed on the server.
 
 ## Local development
 
-Use a development database and account. Do not use production credentials for local testing.
+Use a local database and test account rather than production credentials.
 
 ### Prerequisites
 
-- Node.js and npm compatible with the Expo version locked in `mobile/package-lock.json`.
-- Python 3.10 or newer.
-- Docker running locally for Supabase.
-- A physical Android/iOS device with a compatible development build, an emulator, or a web browser.
+- Node.js and npm compatible with the committed Expo dependencies.
+- Python 3.13 (the current development target).
+- Docker Desktop or another compatible running Docker environment.
+- VS Code with the recommended extensions, and an emulator, browser, or compatible development build.
 
 ### 1. Start local Supabase
 
 From the repository root:
 
-```bash
+```sh
 npm ci
 npx supabase start
 npx supabase migration up --local
 npx supabase status
 ```
 
-Use the local API URL, publishable (or local anon) key, and PostgreSQL connection details reported by the CLI. Local accounts and data are separate from production. Stopping and restarting Supabase normally retains local data; a database reset is destructive and is not part of routine startup.
+Use the actual local connection values reported by the CLI. Local accounts and data are separate from production. Local Studio is normally available at http://127.0.0.1:54323. Do not reset the database as part of routine startup.
 
-### 2. Configure and start FastAPI
+### 2. Start FastAPI
 
 From `backend/`:
 
-```bash
+```sh
 python -m venv .venv
 ```
 
-Activate the environment:
+Activate on macOS/Linux:
 
-```bash
-# macOS / Linux
+```sh
 source .venv/bin/activate
 ```
 
+Or on Windows PowerShell:
+
 ```powershell
-# Windows PowerShell
-.venv\Scripts\Activate.ps1
+.\.venv\Scripts\Activate.ps1
 ```
 
-Install dependencies:
+Install dependencies (including development tools):
 
-```bash
-python -m pip install -r requirements.txt
+```sh
+python -m pip install -r requirements-dev.txt
 ```
 
-Create `backend/.env` using values from the local Supabase instance:
+Create `backend/.env` using the local Supabase values:
 
 ```dotenv
 SUPABASE_URL=http://127.0.0.1:54321
@@ -96,23 +108,25 @@ DB_PASSWORD=REPLACE_WITH_LOCAL_DATABASE_PASSWORD
 DB_SSLMODE=disable
 ```
 
-These are examples for the default local ports. Use the actual credentials and ports reported by Supabase. For a hosted database, use the correct connection settings and required TLS configuration; do not disable TLS in production.
+These are default local ports and example settings. Use the actual credentials. Hosted connections require the appropriate TLS configuration; do not disable TLS in production.
 
-Start the backend:
-
-```bash
-fastapi dev main.py --host 0.0.0.0
+```sh
+python -m uvicorn main:app --reload --host 0.0.0.0
 ```
 
-Use `0.0.0.0` only on a trusted development network when device access is needed. API documentation is available at `http://127.0.0.1:8000/docs`.
+Use a trusted development network when binding to all interfaces. Bind to `127.0.0.1` when only the local computer needs access. API documentation is at http://127.0.0.1:8000/docs.
 
-- `GET /health`: checks whether the API responds, not whether the database is healthy.
-- `GET /me`: verifies an authenticated user.
-- `GET /spaces/recent-resources`: returns up to three recently modified resources visible to the current owner.
+| Endpoint | Purpose |
+| --- | --- |
+| `GET /health` | API liveness |
+| `GET /ready` | Database connectivity (not migration verification) |
+| `GET /me` | Authenticated identity |
+| `GET /spaces/{space_id}/resources` | Combined list and inventory collection |
+| `GET /spaces/recent-resources` | Three most recently modified resources |
 
-### 3. Configure and start the client
+### 3. Start the mobile client
 
-From `mobile/`, create `.env.local`:
+From `mobile/`, create `.env.local` (or use your existing ignored `.env` without conflicting values):
 
 ```dotenv
 EXPO_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321
@@ -120,121 +134,152 @@ EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY=REPLACE_WITH_LOCAL_PUBLISHABLE_KEY
 EXPO_PUBLIC_API_URL=http://127.0.0.1:8000
 ```
 
-Use addresses reachable from the client:
+Change both host addresses to match the client:
 
-| Client | Host address for local services |
+| Client | Host address |
 | --- | --- |
 | Browser on development computer | `127.0.0.1` |
-| Standard Android emulator | `10.0.2.2` |
-| Physical phone on same network | Development computer's LAN IP |
+| Standard Android Studio emulator | `10.0.2.2` |
+| Physical phone on same trusted network | Development computer's LAN IP |
 
-Both the Supabase URL and FastAPI URL must be reachable from the client. The backend and client must use the same Supabase environment, even when their network addresses differ. The backend currently allows local web origins `http://localhost:8081` and `http://127.0.0.1:8081`.
+FastAPI and the mobile client must use the same Supabase environment even if their network addresses differ. The backend permits local web origins `http://localhost:8081` and `http://127.0.0.1:8081`.
 
-Install and start:
-
-```bash
+```sh
 npm ci
 npm start
 ```
 
-For Google sign-in, enable the provider in the relevant Supabase environment and allow the callback generated for your client. Native builds use the `onhand` scheme and `auth/callback` route. Provider configuration and platform-specific OAuth behavior must be verified separately.
+Use `npx expo start --clear` after changing environment values if the client still uses stale configuration. Google sign-in requires provider setup and permitted callback URLs; native builds use the `onhand` scheme and `auth/callback` route.
 
-`EXPO_PUBLIC_*` values are embedded in the client bundle. Never put database passwords, service-role keys, or other private credentials in them.
+All `EXPO_PUBLIC_*` values are embedded in the app. Never put database passwords, service-role keys, or private credentials in them. Keep environment files out of Git.
 
-## Project structure
+## Repository guide
 
 ```text
 onhand/
+  .vscode/             Editor configuration and recommended extensions
   backend/
-    routers/          HTTP endpoints and resource operations
-    auth.py           Supabase access-token verification
-    permissions.py    Space ownership checks
-    config.py         Server environment configuration
-    database.py       PostgreSQL connection pool
-    schemas.py        Request and response models
-    main.py           FastAPI application and lifespan
+    routers/           Spaces, lists and inventories HTTP endpoints
+    tests/             Automated backend tests
+    auth.py            Supabase token verification
+    permissions.py     Ownership checks and resource locks
+    reorder.py         Shared database ordering operations
+    database.py        Connection pool and readiness check
+    schemas.py         Pydantic request and response models
+    config.py          Server environment settings
+    main.py            FastAPI entry point, logging and error handling
+    pyproject.toml     Ruff configuration
   mobile/
-    assets/           Icons and branding
+    assets/            Icons and branding
     src/
-      app/            Expo Router screens and route layouts
-      components/     Dialogs, navigation, resource cards, shared UI
-      context/        Authentication and screen action providers
-      features/       Feature API functions, data types, and hooks
-      hooks/          Shared resource and foreground lifecycle hooks
-      lib/            HTTP client, cache, retry, reorder and Supabase utilities
-      theme/          Semantic colors, spacing, typography, shared styles
-      types/          SVG module declarations
-    app.json          Expo configuration and application version
-    eas.json          EAS build profiles
+      app/             Expo Router screens and layouts
+      components/      Shared UI, dialogs and navigation
+      context/         Authentication and screen actions
+      features/        Feature-specific API, types, hooks and utilities
+      hooks/           Shared data, mutation and lifecycle logic
+      lib/             Networking, cache, retry, reorder and Supabase
+      theme/           Colors, tokens and shared styles
+      types/           Shared resource types and SVG declarations
+    app.json           Expo configuration and native version
+    eas.json           Build profiles
   supabase/
-    config.toml       Local Supabase configuration
-    migrations/       Versioned database schema changes
+    config.toml        Local database and Auth configuration
+    migrations/        Forward-only database changes
 ```
 
-## Caching and data flow
+### Where to make changes
 
-OnHand loads cached data first, then requests a fresh server response when the relevant screen gains focus or the app returns to the foreground. Cache keys are scoped to the account, environment, and resource. Reads use timeouts and limited retries. List and inventory mutations distinguish optimistic display state from the last server-confirmed snapshot.
+| Goal | Start here |
+| --- | --- |
+| Home, Spaces or Settings layout | `mobile/src/app/(tabs)/` |
+| List or inventory screen | `mobile/src/app/lists/[listId].tsx` or `app/inventories/[inventoryId].tsx` (under `mobile/src/`) |
+| Appearance of a reusable card or input | `mobile/src/components/` |
+| Color, spacing or shared typography | `mobile/src/theme/` |
+| Feature behavior and optimistic updates | `mobile/src/features/` and `hooks/useResourceDetail.ts` (under `mobile/src/`) |
+| HTTP, authentication or cache failure | `mobile/src/lib/`, `mobile/src/context/`, `backend/auth.py` |
+| API endpoint or authorization | `backend/routers/`, `backend/permissions.py` |
+| Data validation | `backend/schemas.py`, feature types and utilities |
+| Database column, constraint or index | New file in `supabase/migrations/` |
 
-A cache is not a second authoritative database. It can be stale, and an unavailable or expired authentication session can prevent cached data from loading. Offline editing and live collaboration are not supported yet.
+Open the repository root in VS Code. Use Quick Open (`Ctrl+P` / `Cmd+P`), Go to Definition (`F12`), Find All References (`Shift+F12`) and workspace search (`Ctrl+Shift+F` / `Cmd+Shift+F`) rather than navigating every folder manually.
+
+### Example: updating an inventory item
+
+`app/inventories/[inventoryId].tsx` handles the form → inventory utilities validate the draft → `useInventory` and `useResourceDetail` manage the mutation → `features/inventories/api.ts` sends the request → `backend/routers/inventories.py` verifies access and updates PostgreSQL → the response updates UI and confirmed cache.
 
 ## Development checks
 
 From `mobile/`:
 
-```bash
-npx tsc --noEmit
-npm run format:check
-```
-
-To apply the configured formatter:
-
-```bash
+```sh
 npm run format
+npm run check
+npx expo-doctor
 ```
 
-From `backend/`:
+From `backend/` with the virtual environment active:
 
-```bash
-python -m compileall -q main.py auth.py config.py database.py permissions.py schemas.py routers
+```sh
+python -m ruff check .
+python -m ruff format --check .
+python -m unittest discover -s tests -v
 ```
 
-The current repository does not contain a comprehensive automated test suite. Before releases, exercise authentication, account isolation, list and inventory mutations, folder movement and deletion, ordering, linked-list navigation, Quick Access ordering, offline read-only behavior, foreground refresh, and failed-request recovery. Run tests against a local or staging database, not live user data.
+To apply Python formatting and supported lint corrections:
+
+```sh
+python -m ruff check . --fix
+python -m ruff format .
+```
+
+Current automated tests cover request validation and omitted versus explicitly null fields. They do not establish end-to-end correctness or authorization isolation. Before release, manually test account provisioning, two-account access isolation, resource creation and deletion, list states, inventory quantities and folders, ordering, linked resources, Quick Access, cache refresh and recovery from failed connections.
 
 ## Database migrations
 
-Create schema changes with:
+From the repository root:
 
-```bash
+```sh
 npx supabase migration new descriptive_name
 npx supabase migration up --local
 ```
 
-Run commands from the repository root. Keep applied migrations immutable; use a new migration to change an existing schema. Review and test migrations locally before applying them to a linked production project.
+Keep applied migrations immutable. Use a new migration to change existing schema. For production, verify the linked project and backup, then inspect migration history and the dry run:
 
-## Android preview builds
-
-Before releasing, confirm the production database schema, deployed FastAPI version, and EAS preview environment agree. Verify the linked Supabase project and back up production data before applying new migrations.
-
-From `mobile/`:
-
-```bash
-npx eas-cli@latest build --platform android --profile preview
+```sh
+npx supabase migration list --remote
+npx supabase db push --remote --dry-run
 ```
 
-The preview profile uses internal distribution. The installed app does not need a running local Expo server when configured with the deployed backend.
+Only apply reviewed migrations during a coordinated release:
 
-- `expo.version` in `mobile/app.json` is the user-facing release version, for example `1.1.0`.
-- The Android build number is managed remotely by EAS and automatically increments for the configured preview and production profiles.
-- Settings shows the native version and build number when available.
+```sh
+npx supabase db push --remote
+```
 
-Keep the Android package identity and signing credentials consistent so users can install compatible updates without losing existing app data.
+Never use `db reset` on production. Merging code does not automatically apply database migrations.
+
+## Android internal release
+
+1. Finish local checks and review the release branch. Verify production backup, migration history, backend database-role permissions, and EAS environment values.
+2. Coordinate schema and backend changes before merging into an auto-deployed branch. For the 1.1.0 release, avoid application writes during the migration/deploy window: the timestamp triggers introduce parent-row updates and the previous backend does not consistently acquire parent locks before child updates. Apply the reviewed migrations and deploy the corrected backend promptly. For future incompatible changes, use a staged compatible rollout or maintenance window.
+3. Verify production `/health`, `/ready`, existing account access and the new and legacy API routes. Test against disposable data, not existing family resources.
+4. Check the EAS environment selected by the `preview` build profile. Set its public API URL to `https://onhand.onrender.com` and its Supabase URL and publishable key to the same hosted project used by Render. Do not accidentally build against local addresses.
+5. From `mobile/`, build the internal Android APK:
+
+   ```sh
+   npx eas-cli@latest build --platform android --profile preview
+   ```
+
+6. Install the APK over the existing app on a test device and verify account access, saved data, all major workflows, cold starts and offline read behavior before distributing it.
+
+The user-facing version is `expo.version` in `mobile/app.json`. EAS manages the remote build number and auto-increments preview and production builds. Preserve the existing Android package name and signing key to support in-place upgrades. The internal preview APK does not require a local Expo development server.
 
 ## Roadmap
 
-- Shared spaces, invitations, memberships, and authorization.
+- Shared spaces, invitations, memberships and authorization.
 - Space-level resource folders.
-- Item transfers and restocking workflows between linked lists and inventories.
-- More complete automated testing, reliability improvements, and release checks.
+- Item transfers and restocking workflows between linked resources.
+- Expanded automated tests, reliability improvements and release automation.
 
 ---
 

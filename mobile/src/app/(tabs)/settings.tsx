@@ -180,13 +180,6 @@ export default function SettingsScreen() {
               </View>
             </View>
           ))}
-
-          <View style={sharedStyles.separator} />
-
-          <View style={sharedStyles.rowBetween}>
-            <Text style={sharedStyles.itemTitle}>Release</Text>
-            <Text style={sharedStyles.subtitle}>Development</Text>
-          </View>
         </View>
 
         <View style={styles.footer}>
@@ -221,13 +214,10 @@ const styles = StyleSheet.create({
     gap: spacing.md,
   },
   accountIcon: {
-    width: layout.touchTarget,
-    height: layout.touchTarget,
+    ...sharedStyles.iconTarget,
+    ...sharedStyles.outline,
     borderRadius: layout.touchTarget / 2,
-    borderWidth: 1,
     borderColor: colors.borderCool,
-    alignItems: "center",
-    justifyContent: "center",
   },
   action: {
     minHeight: layout.touchTarget,
