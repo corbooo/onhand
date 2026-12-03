@@ -18,6 +18,10 @@ export function getSpaces(): Promise<Space[]> {
   return apiGet<Space[]>("/spaces");
 }
 
+export function createSpace(name: string): Promise<Space> {
+  return apiPost<Space>("/spaces", { name });
+}
+
 export function getSpaceResources(spaceId: string): Promise<SpaceResource[]> {
   return apiGet<SpaceResource[]>(`/spaces/${spaceId}/resources`);
 }

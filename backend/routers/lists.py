@@ -5,7 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException
 
 from auth import get_current_user_id
 from database import get_connection
-from permissions import lock_owned_list, require_owned_space
+from permissions import lock_accessible_list, require_space_access
 from reorder import reorder_collection
 from schemas import (
     ItemReorderRequest,
@@ -26,7 +26,7 @@ ListItemSection = Literal["checked", "saved_for_later"]
 def get_space_lists(space_id: UUID, user_id: UUID = Depends(get_current_user_id)):
     with get_connection() as conn:
         with conn.cursor() as cursor:
-            require_owned_space(cursor, space_id, user_id)
+            require_space_access(cursor, space_id, user_id)
 
             cursor.execute(
                 """
@@ -105,7 +105,7 @@ def rename_list(
 def delete_list(list_id: UUID, user_id: UUID = Depends(get_current_user_id)):
     with get_connection() as conn:
         with conn.cursor() as cursor:
-            lock_owned_list(cursor, list_id, user_id)
+            lock_accessible_list(cursor, list_id, user_id)
 
             cursor.execute(
                 """
@@ -166,7 +166,7 @@ def create_list_item(
 ):
     with get_connection() as conn:
         with conn.cursor() as cursor:
-            lock_owned_list(cursor, list_id, user_id)
+            lock_accessible_list(cursor, list_id, user_id)
 
             cursor.execute(
                 """
@@ -214,7 +214,7 @@ def update_list_item(
 
     with get_connection() as conn:
         with conn.cursor() as cursor:
-            lock_owned_list(cursor, list_id, user_id)
+            lock_accessible_list(cursor, list_id, user_id)
 
             cursor.execute(
                 """
@@ -254,7 +254,7 @@ def restore_section_items(
 ):
     with get_connection() as conn:
         with conn.cursor() as cursor:
-            lock_owned_list(cursor, list_id, user_id)
+            lock_accessible_list(cursor, list_id, user_id)
 
             cursor.execute(
                 """
@@ -280,7 +280,7 @@ def delete_section_items(
 ):
     with get_connection() as conn:
         with conn.cursor() as cursor:
-            lock_owned_list(cursor, list_id, user_id)
+            lock_accessible_list(cursor, list_id, user_id)
 
             cursor.execute(
                 """
@@ -305,7 +305,7 @@ def delete_checked_items(list_id: UUID, user_id: UUID = Depends(get_current_user
 def delete_list_item(list_id: UUID, item_id: UUID, user_id: UUID = Depends(get_current_user_id)):
     with get_connection() as conn:
         with conn.cursor() as cursor:
-            lock_owned_list(cursor, list_id, user_id)
+            lock_accessible_list(cursor, list_id, user_id)
 
             cursor.execute(
                 """

@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -10,15 +11,17 @@ import SpacesIcon from "@/assets/icons/spaces.svg";
 import CollapsibleTopBar, { useCollapsibleTopBar } from "@/components/ui/CollapsibleTopBar";
 import EmptyState from "@/components/ui/EmptyState";
 import LoadingIndicator from "@/components/ui/LoadingIndicator";
+import NameDialog from "@/components/dialogs/NameDialog";
 import PageHeader from "@/components/ui/PageHeader";
 import SpaceCard from "@/components/spaces/SpaceCard";
 
 import { useScreenActions } from "@/context/MenuContext";
 import { useSpaces } from "@/features/spaces/hooks/useSpaces";
+import { createSpace } from "@/features/spaces/api";
+import { getErrorMessage } from "@/lib/errors";
 
 import { colors } from "@/theme/colors";
 import { sharedStyles } from "@/theme/styles";
-import { spacing } from "@/theme/tokens";
 
 export default function SpacesScreen() {
   const router = useRouter();
@@ -28,7 +31,46 @@ export default function SpacesScreen() {
   const personalSpace = spaces.find((space) => space.is_personal);
   const sharedSpaces = spaces.filter((space) => !space.is_personal);
 
-  useScreenActions([{ id: "create-space", label: "New Space", enabled: false }]);
+  const [name, setName] = useState<string | null>(null);
+  const [nameError, setNameError] = useState<string | null>(null);
+  const [creating, setCreating] = useState(false);
+
+  const canCreate = !!userId && !loading && !refreshing && !error && !refreshError && !creating;
+
+  function openEditor() {
+    setNameError(null);
+    setName("");
+  }
+
+  async function saveSpace() {
+    if (!canCreate || !name?.trim()) return;
+
+    setCreating(true);
+    setNameError(null);
+
+    try {
+      const space = await createSpace(name.trim());
+
+      setName(null);
+      router.push({
+        pathname: "/spaces/[spaceId]",
+        params: { spaceId: space.id },
+      });
+    } catch (error) {
+      setNameError(getErrorMessage(error, "Could not create space"));
+    } finally {
+      setCreating(false);
+    }
+  }
+
+  useScreenActions([
+    {
+      id: "create-space",
+      label: "New Space",
+      enabled: canCreate,
+      onPress: openEditor,
+    },
+  ]);
 
   return (
     <SafeAreaView style={[sharedStyles.screen, sharedStyles.topLevelScreen]}>
@@ -37,6 +79,19 @@ export default function SpacesScreen() {
         icon={<SpacesIcon width={26} height={26} color={colors.secondary} />}
         connection={userId ? { refreshing, refreshError, ready: !loading && !error } : undefined}
         animatedStyle={compactHeaderStyle}
+      />
+
+      <NameDialog
+        visible={name !== null}
+        title="New Space"
+        value={name ?? ""}
+        confirmLabel="Create"
+        busy={creating}
+        disabled={!canCreate}
+        error={nameError}
+        onChangeText={setName}
+        onConfirm={saveSpace}
+        onClose={() => setName(null)}
       />
 
       <Animated.ScrollView
@@ -81,7 +136,8 @@ export default function SpacesScreen() {
                 <EmptyState
                   icon={<SharedIcon width={36} height={36} color={colors.secondary} />}
                   title="No shared spaces yet"
-                  hint="Shared workspaces will appear here."
+                  hint="Create your first shared space"
+                  onPress={canCreate ? openEditor : undefined}
                 />
               ) : (
                 sharedSpaces.map((space) => <SpaceCard key={space.id} space={space} />)

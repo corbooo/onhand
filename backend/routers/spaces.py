@@ -1,11 +1,12 @@
 from uuid import UUID
 
 from fastapi import APIRouter, Depends
+from psycopg import sql
 
 from auth import get_current_user_id
 from database import get_connection
-from permissions import require_owned_space
-from schemas import RecentResourceResponse, SpaceResourceResponse, SpaceResponse
+from permissions import SPACE_ACCESS_CONDITION, require_space_access
+from schemas import RecentResourceResponse, ResourceNameRequest, SpaceResourceResponse, SpaceResponse
 
 router = APIRouter(tags=["Spaces"])
 
@@ -15,16 +16,37 @@ def get_spaces(user_id: UUID = Depends(get_current_user_id)):
     with get_connection() as conn:
         with conn.cursor() as cursor:
             cursor.execute(
-                """
-                SELECT id, name, is_personal
-                FROM public.spaces
-                WHERE owner_id = %s
-                ORDER BY is_personal DESC, created_at;
-            """,
+                sql.SQL(
+                    """
+                    SELECT s.id, s.name, s.is_personal
+                    FROM public.spaces AS s
+                    WHERE {access}
+                    ORDER BY s.is_personal DESC, s.created_at;
+                    """
+                ).format(access=SPACE_ACCESS_CONDITION),
                 (user_id,),
             )
 
             return cursor.fetchall()
+
+
+@router.post("/spaces", response_model=SpaceResponse, status_code=201)
+def create_space(
+    data: ResourceNameRequest,
+    user_id: UUID = Depends(get_current_user_id),
+):
+    with get_connection() as conn:
+        with conn.cursor() as cursor:
+            cursor.execute(
+                """
+                INSERT INTO public.spaces (name, owner_id, is_personal)
+                VALUES (%s, %s, false)
+                RETURNING id, name, is_personal;
+                """,
+                (data.name, user_id),
+            )
+
+            return cursor.fetchone()
 
 
 @router.get(
@@ -37,7 +59,7 @@ def get_space_resources(
 ):
     with get_connection() as conn:
         with conn.cursor() as cursor:
-            require_owned_space(cursor, space_id, user_id)
+            require_space_access(cursor, space_id, user_id)
 
             cursor.execute(
                 """
@@ -70,25 +92,26 @@ def get_recent_resources(user_id: UUID = Depends(get_current_user_id)):
     with get_connection() as conn:
         with conn.cursor() as cursor:
             cursor.execute(
-                """
-                SELECT l.id, l.space_id, l.name,
-                       'list' AS type, l.updated_at
-                FROM public.lists AS l
-                JOIN public.spaces AS s ON l.space_id = s.id
-                WHERE s.owner_id = %s
+                sql.SQL(
+                    """
+                    SELECT l.id, l.space_id, l.name,
+                        'list' AS type, l.updated_at
+                    FROM public.lists AS l
+                    JOIN public.spaces AS s ON l.space_id = s.id
+                    WHERE {access}
 
-                UNION ALL
+                    UNION ALL
 
-                SELECT i.id, i.space_id, i.name,
-                       'inventory' AS type, i.updated_at
-                FROM public.inventories AS i
-                JOIN public.spaces AS s ON i.space_id = s.id
-                WHERE s.owner_id = %s
+                    SELECT i.id, i.space_id, i.name,
+                        'inventory' AS type, i.updated_at
+                    FROM public.inventories AS i
+                    JOIN public.spaces AS s ON i.space_id = s.id
+                    WHERE {access}
 
-                ORDER BY updated_at DESC, type, id
-                LIMIT 3;
-            """,
-                (user_id, user_id),
+                    ORDER BY updated_at DESC, type, id
+                    LIMIT 3;
+                    """
+                ).format(access=SPACE_ACCESS_CONDITION)(user_id, user_id),
             )
 
             return cursor.fetchall()

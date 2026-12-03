@@ -12,14 +12,31 @@ RESOURCE_TABLES = {
     "inventory": "inventories",
 }
 
+SPACE_ACCESS_CONDITION = sql.SQL(
+    """
+    %s IN (
+        SELECT s.owner_id
 
-def require_owned_space(cursor: Cursor[DictRow], space_id: UUID, user_id: UUID) -> None:
+        UNION ALL
+
+        SELECT m.user_id
+        FROM public.space_members AS m
+        WHERE m.space_id = s.id
+            AND NOT s.is_personal
+    )
+    """
+)
+
+
+def require_space_access(cursor: Cursor[DictRow], space_id: UUID, user_id: UUID) -> None:
     cursor.execute(
-        """
-        SELECT id
-        FROM public.spaces
-        WHERE id = %s AND owner_id = %s;
-        """,
+        sql.SQL(
+            """
+            SELECT s.id
+            FROM public.spaces AS s
+            WHERE s.id = %s AND {access};
+            """
+        ).format(access=SPACE_ACCESS_CONDITION),
         (space_id, user_id),
     )
 
@@ -27,7 +44,7 @@ def require_owned_space(cursor: Cursor[DictRow], space_id: UUID, user_id: UUID) 
         raise HTTPException(status_code=404, detail="Space not found")
 
 
-def lock_owned_resource(
+def lock_accessible_resource(
     cursor: Cursor[DictRow],
     resource_type: ResourceType,
     resource_id: UUID,
@@ -39,12 +56,12 @@ def lock_owned_resource(
         sql.SQL(
             """
             SELECT r.id
-            FROM {} AS r
+            FROM {table} AS r
             JOIN public.spaces AS s ON r.space_id = s.id
-            WHERE r.id = %s AND s.owner_id = %s
+            WHERE r.id = %s AND {access}
             FOR UPDATE OF r;
             """
-        ).format(table),
+        ).format(table=table, access=SPACE_ACCESS_CONDITION),
         (resource_id, user_id),
     )
 
@@ -55,9 +72,9 @@ def lock_owned_resource(
         )
 
 
-def lock_owned_list(cursor: Cursor[DictRow], list_id: UUID, user_id: UUID) -> None:
-    lock_owned_resource(cursor, "list", list_id, user_id)
+def lock_accessible_list(cursor: Cursor[DictRow], list_id: UUID, user_id: UUID) -> None:
+    lock_accessible_resource(cursor, "list", list_id, user_id)
 
 
-def lock_owned_inventory(cursor: Cursor[DictRow], inventory_id: UUID, user_id: UUID) -> None:
-    lock_owned_resource(cursor, "inventory", inventory_id, user_id)
+def lock_accessible_inventory(cursor: Cursor[DictRow], inventory_id: UUID, user_id: UUID) -> None:
+    lock_accessible_resource(cursor, "inventory", inventory_id, user_id)

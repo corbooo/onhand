@@ -6,7 +6,7 @@ from psycopg.rows import DictRow
 
 from auth import get_current_user_id
 from database import get_connection
-from permissions import lock_owned_inventory, require_owned_space
+from permissions import lock_accessible_inventory, require_space_access
 from reorder import reorder_collection
 from schemas import (
     FolderReorderRequest,
@@ -48,7 +48,7 @@ def validate_inventory_folder(cursor: Cursor[DictRow], inventory_id: UUID, folde
 def get_space_inventories(space_id: UUID, user_id: UUID = Depends(get_current_user_id)):
     with get_connection() as conn:
         with conn.cursor() as cursor:
-            require_owned_space(cursor, space_id, user_id)
+            require_space_access(cursor, space_id, user_id)
 
             cursor.execute(
                 """
@@ -179,7 +179,7 @@ def set_linked_inventory(
 ):
     with get_connection() as conn:
         with conn.cursor() as cursor:
-            lock_owned_inventory(cursor, inventory_id, user_id)
+            lock_accessible_inventory(cursor, inventory_id, user_id)
 
             if data.linked_list_id is not None:
                 cursor.execute(
@@ -213,7 +213,7 @@ def set_linked_inventory(
 def delete_inventory(inventory_id: UUID, user_id: UUID = Depends(get_current_user_id)):
     with get_connection() as conn:
         with conn.cursor() as cursor:
-            lock_owned_inventory(cursor, inventory_id, user_id)
+            lock_accessible_inventory(cursor, inventory_id, user_id)
 
             cursor.execute(
                 """
@@ -244,7 +244,7 @@ def create_inventory_folder(
 ):
     with get_connection() as conn:
         with conn.cursor() as cursor:
-            lock_owned_inventory(cursor, inventory_id, user_id)
+            lock_accessible_inventory(cursor, inventory_id, user_id)
 
             cursor.execute(
                 """
@@ -287,7 +287,7 @@ def rename_inventory_folder(
 ):
     with get_connection() as conn:
         with conn.cursor() as cursor:
-            lock_owned_inventory(cursor, inventory_id, user_id)
+            lock_accessible_inventory(cursor, inventory_id, user_id)
 
             cursor.execute(
                 """
@@ -321,7 +321,7 @@ def delete_inventory_folder(
 ):
     with get_connection() as conn:
         with conn.cursor() as cursor:
-            lock_owned_inventory(cursor, inventory_id, user_id)
+            lock_accessible_inventory(cursor, inventory_id, user_id)
 
             cursor.execute(
                 """
@@ -361,7 +361,7 @@ def create_inventory_item(
 
     with get_connection() as conn:
         with conn.cursor() as cursor:
-            lock_owned_inventory(cursor, inventory_id, user_id)
+            lock_accessible_inventory(cursor, inventory_id, user_id)
             validate_inventory_folder(cursor, inventory_id, data.folder_id)
 
             cursor.execute(
@@ -431,7 +431,7 @@ def update_inventory_item(
 
     with get_connection() as conn:
         with conn.cursor() as cursor:
-            lock_owned_inventory(cursor, inventory_id, user_id)
+            lock_accessible_inventory(cursor, inventory_id, user_id)
 
             if "folder_id" in changes:
                 validate_inventory_folder(cursor, inventory_id, changes["folder_id"])
@@ -485,7 +485,7 @@ def update_inventory_item(
 def delete_inventory_item(inventory_id: UUID, item_id: UUID, user_id: UUID = Depends(get_current_user_id)):
     with get_connection() as conn:
         with conn.cursor() as cursor:
-            lock_owned_inventory(cursor, inventory_id, user_id)
+            lock_accessible_inventory(cursor, inventory_id, user_id)
 
             cursor.execute(
                 """
