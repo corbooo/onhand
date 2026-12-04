@@ -1,9 +1,11 @@
 import { useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 
+import AddIcon from "@/assets/icons/add.svg";
+import JoinIcon from "@/assets/icons/join_space.svg";
 import PersonalIcon from "@/assets/icons/personal_space.svg";
 import SharedIcon from "@/assets/icons/shared_space.svg";
 import SpacesIcon from "@/assets/icons/spaces.svg";
@@ -15,6 +17,7 @@ import FormInput from "@/components/ui/FormInput";
 import LoadingIndicator from "@/components/ui/LoadingIndicator";
 import NameDialog from "@/components/dialogs/NameDialog";
 import PageHeader from "@/components/ui/PageHeader";
+import SectionHeading from "@/components/ui/SectionHeading";
 import SpaceCard from "@/components/spaces/SpaceCard";
 
 import { useScreenActions } from "@/context/MenuContext";
@@ -24,6 +27,7 @@ import { getErrorMessage } from "@/lib/errors";
 
 import { colors } from "@/theme/colors";
 import { sharedStyles } from "@/theme/styles";
+import { radius, spacing } from "@/theme/tokens";
 
 export default function SpacesScreen() {
   const router = useRouter();
@@ -166,7 +170,29 @@ export default function SpacesScreen() {
             </View>
 
             <View style={sharedStyles.pageSection}>
-              <Text style={sharedStyles.sectionTitle}>Shared spaces</Text>
+              <SectionHeading
+                title="Shared spaces"
+                action={
+                  <View style={styles.headerActions}>
+                    <Pressable
+                      style={[styles.joinButton, !canSubmit && sharedStyles.disabled]}
+                      disabled={!canSubmit}
+                      onPress={() => openEditor("join")}
+                    >
+                      <JoinIcon width={20} height={20} color={colors.secondary} />
+                      <Text style={sharedStyles.actionText}>Join</Text>
+                    </Pressable>
+
+                    <Pressable
+                      style={[styles.createButton, !canSubmit && sharedStyles.disabled]}
+                      disabled={!canSubmit}
+                      onPress={() => openEditor("create")}
+                    >
+                      <AddIcon width={24} height={24} color={colors.onPrimary} />
+                    </Pressable>
+                  </View>
+                }
+              />
               {sharedSpaces.length === 0 ? (
                 <EmptyState
                   icon={<SharedIcon width={36} height={36} color={colors.secondary} />}
@@ -188,5 +214,22 @@ export default function SpacesScreen() {
 const styles = StyleSheet.create({
   page: {
     flexGrow: 1,
+  },
+  headerActions: {
+    ...sharedStyles.row,
+    gap: spacing.sm,
+  },
+  joinButton: {
+    ...sharedStyles.button,
+    ...sharedStyles.row,
+    ...sharedStyles.outline,
+    gap: spacing.sm,
+    borderColor: colors.spaceBorder,
+    backgroundColor: colors.spaceSurface,
+  },
+  createButton: {
+    ...sharedStyles.iconTarget,
+    borderRadius: radius.sm,
+    backgroundColor: colors.primary,
   },
 });
