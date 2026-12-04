@@ -8,6 +8,17 @@ export type Space = {
   id: string;
   name: string;
   is_personal: boolean;
+  is_owner: boolean;
+};
+
+export type SpaceInivitationSummary = {
+  id: string;
+  created_at: string;
+  expires_at: string;
+};
+
+export type SpaceInvitation = SpaceInivitationSummary & {
+  code: string;
 };
 
 export function getRecentResources(): Promise<RecentResource[]> {
@@ -20,6 +31,22 @@ export function getSpaces(): Promise<Space[]> {
 
 export function createSpace(name: string): Promise<Space> {
   return apiPost<Space>("/spaces", { name });
+}
+
+export function joinSpace(code: string): Promise<Space> {
+  return apiPost<Space>("/spaces/join", { code });
+}
+
+export function createSpaceInvitation(spaceId: string): Promise<SpaceInvitation> {
+  return apiPost<SpaceInvitation>(`/spaces/${spaceId}/invitations`, {});
+}
+
+export function getSpaceInvitations(spaceId: string): Promise<SpaceInivitationSummary[]> {
+  return apiGet<SpaceInivitationSummary[]>(`/spaces/${spaceId}/invitations`);
+}
+
+export function revokeSpaceInvitation(spaceId: string, invitationId: string): Promise<void> {
+  return apiDelete<void>(`/spaces/${spaceId}/invitations/${invitationId}`);
 }
 
 export function getSpaceResources(spaceId: string): Promise<SpaceResource[]> {

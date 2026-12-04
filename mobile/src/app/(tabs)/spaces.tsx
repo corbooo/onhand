@@ -9,7 +9,9 @@ import SharedIcon from "@/assets/icons/shared_space.svg";
 import SpacesIcon from "@/assets/icons/spaces.svg";
 
 import CollapsibleTopBar, { useCollapsibleTopBar } from "@/components/ui/CollapsibleTopBar";
+import Dialog from "@/components/dialogs/Dialog";
 import EmptyState from "@/components/ui/EmptyState";
+import FormInput from "@/components/ui/FormInput";
 import LoadingIndicator from "@/components/ui/LoadingIndicator";
 import NameDialog from "@/components/dialogs/NameDialog";
 import PageHeader from "@/components/ui/PageHeader";
@@ -17,7 +19,7 @@ import SpaceCard from "@/components/spaces/SpaceCard";
 
 import { useScreenActions } from "@/context/MenuContext";
 import { useSpaces } from "@/features/spaces/hooks/useSpaces";
-import { createSpace } from "@/features/spaces/api";
+import { createSpace, joinSpace } from "@/features/spaces/api";
 import { getErrorMessage } from "@/lib/errors";
 
 import { colors } from "@/theme/colors";
@@ -31,35 +33,38 @@ export default function SpacesScreen() {
   const personalSpace = spaces.find((space) => space.is_personal);
   const sharedSpaces = spaces.filter((space) => !space.is_personal);
 
-  const [name, setName] = useState<string | null>(null);
-  const [nameError, setNameError] = useState<string | null>(null);
-  const [creating, setCreating] = useState(false);
+  const [mode, setMode] = useState<"create" | "join" | null>(null);
+  const [value, setValue] = useState("");
+  const [dialogError, setDialogError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
 
-  const canCreate = !!userId && !loading && !refreshing && !error && !refreshError && !creating;
+  const canSubmit = !!userId && !loading && !refreshing && !error && !refreshError && !submitting;
 
-  function openEditor() {
-    setNameError(null);
-    setName("");
+  function openEditor(nextMode: "create" | "join") {
+    setDialogError(null);
+    setValue("");
+    setMode(nextMode);
   }
 
-  async function saveSpace() {
-    if (!canCreate || !name?.trim()) return;
+  async function submitSpace() {
+    if (!canSubmit || !mode || !value?.trim()) return;
 
-    setCreating(true);
-    setNameError(null);
+    setSubmitting(true);
+    setDialogError(null);
 
     try {
-      const space = await createSpace(name.trim());
+      const space = mode === "create" ? await createSpace(value.trim()) : await joinSpace(value.trim());
 
-      setName(null);
+      setMode(null);
+
       router.push({
         pathname: "/spaces/[spaceId]",
         params: { spaceId: space.id },
       });
     } catch (error) {
-      setNameError(getErrorMessage(error, "Could not create space"));
+      setDialogError(getErrorMessage(error, "Could not save space"));
     } finally {
-      setCreating(false);
+      setSubmitting(false);
     }
   }
 
@@ -67,8 +72,14 @@ export default function SpacesScreen() {
     {
       id: "create-space",
       label: "New Space",
-      enabled: canCreate,
-      onPress: openEditor,
+      enabled: canSubmit,
+      onPress: () => openEditor("create"),
+    },
+    {
+      id: "join-space",
+      label: "Join Space",
+      enabled: canSubmit,
+      onPress: () => openEditor("join"),
     },
   ]);
 
@@ -82,17 +93,41 @@ export default function SpacesScreen() {
       />
 
       <NameDialog
-        visible={name !== null}
+        visible={mode === "create"}
         title="New Space"
-        value={name ?? ""}
+        value={value}
         confirmLabel="Create"
-        busy={creating}
-        disabled={!canCreate}
-        error={nameError}
-        onChangeText={setName}
-        onConfirm={saveSpace}
-        onClose={() => setName(null)}
+        busy={submitting}
+        disabled={!canSubmit}
+        error={dialogError}
+        onChangeText={setValue}
+        onConfirm={submitSpace}
+        onClose={() => setMode(null)}
       />
+
+      <Dialog
+        visible={mode === "join"}
+        title="Join Space"
+        confirmLabel="Join"
+        busy={submitting}
+        disabled={!canSubmit}
+        confirmDisabled={!value.trim()}
+        error={dialogError}
+        onConfirm={submitSpace}
+        onClose={() => setMode(null)}
+      >
+        <Text style={sharedStyles.caption}>Enter an invitation code to join a shared space.</Text>
+
+        <FormInput
+          placeholder="Invitation code"
+          value={value}
+          onChangeText={setValue}
+          autoCapitalize="characters"
+          autoCorrect={false}
+          maxLength={64}
+          editable={canSubmit}
+        />
+      </Dialog>
 
       <Animated.ScrollView
         contentContainerStyle={[sharedStyles.scrollContent, styles.page]}
@@ -137,7 +172,7 @@ export default function SpacesScreen() {
                   icon={<SharedIcon width={36} height={36} color={colors.secondary} />}
                   title="No shared spaces yet"
                   hint="Create your first shared space"
-                  onPress={canCreate ? openEditor : undefined}
+                  onPress={canSubmit ? () => openEditor("create") : undefined}
                 />
               ) : (
                 sharedSpaces.map((space) => <SpaceCard key={space.id} space={space} />)

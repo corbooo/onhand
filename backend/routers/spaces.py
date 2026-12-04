@@ -133,7 +133,7 @@ def join_space(
             if space is None:
                 raise HTTPException(
                     status_code=404,
-                    detail="Inivtation is invalid or expired",
+                    detail="Innitation is invalid or expired",
                 )
 
             if space["owner_id"] == user_id:
@@ -145,7 +145,7 @@ def join_space(
             cursor.execute(
                 """
                 INSERT INTO public.space_members (space_id, user_id)
-                VALUE (%s, %s)
+                VALUES (%s, %s)
                 ON CONFLICT (space_id, user_id) DO NOTHING
                 RETURNING user_id;
                 """,
@@ -195,7 +195,7 @@ def get_space_invitations(
 )
 def revoke_space_invitation(
     space_id: UUID,
-    inviation_id: UUID,
+    invitation_id: UUID,
     user_id: UUID = Depends(get_current_user_id),
 ):
     with get_connection() as conn:
@@ -215,7 +215,7 @@ def revoke_space_invitation(
                     AND i.expires_at > clock_timestamp()
                 RETURNING i.id;
                 """,
-                (inviation_id, space_id, user_id),
+                (invitation_id, space_id, user_id),
             )
 
             if cursor.fetchone() is None:
