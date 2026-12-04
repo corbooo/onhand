@@ -97,34 +97,6 @@ def create_space_invitation(
             return {**invitation, "code": code}
 
 
-@router.get(
-    "/spaces/{space_id}/invitations",
-    response_model=list[SpaceInvitationSummary],
-)
-def get_space_invitations(
-    space_id: UUID,
-    user_id: UUID = Depends(get_current_user_id),
-):
-    with get_connection() as conn:
-        with conn.cursor() as cursor:
-            require_shared_space_owner(cursor, space_id, user_id)
-
-            cursor.execute(
-                """
-                SELECT id, created_at, expires_at
-                FROM public.space_invitations
-                WHERE space_id = %s
-                    AND redeemed_at IS NULL
-                    AND revoked_at IS NULL
-                    AND expires_at > clock_timestamp()
-                ORDER BY created_at DESC;
-                """,
-                (space_id,),
-            )
-
-            return cursor.fetchall()
-
-
 @router.post("/spaces/join", response_model=SpaceResponse)
 def join_space(
     data: SpaceJoinRequest,
@@ -187,6 +159,34 @@ def join_space(
                 )
 
             return {**space, "is_owner": False}
+
+
+@router.get(
+    "/spaces/{space_id}/invitations",
+    response_model=list[SpaceInvitationSummary],
+)
+def get_space_invitations(
+    space_id: UUID,
+    user_id: UUID = Depends(get_current_user_id),
+):
+    with get_connection() as conn:
+        with conn.cursor() as cursor:
+            require_shared_space_owner(cursor, space_id, user_id)
+
+            cursor.execute(
+                """
+                SELECT id, created_at, expires_at
+                FROM public.space_invitations
+                WHERE space_id = %s
+                    AND redeemed_at IS NULL
+                    AND revoked_at IS NULL
+                    AND expires_at > clock_timestamp()
+                ORDER BY created_at DESC;
+                """,
+                (space_id,),
+            )
+
+            return cursor.fetchall()
 
 
 @router.delete(
