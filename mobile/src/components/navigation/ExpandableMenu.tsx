@@ -38,7 +38,7 @@ export default function ExpandableMenu({ onAdd, addEnabled }: ExpandableMenuProp
 
   const current = destinations.find((destination) => destination.path === pathname);
   const showAdd =
-    pathname.startsWith("/spaces/") || pathname.startsWith("/lists/") || pathname.startsWith("/inventories/");
+    /^\/spaces\/[^/]+$/.test(pathname) || pathname.startsWith("/lists/") || pathname.startsWith("/inventories/");
 
   const navigationWidth = progress.interpolate({
     inputRange: [0, 1],

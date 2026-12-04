@@ -7,6 +7,7 @@ import { Link, useLocalSearchParams } from "expo-router";
 import InventoryIcon from "@/assets/icons/inventory.svg";
 import ListIcon from "@/assets/icons/list.svg";
 import PersonalIcon from "@/assets/icons/personal_space.svg";
+import SettingsIcon from "@/assets/icons/settings.svg";
 import SharedIcon from "@/assets/icons/shared_space.svg";
 import SortIcon from "@/assets/icons/sort.svg";
 
@@ -130,6 +131,21 @@ export default function SpaceDetailScreen() {
         summary={workspaceDescription}
         connection={userId ? { refreshing, refreshError, ready: !loading && !error } : undefined}
         animatedStyle={compactHeaderStyle}
+        trailing={
+          userId && space && !space.is_personal ? (
+            <Link
+              href={{
+                pathname: "/spaces/[spaceId]/manage",
+                params: { spaceId },
+              }}
+              asChild
+            >
+              <Pressable style={styles.manageButton}>
+                <SettingsIcon width={24} height={24} color={colors.secondary} />
+              </Pressable>
+            </Link>
+          ) : undefined
+        }
       />
 
       <NameDialog
@@ -273,6 +289,13 @@ const styles = StyleSheet.create({
     ...sharedStyles.row,
     gap: spacing.sm,
     marginBottom: spacing.lg,
+  },
+  manageButton: {
+    ...sharedStyles.iconTarget,
+    ...sharedStyles.outline,
+    borderRadius: radius.sm,
+    backgroundColor: colors.spaceSurface,
+    borderColor: colors.spaceBorder,
   },
   filters: {
     ...sharedStyles.row,

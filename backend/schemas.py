@@ -63,6 +63,12 @@ class SpaceInvitationResponse(SpaceInvitationSummary):
     code: str
 
 
+class SpaceMemberResponse(BaseModel):
+    user_id: UUID
+    display_name: str
+    is_owner: bool
+
+
 # Lists
 
 

@@ -11,13 +11,19 @@ export type Space = {
   is_owner: boolean;
 };
 
-export type SpaceInivitationSummary = {
+export type SpaceMember = {
+  user_id: string;
+  display_name: string;
+  is_owner: boolean;
+};
+
+export type SpaceInvitationSummary = {
   id: string;
   created_at: string;
   expires_at: string;
 };
 
-export type SpaceInvitation = SpaceInivitationSummary & {
+export type SpaceInvitation = SpaceInvitationSummary & {
   code: string;
 };
 
@@ -41,12 +47,16 @@ export function createSpaceInvitation(spaceId: string): Promise<SpaceInvitation>
   return apiPost<SpaceInvitation>(`/spaces/${spaceId}/invitations`, {});
 }
 
-export function getSpaceInvitations(spaceId: string): Promise<SpaceInivitationSummary[]> {
-  return apiGet<SpaceInivitationSummary[]>(`/spaces/${spaceId}/invitations`);
+export function getSpaceInvitations(spaceId: string): Promise<SpaceInvitationSummary[]> {
+  return apiGet<SpaceInvitationSummary[]>(`/spaces/${spaceId}/invitations`);
 }
 
 export function revokeSpaceInvitation(spaceId: string, invitationId: string): Promise<void> {
   return apiDelete<void>(`/spaces/${spaceId}/invitations/${invitationId}`);
+}
+
+export function getSpaceMembers(spaceId: string): Promise<SpaceMember[]> {
+  return apiGet<SpaceMember[]>(`/spaces/${spaceId}/members`);
 }
 
 export function getSpaceResources(spaceId: string): Promise<SpaceResource[]> {

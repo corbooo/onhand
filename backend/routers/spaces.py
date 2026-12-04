@@ -13,6 +13,7 @@ from schemas import (
     SpaceInvitationResponse,
     SpaceInvitationSummary,
     SpaceJoinRequest,
+    SpaceMemberResponse,
     SpaceResourceResponse,
     SpaceResponse,
 )
@@ -223,6 +224,62 @@ def revoke_space_invitation(
                     status_code=404,
                     detail="Active invitation not found",
                 )
+
+
+@router.get(
+    "/spaces/{space_id}/members",
+    response_model=list[SpaceMemberResponse],
+)
+def get_space_members(
+    space_id: UUID,
+    user_id: UUID = Depends(get_current_user_id),
+):
+    with get_connection() as conn:
+        with conn.cursor() as cursor:
+            cursor.execute(
+                sql.SQL(
+                    """
+                    WITH accessible_space AS (
+                        SELECT s.id, s.owner_id
+                        FROM public.spaces AS s
+                        WHERE s.id = %s
+                            AND NOT s.is_personal
+                            AND {access}
+                    ),
+                    members AS (
+                        SELECT owner_id AS user_id, true AS is_owner
+                        FROM accessible_space
+
+                        UNION ALL
+
+                        SELECT m.user_id, false AS is_owner
+                        FROM public.space_members AS m
+                        JOIN accessible_space AS s ON m.space_id = s.id
+                    )
+                    SELECT m.user_id, m.is_owner,
+                        COALESCE(
+                            NULLIF(TRIM(u.raw_user_meta_data ->> 'full_name'), ''),
+                            NULLIF(TRIM(u.raw_user_meta_data ->> 'name'), ''),
+                            NULLIF(SPLIT_PART(u.email, '@', 1), ''),
+                            'Member'
+                        ) AS display_name
+                    FROM members AS m
+                    JOIN auth.users AS u ON u.id = m.user_id
+                    ORDER BY m.is_owner DESC, display_name, m.user_id;
+                    """
+                ).format(access=SPACE_ACCESS_CONDITION),
+                (space_id, user_id),
+            )
+
+            members = cursor.fetchall()
+
+            if not members:
+                raise HTTPException(
+                    status_code=404,
+                    detail="Shared space not found",
+                )
+
+            return members
 
 
 @router.get(
