@@ -39,6 +39,10 @@ class RecentResourceResponse(SpaceResourceResponse):
     updated_at: datetime
 
 
+class SpaceJoinRequest(BaseModel):
+    code: str = Field(min_length=1, max_length=64)
+
+
 # Spaces
 
 
@@ -46,6 +50,17 @@ class SpaceResponse(BaseModel):
     id: UUID
     name: str
     is_personal: bool
+    is_owner: bool
+
+
+class SpaceInvitationSummary(BaseModel):
+    id: UUID
+    created_at: datetime
+    expires_at: datetime
+
+
+class SpaceInvitationResponse(SpaceInvitationSummary):
+    code: str
 
 
 # Lists

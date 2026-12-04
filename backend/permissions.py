@@ -44,6 +44,29 @@ def require_space_access(cursor: Cursor[DictRow], space_id: UUID, user_id: UUID)
         raise HTTPException(status_code=404, detail="Space not found")
 
 
+def require_shared_space_owner(
+    cursor: Cursor[DictRow],
+    space_id: UUID,
+    user_id: UUID,
+) -> None:
+    cursor.execute(
+        """
+        SELECT id
+        FROM public.spaces
+        WHERE id = %s
+            AND owner_id = %s
+            AND NOT is_personal;
+        """,
+        (space_id, user_id),
+    )
+
+    if cursor.fetchone() is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Shared space not found",
+        )
+
+
 def lock_accessible_resource(
     cursor: Cursor[DictRow],
     resource_type: ResourceType,
