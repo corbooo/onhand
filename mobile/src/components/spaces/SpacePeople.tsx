@@ -128,7 +128,7 @@ export default function SpacePeople({ spaceId, spaceName, userId, isOwner }: Spa
 
   return (
     <>
-      <SpaceMembers spaceId={spaceId} userId={userId} action={inviteButton} />
+      <SpaceMembers spaceId={spaceId} userId={userId} isOwner={isOwner} action={inviteButton} />
 
       {isOwner && (
         <View style={styles.card}>

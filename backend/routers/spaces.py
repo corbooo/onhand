@@ -134,7 +134,7 @@ def join_space(
             if space is None:
                 raise HTTPException(
                     status_code=404,
-                    detail="Innitation is invalid or expired",
+                    detail="Invitation is invalid or expired",
                 )
 
             if space["owner_id"] == user_id:
@@ -280,6 +280,39 @@ def get_space_members(
                 )
 
             return members
+
+
+@router.delete(
+    "/spaces/{space_id}/members/{member_id}",
+    status_code=204,
+)
+def remove_space_member(
+    space_id: UUID,
+    member_id: UUID,
+    user_id: UUID = Depends(get_current_user_id),
+):
+    with get_connection() as conn:
+        with conn.cursor() as cursor:
+            cursor.execute(
+                """
+                DELETE FROM public.space_members AS m
+                USING public.spaces AS s
+                WHERE m.space_id = s.id
+                    AND s.id = %s
+                    AND m.user_id = %s
+                    AND NOT s.is_personal
+                    AND m.user_id <> s.owner_id
+                    AND (
+                        s.owner_id = %s
+                        OR m.user_id = %s
+                    )
+                RETURNING m.user_id;
+                """,
+                (space_id, member_id, user_id, user_id),
+            )
+
+            if cursor.fetchone() is None:
+                raise HTTPException(status_code=404, detail="Space member not found")
 
 
 @router.get(

@@ -59,6 +59,10 @@ export function getSpaceMembers(spaceId: string): Promise<SpaceMember[]> {
   return apiGet<SpaceMember[]>(`/spaces/${spaceId}/members`);
 }
 
+export function removeSpaceMember(spaceId: string, memberId: string): Promise<void> {
+  return apiDelete<void>(`/spaces/${spaceId}/members/${memberId}`);
+}
+
 export function getSpaceResources(spaceId: string): Promise<SpaceResource[]> {
   return apiGet<SpaceResource[]>(`/spaces/${spaceId}/resources`);
 }
