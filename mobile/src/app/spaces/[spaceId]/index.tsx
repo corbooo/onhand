@@ -4,12 +4,7 @@ import Animated from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Link, useLocalSearchParams } from "expo-router";
 
-import InventoryIcon from "@/assets/icons/inventory.svg";
-import ListIcon from "@/assets/icons/list.svg";
-import PersonalIcon from "@/assets/icons/personal_space.svg";
-import SettingsIcon from "@/assets/icons/settings.svg";
-import SharedIcon from "@/assets/icons/shared_space.svg";
-import SortIcon from "@/assets/icons/sort.svg";
+import { InventoryIcon, ListIcon, PersonalIcon, SettingsIcon, SharedIcon, SortIcon } from "@/icons";
 
 import CollapsibleTopBar, { useCollapsibleTopBar } from "@/components/ui/CollapsibleTopBar";
 import DropdownMenu from "@/components/ui/DropdownMenu";

@@ -1,7 +1,7 @@
 import { Pressable, StyleSheet } from "react-native";
 import { useRouter } from "expo-router";
 
-import BackIcon from "@/assets/icons/back.svg";
+import { BackIcon } from "@/icons";
 
 import { colors } from "@/theme/colors";
 import { sharedStyles } from "@/theme/styles";

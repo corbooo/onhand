@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
 
-import CheckmarkIcon from "@/assets/icons/checkmark.svg";
+import { SyncIcon, SyncErrorIcon } from "@/icons";
 
 import { colors } from "@/theme/colors";
 import { sharedStyles } from "@/theme/styles";
@@ -52,9 +52,9 @@ export default function ConnectionIndicator({ refreshing, refreshError, ready }:
           {status === "syncing" ? (
             <ActivityIndicator size="small" color={color} />
           ) : status === "synced" ? (
-            <CheckmarkIcon width={16} height={16} color={color} />
+            <SyncIcon width={16} height={16} color={color} />
           ) : (
-            <View style={[styles.dot, { backgroundColor: color }]} />
+            <SyncErrorIcon width={16} height={16} color={color} />
           )}
 
           <Text style={[sharedStyles.caption, { color }]}>{label}</Text>

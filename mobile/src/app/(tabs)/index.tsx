@@ -3,11 +3,8 @@ import Animated from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Link, useRouter } from "expo-router";
 
-import AccountIcon from "@/assets/icons/account.svg";
-import ForwardIcon from "@/assets/icons/forward.svg";
-import HomeIcon from "@/assets/icons/home.svg";
-import PersonalIcon from "@/assets/icons/personal_space.svg";
-import SpacesIcon from "@/assets/icons/spaces.svg";
+import { AccountIcon, ForwardIcon, HomeIcon, PersonalIcon } from "@/icons";
+import { SpacesIcon } from "@/icons";
 import OnHandWordmark from "@/assets/images/wordmark.svg";
 
 import CollapsibleTopBar, { useCollapsibleTopBar } from "@/components/ui/CollapsibleTopBar";

@@ -1,11 +1,7 @@
 import { useCallback, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
-import ClockIcon from "@/assets/icons/clock.svg";
-import InviteIcon from "@/assets/icons/invite.svg";
-import JoinIcon from "@/assets/icons/join_space.svg";
-import RefreshIcon from "@/assets/icons/refresh.svg";
-import RevokeIcon from "@/assets/icons/revoke_invite.svg";
+import { ClockIcon, InviteIcon, JoinIcon, RefreshIcon, RevokeIcon } from "@/icons";
 
 import InvitationDialog from "@/components/spaces/InvitationDialog";
 import LoadingIndicator from "@/components/ui/LoadingIndicator";

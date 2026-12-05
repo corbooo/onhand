@@ -6,12 +6,7 @@ import * as Application from "expo-application";
 import Constants from "expo-constants";
 import { Link } from "expo-router";
 
-import AccountIcon from "@/assets/icons/account.svg";
-import InventoryIcon from "@/assets/icons/inventory.svg";
-import ListIcon from "@/assets/icons/list.svg";
-import LogoutIcon from "@/assets/icons/logout.svg";
-import SettingsIcon from "@/assets/icons/settings.svg";
-import SharedIcon from "@/assets/icons/shared_space.svg";
+import { AccountIcon, InventoryIcon, ListIcon, LogoutIcon, SettingsIcon, SharedIcon } from "@/icons";
 import CMLogo from "@/assets/images/CM_Logo.svg";
 import OnHandWordmark from "@/assets/images/wordmark.svg";
 

@@ -5,9 +5,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import Animated, { useAnimatedRef } from "react-native-reanimated";
 import { useLocalSearchParams } from "expo-router";
 
-import CheckmarkIcon from "@/assets/icons/checkmark.svg";
-import ListIcon from "@/assets/icons/list.svg";
-import SavedIcon from "@/assets/icons/saved.svg";
+import { CheckmarkIcon, ListIcon, SavedIcon } from "@/icons";
 
 import CollapsibleSection from "@/components/ui/CollapsibleSection";
 import CollapsibleTopBar, { useCollapsibleTopBar } from "@/components/ui/CollapsibleTopBar";

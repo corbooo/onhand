@@ -4,11 +4,8 @@ import Animated from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 
-import AddIcon from "@/assets/icons/add.svg";
-import JoinIcon from "@/assets/icons/join_space.svg";
-import PersonalIcon from "@/assets/icons/personal_space.svg";
-import SharedIcon from "@/assets/icons/shared_space.svg";
-import SpacesIcon from "@/assets/icons/spaces.svg";
+import { AddIcon, JoinIcon, PersonalIcon, SharedIcon } from "@/icons";
+import { SpacesIcon } from "@/icons";
 
 import CollapsibleTopBar, { useCollapsibleTopBar } from "@/components/ui/CollapsibleTopBar";
 import Dialog from "@/components/dialogs/Dialog";

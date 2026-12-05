@@ -1,8 +1,6 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
-import CheckmarkIcon from "@/assets/icons/checkmark.svg";
-import RestoreIcon from "@/assets/icons/restore.svg";
-import SavedIcon from "@/assets/icons/saved.svg";
+import { CheckmarkIcon, RestoreIcon, SavedIcon } from "@/icons";
 
 import DragHandle from "@/components/ui/DragHandle";
 import DropdownMenu from "@/components/ui/DropdownMenu";

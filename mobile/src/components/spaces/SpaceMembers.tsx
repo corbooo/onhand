@@ -1,10 +1,7 @@
 import { useCallback, useState, type ReactNode } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
-import AccountIcon from "@/assets/icons/account.svg";
-import OwnerIcon from "@/assets/icons/owner.svg";
-import RefreshIcon from "@/assets/icons/refresh.svg";
-import RemoveMemberIcon from "@/assets/icons/remove_member.svg";
+import { AccountIcon, OwnerIcon, RefreshIcon, RemoveMemberIcon } from "@/icons";
 
 import LoadingIndicator from "@/components/ui/LoadingIndicator";
 import MessageDialog from "@/components/dialogs/MessageDialog";

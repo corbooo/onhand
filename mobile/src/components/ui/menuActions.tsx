@@ -1,5 +1,4 @@
-import EditIcon from "@/assets/icons/edit.svg";
-import TrashIcon from "@/assets/icons/trash.svg";
+import { EditIcon, TrashIcon } from "@/icons";
 
 import type { DropdownAction } from "@/components/ui/DropdownMenu";
 import { colors } from "@/theme/colors";

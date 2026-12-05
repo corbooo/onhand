@@ -1,14 +1,16 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
-import AddIcon from "@/assets/icons/add.svg";
-import FolderIcon from "@/assets/icons/folder.svg";
-import InventoryIcon from "@/assets/icons/inventory.svg";
-import InviteIcon from "@/assets/icons/invite.svg";
-import JoinIcon from "@/assets/icons/join_space.svg";
-import LinkIcon from "@/assets/icons/link.svg";
-import ListIcon from "@/assets/icons/list.svg";
-import SpacesIcon from "@/assets/icons/spaces.svg";
-import UnlinkIcon from "@/assets/icons/unlink.svg";
+import {
+  AddIcon,
+  FolderIcon,
+  InventoryIcon,
+  InviteIcon,
+  JoinIcon,
+  LinkIcon,
+  ListIcon,
+  SpacesIcon,
+  UnlinkIcon,
+} from "@/icons";
 
 import type { MenuAction } from "@/context/MenuContext";
 

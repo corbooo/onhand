@@ -1,7 +1,6 @@
 import { StyleSheet, Text, View } from "react-native";
 
-import MoveIcon from "@/assets/icons/move.svg";
-import RemoveIcon from "@/assets/icons/remove_from_folder.svg";
+import { MoveIcon, RemoveIcon } from "@/icons";
 
 import DragHandle from "@/components/ui/DragHandle";
 import DropdownMenu from "@/components/ui/DropdownMenu";

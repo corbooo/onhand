@@ -1,7 +1,7 @@
 import { View } from "react-native";
 import Sortable from "react-native-sortables";
 
-import DragIcon from "@/assets/icons/drag.svg";
+import { DragIcon } from "@/icons";
 
 import { colors } from "@/theme/colors";
 import { sharedStyles } from "@/theme/styles";

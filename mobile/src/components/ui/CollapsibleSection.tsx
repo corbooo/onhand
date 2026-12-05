@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import type { StyleProp, ViewStyle } from "react-native";
 
-import ForwardIcon from "@/assets/icons/forward.svg";
+import { ForwardIcon } from "@/icons";
 
 import { colors } from "@/theme/colors";
 import { fontSize, layout, spacing } from "@/theme/tokens";

@@ -2,9 +2,7 @@ import { useState } from "react";
 import { Platform, Pressable, Share, StyleSheet, Text, View } from "react-native";
 import * as Clipboard from "expo-clipboard";
 
-import ClockIcon from "@/assets/icons/clock.svg";
-import CopyIcon from "@/assets/icons/copy.svg";
-import ShareIcon from "@/assets/icons/share.svg";
+import { ClockIcon, CopyIcon, ShareIcon } from "@/icons";
 
 import Dialog from "@/components/dialogs/Dialog";
 
