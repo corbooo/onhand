@@ -2,10 +2,11 @@ from typing import Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException
+from psycopg import sql
 
 from auth import get_current_user_id
 from database import get_connection
-from permissions import lock_accessible_list, require_space_access
+from permissions import SPACE_ACCESS_CONDITION, lock_accessible_list, require_space_access
 from reorder import reorder_collection
 from schemas import (
     ItemReorderRequest,
@@ -52,13 +53,15 @@ def create_space_list(
     with get_connection() as conn:
         with conn.cursor() as cursor:
             cursor.execute(
-                """
-                INSERT INTO public.lists (space_id, name)
-                SELECT id, %s
-                FROM public.spaces
-                WHERE id = %s AND owner_id = %s
-                RETURNING id, space_id, name;
-            """,
+                sql.SQL(
+                    """
+                    INSERT INTO public.lists (space_id, name)
+                    SELECT s.id, %s
+                    FROM public.spaces AS s
+                    WHERE s.id = %s AND {access}
+                    RETURNING id, space_id, name;
+                    """
+                ).format(access=SPACE_ACCESS_CONDITION),
                 (name, space_id, user_id),
             )
 
@@ -81,15 +84,17 @@ def rename_list(
     with get_connection() as conn:
         with conn.cursor() as cursor:
             cursor.execute(
-                """
-                UPDATE public.lists AS l
-                SET name = %s
-                FROM public.spaces AS s
-                WHERE l.id = %s
-                    AND l.space_id = s.id
-                    AND s.owner_id = %s
-                RETURNING l.id, l.space_id, l.name;
-            """,
+                sql.SQL(
+                    """
+                    UPDATE public.lists AS l
+                    SET name = %s
+                    FROM public.spaces AS s
+                    WHERE l.id = %s
+                        AND l.space_id = s.id
+                        AND {access}
+                    RETURNING l.id, l.space_id, l.name;
+                    """
+                ).format(access=SPACE_ACCESS_CONDITION),
                 (name, list_id, user_id),
             )
 
@@ -129,12 +134,14 @@ def get_list_detail(list_id: UUID, user_id: UUID = Depends(get_current_user_id))
     with get_connection() as conn:
         with conn.cursor() as cursor:
             cursor.execute(
-                """
-                SELECT l.id, l.space_id, l.name, s.name AS space_name
-                FROM public.lists AS l
-                JOIN public.spaces AS s ON l.space_id = s.id
-                WHERE l.id = %s AND s.owner_id = %s;
-            """,
+                sql.SQL(
+                    """
+                    SELECT l.id, l.space_id, l.name, s.name AS space_name
+                    FROM public.lists AS l
+                    JOIN public.spaces AS s ON l.space_id = s.id
+                    WHERE l.id = %s AND {access};
+                    """
+                ).format(access=SPACE_ACCESS_CONDITION),
                 (list_id, user_id),
             )
 

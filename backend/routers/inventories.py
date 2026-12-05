@@ -1,12 +1,12 @@
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException
-from psycopg import Cursor
+from psycopg import Cursor, sql
 from psycopg.rows import DictRow
 
 from auth import get_current_user_id
 from database import get_connection
-from permissions import lock_accessible_inventory, require_space_access
+from permissions import SPACE_ACCESS_CONDITION, lock_accessible_inventory, require_space_access
 from reorder import reorder_collection
 from schemas import (
     FolderReorderRequest,
@@ -74,13 +74,15 @@ def create_space_inventory(
     with get_connection() as conn:
         with conn.cursor() as cursor:
             cursor.execute(
-                """
-                INSERT INTO public.inventories (space_id, name)
-                SELECT id, %s
-                FROM public.spaces
-                WHERE id = %s AND owner_id = %s
-                RETURNING id, space_id, name;
-            """,
+                sql.SQL(
+                    """
+                    INSERT INTO public.inventories (space_id, name)
+                    SELECT s.id, %s
+                    FROM public.spaces AS s
+                    WHERE s.id = %s AND {access}
+                    RETURNING id, space_id, name;
+                    """
+                ).format(access=SPACE_ACCESS_CONDITION),
                 (name, space_id, user_id),
             )
 
@@ -97,12 +99,15 @@ def get_inventory_detail(inventory_id: UUID, user_id: UUID = Depends(get_current
     with get_connection() as conn:
         with conn.cursor() as cursor:
             cursor.execute(
-                """
-                SELECT i.id, i.space_id, i.name, i.linked_list_id, s.name AS space_name
-                FROM public.inventories AS i
-                JOIN public.spaces AS s ON i.space_id = s.id
-                WHERE i.id = %s AND s.owner_id = %s;
-            """,
+                sql.SQL(
+                    """
+                    SELECT i.id, i.space_id, i.name, i.linked_list_id,
+                        s.name AS space_name
+                    FROM public.inventories AS i
+                    JOIN public.spaces AS s ON i.space_id = s.id
+                    WHERE i.id = %s AND {access};
+                    """
+                ).format(access=SPACE_ACCESS_CONDITION),
                 (inventory_id, user_id),
             )
 
@@ -151,15 +156,17 @@ def rename_inventory(
     with get_connection() as conn:
         with conn.cursor() as cursor:
             cursor.execute(
-                """
-                UPDATE public.inventories AS i
-                SET name = %s
-                FROM public.spaces AS s
-                WHERE i.id = %s
-                    AND i.space_id = s.id
-                    AND s.owner_id = %s
-                RETURNING i.id, i.space_id, i.name
-            """,
+                sql.SQL(
+                    """
+                    UPDATE public.inventories AS i
+                    SET name = %s
+                    FROM public.spaces AS s
+                    WHERE i.id = %s
+                        AND i.space_id = s.id
+                        AND {access}
+                    RETURNING i.id, i.space_id, i.name
+                    """
+                ).format(access=SPACE_ACCESS_CONDITION),
                 (name, inventory_id, user_id),
             )
 
