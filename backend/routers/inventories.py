@@ -224,14 +224,6 @@ def delete_inventory(inventory_id: UUID, user_id: UUID = Depends(get_current_use
 
             cursor.execute(
                 """
-                DELETE FROM public.inventory_items
-                WHERE inventory_id = %s;
-            """,
-                (inventory_id,),
-            )
-
-            cursor.execute(
-                """
                 DELETE FROM public.inventories
                 WHERE id = %s;
             """,

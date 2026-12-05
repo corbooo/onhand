@@ -114,14 +114,6 @@ def delete_list(list_id: UUID, user_id: UUID = Depends(get_current_user_id)):
 
             cursor.execute(
                 """
-                DELETE FROM public.list_items
-                WHERE list_id = %s;
-            """,
-                (list_id,),
-            )
-
-            cursor.execute(
-                """
                 DELETE FROM public.lists
                 WHERE id = %s;
             """,

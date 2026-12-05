@@ -60,6 +60,62 @@ def create_space(
             return cursor.fetchone()
 
 
+@router.patch("/spaces/{space_id}", response_model=SpaceResponse)
+def rename_space(
+    space_id: UUID,
+    data: ResourceNameRequest,
+    user_id: UUID = Depends(get_current_user_id),
+):
+    with get_connection() as conn:
+        with conn.cursor() as cursor:
+            cursor.execute(
+                """
+                UPDATE public.spaces
+                SET name = %s
+                WHERE id = %s
+                    AND owner_id = %s
+                    AND NOT is_personal
+                RETURNING id, name, is_personal, true AS is_owner;
+                """,
+                (data.name, space_id, user_id),
+            )
+
+            space = cursor.fetchone()
+
+            if space is None:
+                raise HTTPException(
+                    status_code=404,
+                    detail="Shared space not found",
+                )
+
+            return space
+
+
+@router.delete("/spaces/{space_id}", status_code=204)
+def delete_space(
+    space_id: UUID,
+    user_id: UUID = Depends(get_current_user_id),
+):
+    with get_connection() as conn:
+        with conn.cursor() as cursor:
+            cursor.execute(
+                """
+                DELETE FROM public.spaces
+                WHERE id = %s
+                    AND owner_id = %s
+                    AND NOT is_personal
+                RETURNING id;
+                """,
+                (space_id, user_id),
+            )
+
+            if cursor.fetchone() is None:
+                raise HTTPException(
+                    status_code=404,
+                    detail="Shared space not found",
+                )
+
+
 @router.post(
     "/spaces/{space_id}/invitations",
     response_model=SpaceInvitationResponse,

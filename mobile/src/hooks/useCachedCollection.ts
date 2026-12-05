@@ -15,6 +15,12 @@ export function useCachedCollection<T>(cacheKey: string | null, load: () => Prom
 
   const [result, setResult] = useState<CollectionResult<T> | null>(null);
 
+  const [revision, setRevision] = useState(0);
+
+  const refresh = useCallback(() => {
+    setRevision((current) => current + 1);
+  }, []);
+
   useEffect(() => {
     setResult(null);
   }, [scope]);
@@ -30,7 +36,7 @@ export function useCachedCollection<T>(cacheKey: string | null, load: () => Prom
         isValid: Array.isArray,
         onState: (state) => setResult({ ...state, scope }),
       });
-    }, [scope, userId, cacheKey, load]),
+    }, [scope, userId, cacheKey, load, revision]),
   );
 
   const current = result?.scope === scope ? result : null;
@@ -43,5 +49,6 @@ export function useCachedCollection<T>(cacheKey: string | null, load: () => Prom
     refreshError: current?.refreshError ?? null,
     userId,
     authLoading,
+    refresh,
   };
 }

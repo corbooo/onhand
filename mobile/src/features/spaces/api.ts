@@ -39,6 +39,14 @@ export function createSpace(name: string): Promise<Space> {
   return apiPost<Space>("/spaces", { name });
 }
 
+export function renameSpace(spaceId: string, name: string): Promise<Space> {
+  return apiPatch<Space>(`/spaces/${spaceId}`, { name });
+}
+
+export function deleteSpace(spaceId: string): Promise<void> {
+  return apiDelete<void>(`/spaces/${spaceId}`);
+}
+
 export function joinSpace(code: string): Promise<Space> {
   return apiPost<Space>("/spaces/join", { code });
 }
