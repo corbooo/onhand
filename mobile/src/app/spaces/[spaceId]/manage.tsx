@@ -14,7 +14,7 @@ import SpacePeople from "@/components/spaces/SpacePeople";
 import { deleteSpace, removeSpaceMember, renameSpace, type Space } from "@/features/spaces/api";
 import { useSpaces } from "@/features/spaces/hooks/useSpaces";
 import { useConfirmation } from "@/hooks/useConfirmation";
-import { clearUserCache } from "@/lib/cache";
+import { invalidateSpaceCache } from "@/lib/cache";
 import { getErrorMessage } from "@/lib/errors";
 
 import { colors } from "@/theme/colors";
@@ -88,7 +88,7 @@ export default function ManageSpaceScreen() {
         throw new Error("Unable to determine your role");
       }
 
-      clearUserCache(userId);
+      invalidateSpaceCache(userId, target.id);
 
       router.dismissTo("/(tabs)/spaces");
     } finally {

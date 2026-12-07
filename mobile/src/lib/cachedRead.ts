@@ -1,5 +1,5 @@
 import { ApiError, isConnectionError } from "@/lib/api";
-import { readCache, writeCache, removeCache } from "@/lib/cache";
+import { readCache, writeCache, removeCache, getCacheRevision } from "@/lib/cache";
 import { getErrorMessage } from "@/lib/errors";
 import { createReadRetry } from "@/lib/retry";
 import { supabase } from "@/lib/supabase";
@@ -14,6 +14,7 @@ export type CachedReadState<T> = {
 type CachedReadOptions<T> = {
   userId: string;
   cacheKey: string;
+  cacheRevision: number;
   load: () => Promise<T>;
   isValid: (data: T) => boolean;
   onState: (state: CachedReadState<T>) => void;
@@ -24,6 +25,7 @@ type CachedReadOptions<T> = {
 export function startCachedRead<T>({
   userId,
   cacheKey,
+  cacheRevision,
   load,
   isValid,
   onState,
@@ -35,8 +37,10 @@ export function startCachedRead<T>({
   const retry = createReadRetry();
 
   function canUpdate() {
-    return active && (isCurrent?.() ?? true);
+    return active && getCacheRevision(userId) === cacheRevision && (isCurrent?.() ?? true);
   }
+
+  if (!canUpdate()) return () => {};
 
   const cached = readCache<T>(userId, cacheKey);
   const cachedData = cached?.data != null && isValid(cached.data) ? cached.data : null;
@@ -65,6 +69,7 @@ export function startCachedRead<T>({
       if (auth.session?.user.id !== userId) return;
 
       onConfirmed?.(data);
+      if (!canUpdate()) return;
       writeCache(userId, cacheKey, data);
 
       onState({

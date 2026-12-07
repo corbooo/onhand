@@ -12,9 +12,10 @@ import {
   type SpaceResource,
 } from "@/features/spaces/api";
 
+import { useCacheRevision } from "@/hooks/useCacheRevision";
 import { useForegroundFocusEffect } from "@/hooks/useForegroundFocusEffect";
 
-import { cacheKeys, readCache, removeCache, writeCache } from "@/lib/cache";
+import { cacheKeys, readCache, removeCache, writeCache, getCacheRevision } from "@/lib/cache";
 import { startCachedRead, type CachedReadState } from "@/lib/cachedRead";
 import { supabase } from "@/lib/supabase";
 
@@ -43,9 +44,9 @@ function syncResourceCache(userId: string, resource: SpaceResource, name: string
 export function useSpaceResources(spaceId: string | undefined) {
   const { session, loading: authLoading } = useAuth();
   const userId = session?.user.id;
-
+  const cacheRevision = useCacheRevision(userId);
   const cacheKey = spaceId ? cacheKeys.spaceResources(spaceId) : "";
-  const scope = !authLoading && userId && spaceId ? `${userId}:${cacheKey}` : null;
+  const scope = !authLoading && userId && spaceId ? `${userId}:${cacheKey}:${cacheRevision}` : null;
 
   const [result, setResult] = useState<ResourcesResult | null>(null);
   const [mutating, setMutating] = useState(false);
@@ -83,12 +84,13 @@ export function useSpaceResources(spaceId: string | undefined) {
       return startCachedRead({
         userId,
         cacheKey,
+        cacheRevision,
         load: () => getSpaceResources(spaceId),
         isValid: Array.isArray,
         isCurrent: () => requestScope.current === version,
         onState: (state) => setResult({ ...state, scope }),
       });
-    }, [scope, userId, spaceId, cacheKey]),
+    }, [scope, userId, cacheKey, cacheRevision, spaceId]),
   );
 
   async function mutateResources(
@@ -98,6 +100,9 @@ export function useSpaceResources(spaceId: string | undefined) {
     if (!scope || !userId || !data || loading || error || busy || mutationLock.current)
       throw new Error("Space is not ready");
 
+    const isCacheCurrent = () => getCacheRevision(userId) === cacheRevision;
+    if (!isCacheCurrent()) throw new Error("Space is no longer ready");
+
     const version = requestScope.current;
 
     mutationLock.current = true;
@@ -106,7 +111,7 @@ export function useSpaceResources(spaceId: string | undefined) {
     try {
       const updated = await change(data);
 
-      if (requestScope.current !== version) return;
+      if (requestScope.current !== version || !isCacheCurrent()) return;
 
       setResult({
         scope,
@@ -119,7 +124,7 @@ export function useSpaceResources(spaceId: string | undefined) {
       try {
         const { data: auth, error } = await supabase.auth.getSession();
 
-        if (requestScope.current !== version || error || auth.session?.user.id !== userId) return;
+        if (requestScope.current !== version || !isCacheCurrent() || error || auth.session?.user.id !== userId) return;
 
         writeCache(userId, cacheKey, updated);
         onConfirmed?.(userId);
