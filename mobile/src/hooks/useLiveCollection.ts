@@ -28,7 +28,7 @@ export function useLiveCollection<T>(readKey: string | null, load: () => Promise
     setRevision((current) => current + 1);
   }, []);
 
-  const isReading = useRealtimeRead(
+  const { isReading } = useRealtimeRead(
     readKey,
     useCallback(() => {
       if (!readKey) return;

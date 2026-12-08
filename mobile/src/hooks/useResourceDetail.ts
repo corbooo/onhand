@@ -5,6 +5,7 @@ import { useAuth } from "@/context/AuthContext";
 import { useCacheRevision } from "@/hooks/useCacheRevision";
 import { useRealtimeRead } from "@/hooks/useRealtimeRead";
 
+import { shouldReconcileMutation } from "@/lib/api";
 import { cacheKeys, writeCache, getCacheRevision } from "@/lib/cache";
 import { startCachedRead, type CachedReadState } from "@/lib/cachedRead";
 import { reorderSubset } from "@/lib/reorder";
@@ -33,6 +34,7 @@ export function useResourceDetail<Item extends { id: string }, T extends { id: s
   const exclusiveMutation = useRef(false);
   const pendingRequests = useRef(new Map<string, symbol>());
   const confirmedData = useRef<T | null>(null);
+  const recoveryRequired = useRef(false);
 
   const current = result?.scope === scope ? result : null;
 
@@ -56,10 +58,11 @@ export function useResourceDetail<Item extends { id: string }, T extends { id: s
       exclusiveMutation.current = false;
       pendingRequests.current.clear();
       confirmedData.current = null;
+      recoveryRequired.current = false;
     };
   }, [scope]);
 
-  const isReading = useRealtimeRead(
+  const { isReading, requestRefresh } = useRealtimeRead(
     scope ? cacheKey : null,
     useCallback(() => {
       if (!scope || !userId || !resourceId) return;
@@ -78,6 +81,7 @@ export function useResourceDetail<Item extends { id: string }, T extends { id: s
         onState: (state) => setResult({ ...state, scope }),
         onConfirmed: (data) => {
           confirmedData.current = data;
+          recoveryRequired.current = false;
         },
       });
     }, [scope, userId, cacheKey, cacheRevision, resourceId, loadResource]),
@@ -104,10 +108,20 @@ export function useResourceDetail<Item extends { id: string }, T extends { id: s
     }
   }
 
+  function reconcileAfterFailure(error: unknown, failedScope: string) {
+    if (!shouldReconcileMutation(error)) return;
+
+    recoveryRequired.current = true;
+
+    setResult((previous) => (previous?.scope === failedScope ? { ...previous, refreshing: true } : previous));
+
+    requestRefresh();
+  }
+
   function requireMutationSnapshot(blocked: boolean) {
     const snapshot = confirmedData.current;
 
-    if (!data || !snapshot || !scope || readOnly || exclusiveMutation.current || blocked)
+    if (!data || !snapshot || !scope || readOnly || recoveryRequired.current || exclusiveMutation.current || blocked)
       throw new Error("Resource is not ready");
 
     if (isReading()) throw new Error("Resource is refreshing");
@@ -144,7 +158,11 @@ export function useResourceDetail<Item extends { id: string }, T extends { id: s
         await persistConfirmed(updated);
       }
     } catch (error) {
-      if (optimistic && requestVersion.current === version && isCacheCurrent()) showData(original);
+      if (requestVersion.current === version && isCacheCurrent()) {
+        if (optimistic) showData(original);
+
+        reconcileAfterFailure(error, scope);
+      }
 
       throw error;
     } finally {
@@ -256,7 +274,11 @@ export function useResourceDetail<Item extends { id: string }, T extends { id: s
         if (latest) await persistConfirmed(withItem(latest, confirmed));
       }
     } catch (error) {
-      if (pendingRequests.current.get(itemId) === token && isCacheCurrent()) replaceItem(original);
+      if (pendingRequests.current.get(itemId) === token && isCacheCurrent()) {
+        replaceItem(original);
+
+        reconcileAfterFailure(error, scope);
+      }
 
       throw error;
     } finally {

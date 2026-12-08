@@ -15,6 +15,7 @@ import {
 import { useCacheRevision } from "@/hooks/useCacheRevision";
 import { useRealtimeRead } from "@/hooks/useRealtimeRead";
 
+import { shouldReconcileMutation } from "@/lib/api";
 import { cacheKeys, readCache, removeCache, writeCache, getCacheRevision } from "@/lib/cache";
 import { startCachedRead, type CachedReadState } from "@/lib/cachedRead";
 import { supabase } from "@/lib/supabase";
@@ -53,6 +54,7 @@ export function useSpaceResources(spaceId: string | undefined) {
 
   const requestScope = useRef(0);
   const mutationLock = useRef(false);
+  const recoveryRequired = useRef(false);
 
   const current = result?.scope === scope ? result : null;
   const data = current?.data ?? null;
@@ -69,13 +71,14 @@ export function useSpaceResources(spaceId: string | undefined) {
     setResult(null);
     setMutating(false);
     mutationLock.current = false;
+    recoveryRequired.current = false;
 
     return () => {
       requestScope.current++;
     };
   }, [scope]);
 
-  const isReading = useRealtimeRead(
+  const { isReading, requestRefresh } = useRealtimeRead(
     scope ? cacheKey : null,
     useCallback(() => {
       if (!scope || !userId || !spaceId) return;
@@ -90,6 +93,9 @@ export function useSpaceResources(spaceId: string | undefined) {
         isValid: Array.isArray,
         isCurrent: () => requestScope.current === version,
         onState: (state) => setResult({ ...state, scope }),
+        onConfirmed: () => {
+          recoveryRequired.current = false;
+        },
       });
     }, [scope, userId, cacheKey, cacheRevision, spaceId]),
     useCallback(() => !mutationLock.current, []),
@@ -99,7 +105,7 @@ export function useSpaceResources(spaceId: string | undefined) {
     change: (current: SpaceResource[]) => Promise<SpaceResource[]>,
     onConfirmed?: (userId: string) => void,
   ) {
-    if (!scope || !userId || !data || loading || error || busy || mutationLock.current)
+    if (!scope || !userId || !data || loading || error || busy || mutationLock.current || recoveryRequired.current)
       throw new Error("Space is not ready");
 
     if (isReading()) throw new Error("Space is refreshing");
@@ -135,6 +141,16 @@ export function useSpaceResources(spaceId: string | undefined) {
       } catch {
         console.warn("Could not persist confirmed resources");
       }
+    } catch (error) {
+      if (requestScope.current === version && isCacheCurrent() && shouldReconcileMutation(error)) {
+        recoveryRequired.current = true;
+
+        setResult((previous) => (previous?.scope === scope ? { ...previous, refreshing: true } : previous));
+
+        requestRefresh();
+      }
+
+      throw error;
     } finally {
       if (requestScope.current === version) {
         mutationLock.current = false;

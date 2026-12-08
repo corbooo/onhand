@@ -44,6 +44,7 @@ export function useRealtimeRead(
 ) {
   const { subscribe } = useRealtime();
   const currentRead = useRef<CachedReadHandle | undefined>(undefined);
+  const refreshRequest = useRef<(() => void) | null>(null);
 
   useForegroundFocusEffect(
     useCallback(() => {
@@ -72,6 +73,8 @@ export function useRealtimeRead(
         currentRead.current = read;
       }
 
+      refreshRequest.current = queueRefresh;
+
       const unsubscribe = subscribe((change) => {
         if (matchesChange(readKey, change)) {
           queueRefresh();
@@ -81,6 +84,10 @@ export function useRealtimeRead(
       refresh();
 
       return () => {
+        if (refreshRequest.current === queueRefresh) {
+          refreshRequest.current = null;
+        }
+
         unsubscribe();
         clearTimeout(timer);
         read?.stop();
@@ -92,5 +99,8 @@ export function useRealtimeRead(
     }, [readKey, startRead, canRefresh, subscribe]),
   );
 
-  return useCallback(() => currentRead.current?.isReading() ?? false, []);
+  return {
+    isReading: useCallback(() => currentRead.current?.isReading() ?? false, []),
+    requestRefresh: useCallback(() => refreshRequest.current?.(), []),
+  };
 }
