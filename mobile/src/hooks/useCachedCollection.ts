@@ -3,7 +3,6 @@ import { useCallback, useEffect, useState } from "react";
 import { useAuth } from "@/context/AuthContext";
 
 import { useCacheRevision } from "@/hooks/useCacheRevision";
-import { useForegroundFocusEffect } from "@/hooks/useForegroundFocusEffect";
 import { useRealtimeRead } from "@/hooks/useRealtimeRead";
 
 import { startCachedRead, type CachedReadState } from "@/lib/cachedRead";

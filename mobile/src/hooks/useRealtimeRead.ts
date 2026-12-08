@@ -1,6 +1,6 @@
 import { useCallback, useRef } from "react";
 
-import { useRealtime, type ResourceChange } from "@/context/RealtimeContext";
+import { useRealtime, type RealtimeChange } from "@/context/RealtimeContext";
 
 import { useForegroundFocusEffect } from "@/hooks/useForegroundFocusEffect";
 
@@ -9,16 +9,35 @@ import type { CachedReadHandle } from "@/lib/cachedRead";
 
 const REFRESH_DELAY = 300;
 
-function matchesChange(cacheKey: string, change: ResourceChange) {
+export const liveReadKeys = {
+  members: (spaceId: string) => `space:${spaceId}:members`,
+  invitations: (spaceId: string) => `space:${spaceId}:invitations`,
+};
+
+function matchesChange(readKey: string, change: RealtimeChange) {
+  if (change.type === "invitations") {
+    return readKey === liveReadKeys.invitations(change.spaceId);
+  }
+  if (change.type === "space") {
+    return (
+      readKey === cacheKeys.spaces ||
+      readKey === cacheKeys.recentResources ||
+      readKey === cacheKeys.spaceResources(change.spaceId) ||
+      readKey === liveReadKeys.members(change.spaceId) ||
+      readKey.startsWith("list:") ||
+      readKey.startsWith("inventory:")
+    );
+  }
+
   return (
-    cacheKey === cacheKeys.recentResources ||
-    cacheKey === cacheKeys.spaceResources(change.spaceId) ||
-    cacheKey === cacheKeys.resource(change.type, change.resourceId)
+    readKey === cacheKeys.recentResources ||
+    readKey === cacheKeys.spaceResources(change.spaceId) ||
+    readKey === cacheKeys.resource(change.type, change.resourceId)
   );
 }
 
 export function useRealtimeRead(
-  cacheKey: string | null,
+  readKey: string | null,
   startRead: () => CachedReadHandle | undefined,
   canRefresh?: () => boolean,
 ) {
@@ -27,7 +46,7 @@ export function useRealtimeRead(
 
   useForegroundFocusEffect(
     useCallback(() => {
-      if (!cacheKey) return;
+      if (!readKey) return;
 
       let read: CachedReadHandle | undefined;
       let timer: ReturnType<typeof setTimeout> | undefined;
@@ -53,7 +72,7 @@ export function useRealtimeRead(
       }
 
       const unsubscribe = subscribe((change) => {
-        if (matchesChange(cacheKey, change)) {
+        if (matchesChange(readKey, change)) {
           queueRefresh();
         }
       });
@@ -69,7 +88,7 @@ export function useRealtimeRead(
           currentRead.current = undefined;
         }
       };
-    }, [cacheKey, startRead, canRefresh, subscribe]),
+    }, [readKey, startRead, canRefresh, subscribe]),
   );
 
   return useCallback(() => currentRead.current?.isReading() ?? false, []);

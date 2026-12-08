@@ -2,18 +2,36 @@ import { createContext, useCallback, useContext, useEffect, useRef } from "react
 import type { ReactNode } from "react";
 
 import { useAuth } from "@/context/AuthContext";
+
+import { invalidateSpaceCache } from "@/lib/cache";
 import { supabase } from "@/lib/supabase";
 
 import type { ResourceType } from "@/types/resources";
+
+type ChangeOperation = "INSERT" | "UPDATE" | "DELETE";
 
 export type ResourceChange = {
   type: ResourceType;
   resourceId: string;
   spaceId: string;
-  operation: "INSERT" | "UPDATE" | "DELETE";
+  operation: ChangeOperation;
 };
 
-type ChangeListener = (change: ResourceChange) => void;
+export type SpaceChange = {
+  type: "space";
+  spaceId: string;
+  operation: ChangeOperation;
+};
+
+export type InvitationChange = {
+  type: "invitations";
+  spaceId: string;
+  operation: ChangeOperation;
+};
+
+export type RealtimeChange = ResourceChange | SpaceChange | InvitationChange;
+
+type ChangeListener = (change: RealtimeChange) => void;
 
 type RealtimeContextValue = {
   subscribe: (listener: ChangeListener) => () => void;
@@ -21,16 +39,22 @@ type RealtimeContextValue = {
 
 const RealtimeContext = createContext<RealtimeContextValue | null>(null);
 
-function isResourceChange(value: unknown): value is ResourceChange {
+function isRealtimeChange(value: unknown): value is RealtimeChange {
   if (!value || typeof value !== "object") return false;
 
-  const change = value as Partial<ResourceChange>;
+  const change = value as Partial<RealtimeChange>;
+
+  if (
+    typeof change.spaceId !== "string" ||
+    (change.operation !== "INSERT" && change.operation !== "UPDATE" && change.operation !== "DELETE")
+  ) {
+    return false;
+  }
 
   return (
-    (change.type === "list" || change.type === "inventory") &&
-    typeof change.resourceId === "string" &&
-    typeof change.spaceId === "string" &&
-    (change.operation === "INSERT" || change.operation === "UPDATE" || change.operation === "DELETE")
+    change.type === "space" ||
+    change.type === "invitations" ||
+    ((change.type === "list" || change.type === "inventory") && typeof change.resourceId === "string")
   );
 }
 
@@ -54,7 +78,7 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
     let active = true;
     let channel: ReturnType<typeof supabase.channel> | undefined;
 
-    async function connect() {
+    async function connect(userId: string) {
       await supabase.realtime.setAuth();
 
       if (!active) return;
@@ -64,7 +88,12 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
           config: { private: true },
         })
         .on("broadcast", { event: "changed" }, ({ payload }) => {
-          if (!active || !isResourceChange(payload)) return;
+          if (!active || !isRealtimeChange(payload)) return;
+
+          if (payload.type === "space" && payload.operation === "DELETE") {
+            invalidateSpaceCache(userId, payload.spaceId);
+            return;
+          }
 
           listeners.current.forEach((listener) => listener(payload));
         })
@@ -75,7 +104,7 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
         });
     }
 
-    void connect().catch(console.error);
+    void connect(userId).catch(console.error);
 
     return () => {
       active = false;

@@ -1,4 +1,4 @@
-import { useCallback, useState, type ReactNode } from "react";
+import { useCallback, type ReactNode } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { AccountIcon, OwnerIcon, RefreshIcon, RemoveMemberIcon } from "@/icons";
@@ -6,10 +6,11 @@ import { AccountIcon, OwnerIcon, RefreshIcon, RemoveMemberIcon } from "@/icons";
 import LoadingIndicator from "@/components/ui/LoadingIndicator";
 import MessageDialog from "@/components/dialogs/MessageDialog";
 
-import { getSpaceMembers, removeSpaceMember, Space, type SpaceMember } from "@/features/spaces/api";
-import { useForegroundFocusEffect } from "@/hooks/useForegroundFocusEffect";
+import { getSpaceMembers, removeSpaceMember, type SpaceMember } from "@/features/spaces/api";
+
 import { useConfirmation } from "@/hooks/useConfirmation";
-import { getErrorMessage } from "@/lib/errors";
+import { useLiveCollection } from "@/hooks/useLiveCollection";
+import { liveReadKeys } from "@/hooks/useRealtimeRead";
 
 import { colors } from "@/theme/colors";
 import { sharedStyles } from "@/theme/styles";
@@ -23,52 +24,23 @@ type SpaceMembersProps = {
 };
 
 export default function SpaceMembers({ spaceId, userId, isOwner, action }: SpaceMembersProps) {
-  const [members, setMembers] = useState<SpaceMember[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [revision, setRevision] = useState(0);
-
-  const [removing, setRemoving] = useState(false);
-
-  const busy = loading || removing;
-  const canRemove = isOwner && !busy && !error;
-
-  useForegroundFocusEffect(
-    useCallback(() => {
-      let active = true;
-
-      setLoading(true);
-      setError(null);
-
-      getSpaceMembers(spaceId)
-        .then((data) => {
-          if (active) setMembers(data);
-        })
-        .catch((error) => {
-          if (!active) return;
-
-          setMembers([]);
-          setError(getErrorMessage(error, "Could not load members"));
-        })
-        .finally(() => {
-          if (active) setLoading(false);
-        });
-
-      return () => {
-        active = false;
-      };
-    }, [spaceId, revision]),
+  const {
+    data: members,
+    loading,
+    error,
+    busy,
+    mutating: removing,
+    refresh,
+    mutate,
+  } = useLiveCollection(
+    liveReadKeys.members(spaceId),
+    useCallback(() => getSpaceMembers(spaceId), [spaceId]),
   );
 
-  async function removeMember(member: SpaceMember) {
-    setRemoving(true);
+  const canRemove = isOwner && !busy && !error;
 
-    try {
-      await removeSpaceMember(spaceId, member.user_id);
-    } finally {
-      setRemoving(false);
-      setRevision((current) => current + 1);
-    }
+  function removeMember(member: SpaceMember) {
+    return mutate(() => removeSpaceMember(spaceId, member.user_id));
   }
 
   const removal = useConfirmation(!canRemove, removeMember, "Could not remove member");
@@ -89,14 +61,13 @@ export default function SpaceMembers({ spaceId, userId, isOwner, action }: Space
       />
 
       <View style={sharedStyles.rowBetween}>
-        <Text style={sharedStyles.itemTitle}>{loading || error ? "Members" : `Members (${members.length})`}</Text>
+        <Text style={sharedStyles.itemTitle}>{busy || error ? "Members" : `Members (${members.length})`}</Text>
 
         <View style={sharedStyles.row}>
           <Pressable
             style={[sharedStyles.iconTarget, loading && sharedStyles.disabled]}
-            accessibilityLabel="Refresh members"
-            disabled={loading}
-            onPress={() => setRevision((current) => current + 1)}
+            disabled={busy}
+            onPress={refresh}
           >
             <RefreshIcon width={18} height={18} color={colors.muted} />
           </Pressable>

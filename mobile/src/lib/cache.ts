@@ -139,7 +139,10 @@ function pruneSpaceCache(userId: string, shouldRemove: (spaceId: string) => bool
   if (Array.isArray(spaces?.data)) {
     const updated = spaces.data.filter((space) => !shouldRemove(space.id));
 
-    if (updated.length !== spaces.data.length) writeCache(userId, cacheKeys.spaces, updated);
+    if (updated.length !== spaces.data.length) {
+      writeCache(userId, cacheKeys.spaces, updated);
+      removed = true;
+    }
   }
 
   const recent = readCache<{ space_id: string }[]>(userId, cacheKeys.recentResources);
@@ -147,7 +150,10 @@ function pruneSpaceCache(userId: string, shouldRemove: (spaceId: string) => bool
   if (Array.isArray(recent?.data)) {
     const updated = recent.data.filter((resource) => !shouldRemove(resource.space_id));
 
-    if (updated.length !== recent.data.length) writeCache(userId, cacheKeys.recentResources, updated);
+    if (updated.length !== recent.data.length) {
+      writeCache(userId, cacheKeys.recentResources, updated);
+      removed = true;
+    }
   }
 
   return removed;

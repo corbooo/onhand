@@ -12,12 +12,15 @@ import {
   createSpaceInvitation,
   getSpaceInvitations,
   revokeSpaceInvitation,
+  Space,
   type SpaceInvitation,
   type SpaceInvitationSummary,
 } from "@/features/spaces/api";
 
 import { useConfirmation } from "@/hooks/useConfirmation";
-import { useForegroundFocusEffect } from "@/hooks/useForegroundFocusEffect";
+import { useLiveCollection } from "@/hooks/useLiveCollection";
+import { liveReadKeys } from "@/hooks/useRealtimeRead";
+
 import { getErrorMessage } from "@/lib/errors";
 
 import { colors } from "@/theme/colors";
@@ -32,81 +35,39 @@ type SpacePeopleProps = {
 };
 
 export default function SpacePeople({ spaceId, spaceName, userId, isOwner }: SpacePeopleProps) {
-  const [invitations, setInvitations] = useState<SpaceInvitationSummary[]>([]);
   const [generated, setGenerated] = useState<SpaceInvitation | null>(null);
-
-  const [loading, setLoading] = useState(isOwner);
-  const [mutating, setMutating] = useState(false);
-
-  const [loadError, setLoadError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
 
-  const [revision, setRevision] = useState(0);
-
-  const busy = loading || mutating;
-  const canManage = isOwner && !busy && !loadError;
-
-  useForegroundFocusEffect(
-    useCallback(() => {
-      if (!isOwner) return;
-
-      let active = true;
-
-      setLoading(true);
-      setLoadError(null);
-
-      getSpaceInvitations(spaceId)
-        .then((data) => {
-          if (active) setInvitations(data);
-        })
-        .catch((error) => {
-          if (!active) return;
-
-          setInvitations([]);
-          setLoadError(getErrorMessage(error, "Could not load invitations"));
-        })
-        .finally(() => {
-          if (active) setLoading(false);
-        });
-
-      return () => {
-        active = false;
-      };
-    }, [spaceId, revision, isOwner]),
+  const {
+    data: invitations,
+    loading,
+    mutating,
+    error: loadError,
+    busy,
+    refresh,
+    mutate,
+  } = useLiveCollection(
+    isOwner ? liveReadKeys.invitations(spaceId) : null,
+    useCallback(() => getSpaceInvitations(spaceId), [spaceId]),
   );
 
-  function refresh() {
-    setRevision((current) => current + 1);
-  }
+  const canManage = isOwner && !busy && !loadError;
 
   async function generate() {
     if (!canManage) return;
 
-    setMutating(true);
     setActionError(null);
 
     try {
-      const invitation = await createSpaceInvitation(spaceId);
-
+      const invitation = await mutate(() => createSpaceInvitation(spaceId));
       setGenerated(invitation);
     } catch (error) {
       setActionError(getErrorMessage(error, "Could not generate invitation"));
-    } finally {
-      setMutating(false);
-      refresh();
     }
   }
 
-  async function revoke(invitation: SpaceInvitationSummary) {
-    setMutating(true);
-    setActionError(null);
-
-    try {
-      await revokeSpaceInvitation(spaceId, invitation.id);
-    } finally {
-      setMutating(false);
-      refresh();
-    }
+  function revoke(invitation: SpaceInvitationSummary) {
+    return mutate(() => revokeSpaceInvitation(spaceId, invitation.id));
   }
 
   const revocation = useConfirmation(!canManage, revoke, "Could not revoke invitation");
