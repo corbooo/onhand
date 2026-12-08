@@ -211,10 +211,6 @@ const styles = StyleSheet.create({
   page: {
     flexGrow: 1,
   },
-  headerActions: {
-    ...sharedStyles.row,
-    gap: spacing.sm,
-  },
   joinButton: {
     ...sharedStyles.button,
     ...sharedStyles.row,

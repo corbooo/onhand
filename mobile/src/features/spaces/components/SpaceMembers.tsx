@@ -45,7 +45,7 @@ export default function SpaceMembers({ spaceId, userId, isOwner, action }: Space
   const removal = useConfirmation(!canRemove, removeMember, "Could not remove member");
 
   return (
-    <View style={sharedStyles.card}>
+    <View style={sharedStyles.sectionCard}>
       <MessageDialog
         visible={removal.target !== null}
         title="Remove member?"
