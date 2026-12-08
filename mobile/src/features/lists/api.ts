@@ -1,10 +1,6 @@
 import { apiDelete, apiGet, apiPatch, apiPost } from "@/lib/api";
 
-import type { ListItem, ListSummary, ListDetail, ListItemInput, ListItemChanges, ListItemSection } from "./types";
-
-export function getSpaceLists(spaceId: string): Promise<ListSummary[]> {
-  return apiGet<ListSummary[]>(`/spaces/${spaceId}/lists`);
-}
+import type { ListItem, ListDetail, ListItemInput, ListItemChanges, ListItemSection } from "./types";
 
 export function getListDetail(listId: string): Promise<ListDetail> {
   return apiGet<ListDetail>(`/lists/${listId}`);

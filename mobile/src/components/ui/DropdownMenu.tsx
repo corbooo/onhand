@@ -66,6 +66,8 @@ export default function DropdownMenu({
   }
 
   function selectAction(action: DropdownAction) {
+    if (disabled) return;
+
     if (Platform.OS === "ios") {
       pendingAction.current = action.onPress;
       setAnchor(null);
@@ -102,7 +104,8 @@ export default function DropdownMenu({
               {actions.map((action) => (
                 <Pressable
                   key={action.label}
-                  style={({ pressed }) => [styles.action, pressed && styles.pressed]}
+                  disabled={disabled}
+                  style={({ pressed }) => [styles.action, pressed && styles.pressed, disabled && sharedStyles.disabled]}
                   onPress={() => selectAction(action)}
                 >
                   {action.icon}

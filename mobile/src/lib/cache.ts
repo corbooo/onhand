@@ -22,7 +22,7 @@ export function subscribeCacheRevision(listener: () => void) {
   };
 }
 
-export function advanceCacheRevision(userId: string) {
+function advanceCacheRevision(userId: string) {
   cacheRevisions.set(userId, getCacheRevision(userId) + 1);
 
   cacheListeners.forEach((listener) => listener());

@@ -227,6 +227,11 @@ export default function ListScreen() {
   const sectionName = savedSection ? "saved" : "checked";
   const restoreLabel = savedSection ? "Restore all" : "Uncheck all";
 
+  const dialogState = {
+    busy: mutating,
+    disabled: busy || !list,
+  };
+
   return (
     <SafeAreaView style={sharedStyles.screen}>
       <CollapsibleTopBar
@@ -259,8 +264,7 @@ export default function ListScreen() {
         message={`Remove "${removal.target?.name ?? ""}" from this list?`}
         confirmLabel="Remove"
         destructive
-        busy={mutating}
-        disabled={busy || !list}
+        {...dialogState}
         error={removal.error}
         onConfirm={removal.confirm}
         onClose={removal.close}
@@ -276,8 +280,7 @@ export default function ListScreen() {
         }
         confirmLabel={restoringSection ? restoreLabel : "Remove"}
         destructive={sectionAction?.action === "remove"}
-        busy={mutating}
-        disabled={busy || !list}
+        {...dialogState}
         error={sectionConfirmation.error}
         onConfirm={sectionConfirmation.confirm}
         onClose={sectionConfirmation.close}
@@ -290,8 +293,7 @@ export default function ListScreen() {
           name={editor?.name ?? ""}
           quantity={editor?.quantity ?? ""}
           confirmLabel={editor?.itemId ? "Save" : "Add"}
-          busy={mutating}
-          disabled={busy || !list}
+          {...dialogState}
           error={formError}
           onChangeName={(name) => setEditor((current) => (current ? { ...current, name } : null))}
           onChangeQuantity={(quantity) => setEditor((current) => (current ? { ...current, quantity } : null))}
@@ -324,25 +326,23 @@ export default function ListScreen() {
             onLayout={handleHeaderLayout}
           />
 
-          {linkedInventories.length > 0 && (
-            <View style={sharedStyles.resourceSection}>
-              <ListProgress remaining={activeItems.length} checked={checkedItems.length} />
+          <View style={sharedStyles.resourceSection}>
+            <ListProgress remaining={activeItems.length} checked={checkedItems.length} />
 
-              {linkedInventories.map((inventory) => (
-                <LinkedResourceCard
-                  key={inventory.id}
-                  label="Linked inventory"
-                  name={inventory.name}
-                  onPress={() =>
-                    router.replace({
-                      pathname: "/inventories/[inventoryId]",
-                      params: { inventoryId: inventory.id },
-                    })
-                  }
-                />
-              ))}
-            </View>
-          )}
+            {linkedInventories.map((inventory) => (
+              <LinkedResourceCard
+                key={inventory.id}
+                label="Linked inventory"
+                name={inventory.name}
+                onPress={() =>
+                  router.replace({
+                    pathname: "/inventories/[inventoryId]",
+                    params: { inventoryId: inventory.id },
+                  })
+                }
+              />
+            ))}
+          </View>
 
           {list.items.length === 0 ? (
             <EmptyState title="Nothing here yet" hint="Add your first item" onPress={() => openItemEditor()} />
