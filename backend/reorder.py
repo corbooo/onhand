@@ -66,7 +66,8 @@ def reorder_collection(
                     FROM unnest(%s::uuid[]) WITH ORDINALITY
                         AS ordered(id, new_position)
                     WHERE item.id = ordered.id
-                        AND item.{parent} = %s;
+                        AND item.{parent} = %s
+                        AND item.position IS DISTINCT FROM ordered.new_position - 1;
                     """
                 ).format(table=table, parent=parent),
                 (ordered_ids, resource_id),
