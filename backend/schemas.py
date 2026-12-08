@@ -72,10 +72,6 @@ class SpaceMemberResponse(BaseModel):
 # Lists
 
 
-class ListResponse(ResourceResponse):
-    pass
-
-
 class ListItemResponse(BaseModel):
     id: UUID
     name: str
@@ -84,7 +80,7 @@ class ListItemResponse(BaseModel):
     saved_for_later: bool
 
 
-class ListDetailResponse(ListResponse):
+class ListDetailResponse(ResourceResponse):
     space_name: str
     items: list[ListItemResponse]
     linked_inventories: list[ResourceResponse]
@@ -105,10 +101,6 @@ class ListItemUpdate(BaseModel):
 # Inventories
 
 
-class InventoryResponse(ResourceResponse):
-    pass
-
-
 class InventoryLinkUpdate(BaseModel):
     linked_list_id: UUID | None
 
@@ -127,7 +119,7 @@ class InventoryFolderResponse(BaseModel):
     name: str
 
 
-class InventoryDetailResponse(InventoryResponse):
+class InventoryDetailResponse(ResourceResponse):
     space_name: str
     linked_list_id: UUID | None
     folders: list[InventoryFolderResponse]
