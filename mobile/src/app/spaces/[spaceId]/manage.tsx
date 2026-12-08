@@ -149,7 +149,7 @@ export default function ManageSpaceScreen() {
             <View style={styles.general}>
               <Text style={sharedStyles.sectionLabel}>General</Text>
 
-              <Pressable style={styles.actionRow} disabled={!isOwner || !canManage} onPress={openRename}>
+              <Pressable style={sharedStyles.rowMedium} disabled={!isOwner || !canManage} onPress={openRename}>
                 {isOwner ? (
                   <EditIcon width={22} height={22} color={colors.secondary} />
                 ) : (
@@ -205,10 +205,6 @@ const styles = StyleSheet.create({
   },
   general: {
     ...sharedStyles.card,
-    gap: spacing.md,
-  },
-  actionRow: {
-    ...sharedStyles.row,
     gap: spacing.md,
   },
   dangerAction: {

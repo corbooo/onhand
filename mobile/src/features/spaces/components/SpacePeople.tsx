@@ -87,7 +87,7 @@ export default function SpacePeople({ spaceId, spaceName, userId, isOwner }: Spa
       <SpaceMembers spaceId={spaceId} userId={userId} isOwner={isOwner} action={inviteButton} />
 
       {isOwner && (
-        <View style={styles.card}>
+        <View style={sharedStyles.sectionCard}>
           {generated && (
             <InvitationDialog
               key={generated.id}
@@ -171,10 +171,6 @@ export default function SpacePeople({ spaceId, spaceName, userId, isOwner }: Spa
 }
 
 const styles = StyleSheet.create({
-  card: {
-    ...sharedStyles.card,
-    gap: spacing.sm,
-  },
   inviteButton: {
     ...sharedStyles.button,
     ...sharedStyles.row,

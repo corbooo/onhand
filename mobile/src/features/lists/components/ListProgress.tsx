@@ -39,7 +39,6 @@ export default function ListProgress({ remaining, checked }: ListProgressProps) 
 const styles = StyleSheet.create({
   card: {
     gap: spacing.md,
-    marginBottom: spacing.md,
   },
   remaining: {
     fontSize: fontSize.display,

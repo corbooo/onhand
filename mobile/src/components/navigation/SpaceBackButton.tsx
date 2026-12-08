@@ -1,4 +1,4 @@
-import { Pressable, StyleSheet } from "react-native";
+import { Pressable } from "react-native";
 import { useRouter } from "expo-router";
 
 import { BackIcon } from "@/icons";
@@ -23,15 +23,8 @@ export default function SpaceBackButton({ spaceId }: { spaceId?: string }) {
   }
 
   return (
-    <Pressable style={styles.button} onPress={goBack}>
+    <Pressable style={sharedStyles.backTarget} onPress={goBack}>
       <BackIcon width={20} height={20} color={colors.muted} />
     </Pressable>
   );
 }
-
-const styles = StyleSheet.create({
-  button: {
-    ...sharedStyles.iconTarget,
-    alignItems: "flex-start",
-  },
-});

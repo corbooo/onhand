@@ -18,7 +18,7 @@ import { useRecentResources } from "@/features/spaces/hooks/useRecentResources";
 
 import { colors } from "@/theme/colors";
 import { sharedStyles } from "@/theme/styles";
-import { layout, spacing } from "@/theme/tokens";
+import { spacing } from "@/theme/tokens";
 
 export default function HomeScreen() {
   const router = useRouter();
@@ -191,9 +191,8 @@ const styles = StyleSheet.create({
     color: colors.primary,
   },
   account: {
-    ...sharedStyles.iconTarget,
+    ...sharedStyles.roundIconTarget,
     ...sharedStyles.outline,
-    borderRadius: layout.touchTarget / 2,
     backgroundColor: colors.surface,
   },
   workspaceGrid: {

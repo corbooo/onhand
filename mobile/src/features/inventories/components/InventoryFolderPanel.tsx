@@ -55,7 +55,7 @@ export default function InventoryFolderPanel({
           {children}
         </Animated.ScrollView>
 
-        <Pressable style={styles.addButton} onPress={onAdd} disabled={busy}>
+        <Pressable style={[styles.addButton, busy && sharedStyles.disabled]} onPress={onAdd} disabled={busy}>
           <Text style={sharedStyles.primaryButtonText}>+ Add item</Text>
         </Pressable>
       </Animated.View>

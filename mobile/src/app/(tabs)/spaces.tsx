@@ -169,7 +169,7 @@ export default function SpacesScreen() {
               <SectionHeading
                 title="Shared spaces"
                 action={
-                  <View style={styles.headerActions}>
+                  <View style={sharedStyles.rowSmall}>
                     <Pressable
                       style={[styles.joinButton, !canSubmit && sharedStyles.disabled]}
                       disabled={!canSubmit}

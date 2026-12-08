@@ -14,7 +14,6 @@ import { liveReadKeys } from "@/hooks/useRealtimeRead";
 
 import { colors } from "@/theme/colors";
 import { sharedStyles } from "@/theme/styles";
-import { layout, spacing } from "@/theme/tokens";
 
 type SpaceMembersProps = {
   spaceId: string;
@@ -46,7 +45,7 @@ export default function SpaceMembers({ spaceId, userId, isOwner, action }: Space
   const removal = useConfirmation(!canRemove, removeMember, "Could not remove member");
 
   return (
-    <View style={styles.card}>
+    <View style={sharedStyles.card}>
       <MessageDialog
         visible={removal.target !== null}
         title="Remove member?"
@@ -114,13 +113,8 @@ export default function SpaceMembers({ spaceId, userId, isOwner, action }: Space
 }
 
 const styles = StyleSheet.create({
-  card: {
-    ...sharedStyles.card,
-    gap: spacing.sm,
-  },
   avatar: {
-    ...sharedStyles.iconTarget,
-    borderRadius: layout.touchTarget / 2,
+    ...sharedStyles.roundIconTarget,
     backgroundColor: colors.spaceSurface,
   },
 });

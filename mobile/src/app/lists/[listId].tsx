@@ -324,10 +324,10 @@ export default function ListScreen() {
             onLayout={handleHeaderLayout}
           />
 
-          <ListProgress remaining={activeItems.length} checked={checkedItems.length} />
-
           {linkedInventories.length > 0 && (
             <View style={sharedStyles.resourceSection}>
+              <ListProgress remaining={activeItems.length} checked={checkedItems.length} />
+
               {linkedInventories.map((inventory) => (
                 <LinkedResourceCard
                   key={inventory.id}
