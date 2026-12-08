@@ -1,4 +1,4 @@
-import { isConnectionError } from "./api";
+import { ApiError, isConnectionError } from "@/lib/api";
 
 const RETRY_DELAYS = [5_000, 15_000, 30_000];
 
@@ -12,7 +12,11 @@ export function createReadRetry() {
 
     clearTimeout(timer);
 
-    timer = setTimeout(callback, RETRY_DELAYS[retryIndex++]);
+    const delay = RETRY_DELAYS[retryIndex++];
+
+    const rateLimited = error instanceof ApiError && error.status === 429;
+
+    timer = setTimeout(callback, rateLimited ? 60_000 : delay);
   }
 
   function cancel() {

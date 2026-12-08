@@ -5,6 +5,7 @@ from fastapi import Depends, HTTPException, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 import config
+from limits import enforce_rate_limit
 
 bearer_scheme = HTTPBearer(auto_error=False)
 
@@ -34,6 +35,13 @@ def get_current_user_id(
         raise HTTPException(status_code=503, detail="Authentication service error")
 
     try:
-        return UUID(response.json()["id"])
+        user_id = UUID(response.json()["id"])
     except (KeyError, TypeError, ValueError):
-        raise HTTPException(status_code=502, detail="Invalid authentication response")
+        raise HTTPException(
+            status_code=502,
+            detail="Invalid authentication response",
+        )
+
+    enforce_rate_limit(user_id)
+
+    return user_id

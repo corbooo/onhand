@@ -142,8 +142,8 @@ class InventoryItemUpdate(InventoryStockFields):
 
 
 class ItemReorderRequest(BaseModel):
-    item_ids: list[UUID]
+    item_ids: list[UUID] = Field(max_length=2000)
 
 
 class FolderReorderRequest(BaseModel):
-    folder_ids: list[UUID]
+    folder_ids: list[UUID] = Field(max_length=2000)

@@ -15,7 +15,7 @@ export class ApiError extends Error {
 }
 
 export function isConnectionError(error: unknown): boolean {
-  return error instanceof ApiError && (error.status === null || error.status >= 500);
+  return error instanceof ApiError && (error.status === null || error.status === 429 || error.status >= 500);
 }
 
 const WRITE_FAILURE_MESSAGE = "The change could not be confirmed. Reopen the resource before retrying.";
