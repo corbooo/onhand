@@ -1,3 +1,5 @@
+from contextlib import contextmanager
+
 from psycopg.rows import dict_row
 from psycopg_pool import ConnectionPool
 
@@ -22,8 +24,13 @@ pool = ConnectionPool(
 )
 
 
+@contextmanager
 def get_connection():
-    return pool.connection()
+    with pool.connection() as conn:
+        conn.execute("SET LOCAL statement_timeout = '10s';")
+        conn.execute("SET LOCAL lock_timeout = '3s';")
+
+        yield conn
 
 
 def check_database() -> None:
