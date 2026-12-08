@@ -104,14 +104,20 @@ export function useResourceDetail<Item extends { id: string }, T extends { id: s
     }
   }
 
-  async function mutate(change: (current: T) => Promise<T>, optimistic?: (current: T) => T) {
-    const original = confirmedData.current;
+  function requireMutationSnapshot(blocked: boolean) {
+    const snapshot = confirmedData.current;
 
-    if (!data || !original || !scope || readOnly || exclusiveMutation.current || pendingRequests.current.size > 0)
+    if (!data || !snapshot || !scope || readOnly || exclusiveMutation.current || blocked)
       throw new Error("Resource is not ready");
 
     if (isReading()) throw new Error("Resource is refreshing");
     if (!isCacheCurrent()) throw new Error("Resource is no longer ready");
+
+    return { snapshot, scope };
+  }
+
+  async function mutate(change: (current: T) => Promise<T>, optimistic?: (current: T) => T) {
+    const { snapshot: original, scope } = requireMutationSnapshot(pendingRequests.current.size > 0);
 
     exclusiveMutation.current = true;
     const version = ++requestVersion.current;
@@ -205,13 +211,7 @@ export function useResourceDetail<Item extends { id: string }, T extends { id: s
   }
 
   async function mutateItem(itemId: string, optimistic: (item: Item) => Item, change: (current: T) => Promise<Item>) {
-    const snapshot = confirmedData.current;
-
-    if (!data || !snapshot || !scope || readOnly || exclusiveMutation.current || pendingRequests.current.has(itemId))
-      throw new Error("Item is not ready");
-
-    if (isReading()) throw new Error("Resource is refreshing");
-    if (!isCacheCurrent()) throw new Error("Resource is no longer ready");
+    const { snapshot, scope } = requireMutationSnapshot(pendingRequests.current.has(itemId));
 
     const original = snapshot.items.find((item) => item.id === itemId);
 
@@ -269,13 +269,15 @@ export function useResourceDetail<Item extends { id: string }, T extends { id: s
 
   return {
     data,
-    loading,
-    refreshing,
-    error,
-    refreshError,
-    userId,
-    mutating,
-    busy: mutating || readOnly,
+    state: {
+      loading,
+      refreshing,
+      error,
+      refreshError,
+      userId,
+      mutating,
+      busy: mutating || readOnly,
+    },
     blocking: blocking || readOnly,
     pendingItemIds,
     mutate,
