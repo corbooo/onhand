@@ -13,7 +13,6 @@ export default function NameDialog({ value, onChangeText, ...dialog }: NameDialo
     <Dialog {...dialog} confirmDisabled={!value.trim()}>
       <FormInput
         placeholder="Name"
-        accessibilityLabel="Name"
         value={value}
         onChangeText={onChangeText}
         onSubmitEditing={() => {

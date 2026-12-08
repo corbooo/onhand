@@ -88,8 +88,6 @@ export default function InventoryScreen() {
   const [folderError, setFolderError] = useState<string | null>(null);
   const [activeFolderId, setActiveFolderId] = useState<string | null>(null);
 
-  const spaceId = inventory?.space_id;
-
   const link = useInventoryLink(inventory, busy, persistLink);
   const { linkedListId } = link;
 
@@ -303,7 +301,7 @@ export default function InventoryScreen() {
   return (
     <SafeAreaView style={sharedStyles.screen}>
       <CollapsibleTopBar
-        leading={<SpaceBackButton />}
+        leading={<SpaceBackButton spaceId={inventory?.space_id} />}
         icon={<InventoryIcon width={26} height={26} color={colors.inventory} />}
         label={inventory?.space_name}
         title={inventory?.name}
@@ -456,7 +454,7 @@ export default function InventoryScreen() {
                 label="Linked list"
                 name={link.linkedListName}
                 onPress={() =>
-                  router.push({
+                  router.replace({
                     pathname: "/lists/[listId]",
                     params: { listId: linkedListId },
                   })

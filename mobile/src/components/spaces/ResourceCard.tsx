@@ -47,16 +47,7 @@ export default function ResourceCard({ resource, spaceName, disabled = false, on
               {resource.name}
             </Text>
 
-            <Text style={sharedStyles.caption} numberOfLines={1}>
-              {isList ? "List" : "Inventory"}
-
-              {spaceName && (
-                <>
-                  {" · "}
-                  <Text style={{ color: colors.secondary }}>{spaceName}</Text>
-                </>
-              )}
-            </Text>
+            {spaceName && <Text style={[sharedStyles.caption, { color: colors.secondary }]}>{spaceName}</Text>}
           </View>
 
           {!hasActions && <ForwardIcon width={16} height={16} color={colors.muted} />}

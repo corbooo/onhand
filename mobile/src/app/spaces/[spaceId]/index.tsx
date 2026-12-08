@@ -236,8 +236,6 @@ export default function SpaceDetailScreen() {
                     <Pressable
                       key={value}
                       onPress={() => setFilter(value)}
-                      accessibilityRole="button"
-                      accessibilityState={{ selected }}
                       style={[styles.filter, selected && styles.selectedFilter]}
                     >
                       <Text style={[sharedStyles.caption, selected && styles.selectedFilterText]}>{label}</Text>

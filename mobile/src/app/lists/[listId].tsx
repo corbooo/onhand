@@ -3,7 +3,7 @@ import { StyleSheet, Text, View } from "react-native";
 import type { ScrollView } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Animated, { useAnimatedRef } from "react-native-reanimated";
-import { useLocalSearchParams } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 
 import { CheckmarkIcon, ListIcon, SavedIcon } from "@/icons";
 
@@ -12,6 +12,7 @@ import CollapsibleTopBar, { useCollapsibleTopBar } from "@/components/ui/Collaps
 import DropdownMenu from "@/components/ui/DropdownMenu";
 import EmptyState from "@/components/ui/EmptyState";
 import ItemDialog from "@/components/dialogs/ItemDialog";
+import LinkedResourceCard from "@/components/ui/LinkedResourceCard";
 import ListItemRow from "@/components/lists/ListItemRow";
 import ListProgress from "@/components/lists/ListProgress";
 import LoadingIndicator from "@/components/ui/LoadingIndicator";
@@ -42,6 +43,7 @@ type SectionAction = {
 
 export default function ListScreen() {
   const { listId } = useLocalSearchParams<{ listId: string }>();
+  const router = useRouter();
   const { handleScroll, handleHeaderLayout, compactHeaderStyle } = useCollapsibleTopBar();
   const scrollRef = useAnimatedRef<ScrollView>();
   const {
@@ -82,6 +84,7 @@ export default function ListScreen() {
   const checkedItems = list?.items.filter((item) => item.checked) ?? [];
   const savedItems = list?.items.filter((item) => item.saved_for_later) ?? [];
   const totalItems = activeItems.length + checkedItems.length;
+  const linkedInventories = list?.linked_inventories ?? [];
 
   function openItemEditor(item?: ListItem) {
     if (busy) return;
@@ -227,7 +230,7 @@ export default function ListScreen() {
   return (
     <SafeAreaView style={sharedStyles.screen}>
       <CollapsibleTopBar
-        leading={<SpaceBackButton />}
+        leading={<SpaceBackButton spaceId={list?.space_id} />}
         icon={<ListIcon width={26} height={26} color={colors.primary} />}
         label={list?.space_name}
         title={list?.name}
@@ -322,6 +325,24 @@ export default function ListScreen() {
           />
 
           <ListProgress remaining={activeItems.length} checked={checkedItems.length} />
+
+          {linkedInventories.length > 0 && (
+            <View style={sharedStyles.resourceSection}>
+              {linkedInventories.map((inventory) => (
+                <LinkedResourceCard
+                  key={inventory.id}
+                  label="Linked inventory"
+                  name={inventory.name}
+                  onPress={() =>
+                    router.replace({
+                      pathname: "/inventories/[inventoryId]",
+                      params: { inventoryId: inventory.id },
+                    })
+                  }
+                />
+              ))}
+            </View>
+          )}
 
           {list.items.length === 0 ? (
             <EmptyState title="Nothing here yet" hint="Add your first item" onPress={() => openItemEditor()} />

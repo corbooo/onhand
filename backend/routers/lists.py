@@ -154,7 +154,21 @@ def get_list_detail(list_id: UUID, user_id: UUID = Depends(get_current_user_id))
 
             items = cursor.fetchall()
 
-            return {**list_record, "items": items}
+            cursor.execute(
+                """
+                SELECT id, space_id, name
+                FROM public.inventories
+                WHERE linked_list_id = %s AND space_id = %s
+                ORDER BY created_at, id;
+                """,
+                (list_id, list_record["space_id"]),
+            )
+
+            return {
+                **list_record,
+                "items": items,
+                "linked_inventories": cursor.fetchall(),
+            }
 
 
 @router.post("/lists/{list_id}/items", response_model=ListItemResponse)

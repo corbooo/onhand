@@ -56,7 +56,6 @@ export default function SpaceCard({ space, featured = false, expanded = false }:
   return (
     <Link href={{ pathname: "/spaces/[spaceId]", params: { spaceId: space.id } }} asChild>
       <Pressable
-        accessibilityRole="button"
         style={StyleSheet.flatten([
           sharedStyles.outlinedCard,
           featured ? sharedStyles.workspaceTile : styles.compact,

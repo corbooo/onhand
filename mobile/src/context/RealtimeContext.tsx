@@ -20,6 +20,7 @@ export type ResourceChange = {
   spaceId: string;
   operation: ChangeOperation;
   summaryChanged?: boolean;
+  linkedListIds?: string[];
 };
 
 export type SpaceChange = {
@@ -63,11 +64,11 @@ function isRealtimeChange(value: unknown): value is RealtimeChange {
   }
 
   return (
-    change.type === "space" ||
-    change.type === "invitations" ||
-    ((change.type === "list" || change.type === "inventory") &&
-      typeof change.resourceId === "string" &&
-      (change.summaryChanged === undefined || typeof change.summaryChanged === "boolean"))
+    (change.type === "list" || change.type === "inventory") &&
+    typeof change.resourceId === "string" &&
+    (change.summaryChanged === undefined || typeof change.summaryChanged === "boolean") &&
+    (change.linkedListIds === undefined ||
+      (Array.isArray(change.linkedListIds) && change.linkedListIds.every((id) => typeof id === "string")))
   );
 }
 

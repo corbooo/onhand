@@ -6,12 +6,20 @@ import { BackIcon } from "@/icons";
 import { colors } from "@/theme/colors";
 import { sharedStyles } from "@/theme/styles";
 
-export default function SpaceBackButton() {
+export default function SpaceBackButton({ spaceId }: { spaceId?: string }) {
   const router = useRouter();
 
   function goBack() {
-    if (router.canGoBack()) router.back();
-    else router.replace("/(tabs)/spaces");
+    if (spaceId) {
+      router.dismissTo({
+        pathname: "/spaces/[spaceId]",
+        params: { spaceId },
+      });
+    } else if (router.canGoBack()) {
+      router.back();
+    } else {
+      router.replace("/(tabs)/spaces");
+    }
   }
 
   return (

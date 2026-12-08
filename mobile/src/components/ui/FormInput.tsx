@@ -12,7 +12,6 @@ export default function FormInput({
   style,
   maxLength = 100,
   placeholderTextColor = colors.muted,
-  accessibilityLabel = label,
   ...props
 }: FormInputProps) {
   const input = (
@@ -21,7 +20,6 @@ export default function FormInput({
       style={[sharedStyles.input, style]}
       maxLength={maxLength}
       placeholderTextColor={placeholderTextColor}
-      accessibilityLabel={accessibilityLabel}
     />
   );
 

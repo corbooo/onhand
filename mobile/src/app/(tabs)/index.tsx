@@ -52,11 +52,7 @@ export default function HomeScreen() {
         animatedStyle={compactHeaderStyle}
         trailing={
           <Link href={userId ? "/(tabs)/settings" : "/sign-in"} asChild>
-            <Pressable
-              style={styles.account}
-              accessibilityRole="button"
-              accessibilityLabel={userId ? "Account settings" : "Sign in"}
-            >
+            <Pressable style={styles.account}>
               <AccountIcon width={24} height={24} color={colors.text} />
             </Pressable>
           </Link>

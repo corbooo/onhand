@@ -87,6 +87,7 @@ class ListItemResponse(BaseModel):
 class ListDetailResponse(ListResponse):
     space_name: str
     items: list[ListItemResponse]
+    linked_inventories: list[ResourceResponse]
 
 
 class ListItemCreateRequest(BaseModel):

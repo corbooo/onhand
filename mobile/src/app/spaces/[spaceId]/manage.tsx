@@ -103,7 +103,7 @@ export default function ManageSpaceScreen() {
   return (
     <SafeAreaView style={sharedStyles.screen}>
       <View style={sharedStyles.headerRow}>
-        <SpaceBackButton />
+        <SpaceBackButton spaceId={spaceId} />
         <Text style={sharedStyles.sectionTitle}>Manage Space</Text>
       </View>
 
@@ -149,12 +149,7 @@ export default function ManageSpaceScreen() {
             <View style={styles.general}>
               <Text style={sharedStyles.sectionLabel}>General</Text>
 
-              <Pressable
-                style={styles.actionRow}
-                accessibilityRole={isOwner ? "button" : undefined}
-                disabled={!isOwner || !canManage}
-                onPress={openRename}
-              >
+              <Pressable style={styles.actionRow} disabled={!isOwner || !canManage} onPress={openRename}>
                 {isOwner ? (
                   <EditIcon width={22} height={22} color={colors.secondary} />
                 ) : (
@@ -185,7 +180,6 @@ export default function ManageSpaceScreen() {
             {typeof space.is_owner === "boolean" && (
               <Pressable
                 style={[styles.dangerAction, !canManage && sharedStyles.disabled]}
-                accessibilityRole="button"
                 disabled={!canManage}
                 onPress={() => departure.open(space)}
               >

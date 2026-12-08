@@ -51,8 +51,6 @@ export default function SelectionDialog({
                 style={[styles.option, selected && styles.selected, blocked && sharedStyles.disabled]}
                 onPress={() => onSelect(option.id)}
                 disabled={blocked}
-                accessibilityRole="button"
-                accessibilityState={{ selected, disabled: blocked }}
               >
                 <Text style={styles.optionText}>{option.label}</Text>
                 {selected && <Text style={sharedStyles.actionText}>✓</Text>}

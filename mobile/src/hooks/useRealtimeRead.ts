@@ -32,7 +32,8 @@ function matchesChange(readKey: string, change: RealtimeEvent) {
   return (
     readKey === cacheKeys.recentResources ||
     (change.summaryChanged !== false && readKey === cacheKeys.spaceResources(change.spaceId)) ||
-    readKey === cacheKeys.resource(change.type, change.resourceId)
+    readKey === cacheKeys.resource(change.type, change.resourceId) ||
+    change.linkedListIds?.some((id) => readKey === cacheKeys.resource("list", id)) === true
   );
 }
 

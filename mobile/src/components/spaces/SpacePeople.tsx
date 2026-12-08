@@ -124,7 +124,6 @@ export default function SpacePeople({ spaceId, spaceName, userId, isOwner }: Spa
 
             <Pressable
               style={[sharedStyles.iconTarget, busy && sharedStyles.disabled]}
-              accessibilityLabel="Refresh invitations"
               disabled={busy}
               onPress={refresh}
             >
@@ -158,7 +157,6 @@ export default function SpacePeople({ spaceId, spaceName, userId, isOwner }: Spa
 
                 <Pressable
                   style={[sharedStyles.iconTarget, !canManage && sharedStyles.disabled]}
-                  accessibilityLabel="Revoke invitation"
                   disabled={!canManage}
                   onPress={() => revocation.open(invitation)}
                 >
