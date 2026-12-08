@@ -1,6 +1,6 @@
 import { useCallback, useRef } from "react";
 
-import { useRealtime, type RealtimeChange } from "@/context/RealtimeContext";
+import { useRealtime, type RealtimeEvent } from "@/context/RealtimeContext";
 
 import { useForegroundFocusEffect } from "@/hooks/useForegroundFocusEffect";
 
@@ -14,10 +14,10 @@ export const liveReadKeys = {
   invitations: (spaceId: string) => `space:${spaceId}:invitations`,
 };
 
-function matchesChange(readKey: string, change: RealtimeChange) {
-  if (change.type === "invitations") {
-    return readKey === liveReadKeys.invitations(change.spaceId);
-  }
+function matchesChange(readKey: string, change: RealtimeEvent) {
+  if (change.type === "resync") return true;
+  if (change.type === "invitations") return readKey === liveReadKeys.invitations(change.spaceId);
+
   if (change.type === "space") {
     return (
       readKey === cacheKeys.spaces ||
@@ -31,7 +31,7 @@ function matchesChange(readKey: string, change: RealtimeChange) {
 
   return (
     readKey === cacheKeys.recentResources ||
-    readKey === cacheKeys.spaceResources(change.spaceId) ||
+    (change.summaryChanged !== false && readKey === cacheKeys.spaceResources(change.spaceId)) ||
     readKey === cacheKeys.resource(change.type, change.resourceId)
   );
 }

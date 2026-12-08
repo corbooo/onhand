@@ -1,9 +1,13 @@
-import { createContext, useCallback, useContext, useEffect, useRef } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
+import { AppState, Platform } from "react-native";
 
 import { useAuth } from "@/context/AuthContext";
 
-import { invalidateSpaceCache } from "@/lib/cache";
+import { getSpaces } from "@/features/spaces/api";
+
+import { cacheKeys, getCacheRevision, invalidateSpaceCache, reconcileSpaceCache } from "@/lib/cache";
+import { startCachedRead, type CachedReadHandle } from "@/lib/cachedRead";
 import { supabase } from "@/lib/supabase";
 
 import type { ResourceType } from "@/types/resources";
@@ -15,6 +19,7 @@ export type ResourceChange = {
   resourceId: string;
   spaceId: string;
   operation: ChangeOperation;
+  summaryChanged?: boolean;
 };
 
 export type SpaceChange = {
@@ -31,7 +36,13 @@ export type InvitationChange = {
 
 export type RealtimeChange = ResourceChange | SpaceChange | InvitationChange;
 
-type ChangeListener = (change: RealtimeChange) => void;
+type ResyncEvent = {
+  type: "resync";
+};
+
+export type RealtimeEvent = RealtimeChange | ResyncEvent;
+
+type ChangeListener = (change: RealtimeEvent) => void;
 
 type RealtimeContextValue = {
   subscribe: (listener: ChangeListener) => () => void;
@@ -54,7 +65,9 @@ function isRealtimeChange(value: unknown): value is RealtimeChange {
   return (
     change.type === "space" ||
     change.type === "invitations" ||
-    ((change.type === "list" || change.type === "inventory") && typeof change.resourceId === "string")
+    ((change.type === "list" || change.type === "inventory") &&
+      typeof change.resourceId === "string" &&
+      (change.summaryChanged === undefined || typeof change.summaryChanged === "boolean"))
   );
 }
 
@@ -62,6 +75,9 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
   const { session } = useAuth();
   const userId = session?.user.id;
 
+  const [foreground, setForeground] = useState(AppState.currentState !== "background");
+
+  const channelCleanup = useRef<Promise<unknown>>(Promise.resolve());
   const listeners = useRef(new Set<ChangeListener>());
 
   const subscribe = useCallback((listener: ChangeListener) => {
@@ -73,12 +89,50 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    if (!userId) return;
+    if (Platform.OS === "web") return;
+
+    const subscription = AppState.addEventListener("change", (state) => {
+      if (state === "background") {
+        setForeground(false);
+      } else if (state === "active") {
+        setForeground(true);
+      }
+    });
+
+    return () => subscription.remove();
+  }, []);
+
+  useEffect(() => {
+    if (!userId || !foreground) return;
 
     let active = true;
     let channel: ReturnType<typeof supabase.channel> | undefined;
+    let membershipRead: CachedReadHandle | undefined;
+    let checkingMembership = false;
+
+    function checkMembership(userId: string) {
+      membershipRead?.stop();
+      checkingMembership = true;
+
+      membershipRead = startCachedRead({
+        userId,
+        cacheKey: cacheKeys.spaces,
+        cacheRevision: getCacheRevision(userId),
+        load: getSpaces,
+        isValid: Array.isArray,
+        onState: () => {},
+        onConfirmed: (spaces) => {
+          reconcileSpaceCache(userId, spaces);
+          checkingMembership = false;
+        },
+      });
+    }
 
     async function connect(userId: string) {
+      await channelCleanup.current;
+
+      if (!active) return;
+
       await supabase.realtime.setAuth();
 
       if (!active) return;
@@ -90,16 +144,32 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
         .on("broadcast", { event: "changed" }, ({ payload }) => {
           if (!active || !isRealtimeChange(payload)) return;
 
-          if (payload.type === "space" && payload.operation === "DELETE") {
-            invalidateSpaceCache(userId, payload.spaceId);
-            return;
+          if (payload.type === "space") {
+            if (payload.operation === "DELETE") {
+              invalidateSpaceCache(userId, payload.spaceId);
+            }
+
+            if (checkingMembership) {
+              checkMembership(userId);
+            }
+
+            if (payload.operation === "DELETE") return;
           }
 
           listeners.current.forEach((listener) => listener(payload));
         })
         .subscribe((status, error) => {
-          if (active) {
-            console.log("Realtime status:", status, error);
+          if (!active) return;
+
+          console.log("Realtime status:", status, error);
+
+          if (status === "SUBSCRIBED") {
+            checkMembership(userId);
+
+            listeners.current.forEach((listener) => listener({ type: "resync" }));
+          } else {
+            membershipRead?.stop();
+            checkingMembership = false;
           }
         });
     }
@@ -108,12 +178,13 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
 
     return () => {
       active = false;
+      membershipRead?.stop();
 
       if (channel) {
-        void supabase.removeChannel(channel);
+        channelCleanup.current = supabase.removeChannel(channel).catch(console.error);
       }
     };
-  }, [userId]);
+  }, [userId, foreground]);
 
   return <RealtimeContext.Provider value={{ subscribe }}>{children}</RealtimeContext.Provider>;
 }

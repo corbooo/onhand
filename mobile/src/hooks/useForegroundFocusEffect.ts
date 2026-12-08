@@ -8,7 +8,7 @@ export function useForegroundFocusEffect(effect: FocusEffect) {
   useFocusEffect(
     useCallback(() => {
       let previousState = AppState.currentState;
-      let cleanup = effect();
+      let cleanup = AppState.currentState === "background" ? undefined : effect();
 
       function stop() {
         if (typeof cleanup === "function") {
