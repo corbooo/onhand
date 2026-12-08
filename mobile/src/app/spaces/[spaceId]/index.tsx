@@ -12,7 +12,7 @@ import EmptyState from "@/components/ui/EmptyState";
 import LoadingIndicator from "@/components/ui/LoadingIndicator";
 import MessageDialog from "@/components/dialogs/MessageDialog";
 import NameDialog from "@/components/dialogs/NameDialog";
-import ResourceCard from "@/components/spaces/ResourceCard";
+import ResourceCard from "@/features/spaces/components/ResourceCard";
 import ResourceHeader from "@/components/ui/ResourceHeader";
 import SectionHeading from "@/components/ui/SectionHeading";
 import SpaceBackButton from "@/components/navigation/SpaceBackButton";

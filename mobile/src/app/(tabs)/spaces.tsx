@@ -4,8 +4,7 @@ import Animated from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 
-import { AddIcon, JoinIcon, PersonalIcon, SharedIcon } from "@/icons";
-import { SpacesIcon } from "@/icons";
+import { AddIcon, JoinIcon, PersonalIcon, SharedIcon, SpacesIcon } from "@/icons";
 
 import CollapsibleTopBar, { useCollapsibleTopBar } from "@/components/ui/CollapsibleTopBar";
 import Dialog from "@/components/dialogs/Dialog";
@@ -15,7 +14,7 @@ import LoadingIndicator from "@/components/ui/LoadingIndicator";
 import NameDialog from "@/components/dialogs/NameDialog";
 import PageHeader from "@/components/ui/PageHeader";
 import SectionHeading from "@/components/ui/SectionHeading";
-import SpaceCard from "@/components/spaces/SpaceCard";
+import SpaceCard from "@/features/spaces/components/SpaceCard";
 
 import { useScreenActions } from "@/context/MenuContext";
 import { useSpaces } from "@/features/spaces/hooks/useSpaces";

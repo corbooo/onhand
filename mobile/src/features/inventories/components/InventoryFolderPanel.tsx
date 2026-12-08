@@ -4,7 +4,7 @@ import type { ScrollView } from "react-native";
 import Animated, { FadeIn, FadeInDown } from "react-native-reanimated";
 import type { AnimatedRef } from "react-native-reanimated";
 
-import { CloseIcon, FolderIcon, OpenFolderIcon } from "@/icons";
+import { CloseIcon, OpenFolderIcon } from "@/icons";
 
 import { colors } from "@/theme/colors";
 import { sharedStyles } from "@/theme/styles";

@@ -9,7 +9,7 @@ import LoadingIndicator from "@/components/ui/LoadingIndicator";
 import MessageDialog from "@/components/dialogs/MessageDialog";
 import NameDialog from "@/components/dialogs/NameDialog";
 import SpaceBackButton from "@/components/navigation/SpaceBackButton";
-import SpacePeople from "@/components/spaces/SpacePeople";
+import SpacePeople from "@/features/spaces/components/SpacePeople";
 
 import { deleteSpace, removeSpaceMember, renameSpace, type Space } from "@/features/spaces/api";
 import { useSpaces } from "@/features/spaces/hooks/useSpaces";

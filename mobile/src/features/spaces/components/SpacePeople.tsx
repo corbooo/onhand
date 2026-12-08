@@ -3,16 +3,15 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { ClockIcon, InviteIcon, JoinIcon, RefreshIcon, RevokeIcon } from "@/icons";
 
-import InvitationDialog from "@/components/spaces/InvitationDialog";
+import InvitationDialog from "@/features/spaces/components/InvitationDialog";
 import LoadingIndicator from "@/components/ui/LoadingIndicator";
 import MessageDialog from "@/components/dialogs/MessageDialog";
-import SpaceMembers from "@/components/spaces/SpaceMembers";
+import SpaceMembers from "@/features/spaces/components/SpaceMembers";
 
 import {
   createSpaceInvitation,
   getSpaceInvitations,
   revokeSpaceInvitation,
-  Space,
   type SpaceInvitation,
   type SpaceInvitationSummary,
 } from "@/features/spaces/api";

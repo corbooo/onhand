@@ -14,7 +14,7 @@ import type { ResourceType } from "@/types/resources";
 
 type ChangeOperation = "INSERT" | "UPDATE" | "DELETE";
 
-export type ResourceChange = {
+type ResourceChange = {
   type: ResourceType;
   resourceId: string;
   spaceId: string;
@@ -23,13 +23,13 @@ export type ResourceChange = {
   linkedListIds?: string[];
 };
 
-export type SpaceChange = {
+type SpaceChange = {
   type: "space";
   spaceId: string;
   operation: ChangeOperation;
 };
 
-export type InvitationChange = {
+type InvitationChange = {
   type: "invitations";
   spaceId: string;
   operation: ChangeOperation;

@@ -6,7 +6,7 @@ import { colors } from "@/theme/colors";
 import { sharedStyles } from "@/theme/styles";
 import { radius, spacing } from "@/theme/tokens";
 
-export type SelectionOption = {
+type SelectionOption = {
   id: string;
   label: string;
 };

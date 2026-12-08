@@ -3,15 +3,14 @@ import Animated from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Link, useRouter } from "expo-router";
 
-import { AccountIcon, ForwardIcon, HomeIcon, PersonalIcon } from "@/icons";
-import { SpacesIcon } from "@/icons";
+import { AccountIcon, ForwardIcon, HomeIcon, PersonalIcon, SpacesIcon } from "@/icons";
 import OnHandWordmark from "@/assets/images/wordmark.svg";
 
 import CollapsibleTopBar, { useCollapsibleTopBar } from "@/components/ui/CollapsibleTopBar";
 import EmptyState from "@/components/ui/EmptyState";
 import LoadingIndicator from "@/components/ui/LoadingIndicator";
-import ResourceCard from "@/components/spaces/ResourceCard";
-import SpaceCard from "@/components/spaces/SpaceCard";
+import ResourceCard from "@/features/spaces/components/ResourceCard";
+import SpaceCard from "@/features/spaces/components/SpaceCard";
 import SectionHeading from "@/components/ui/SectionHeading";
 
 import { useSpaces } from "@/features/spaces/hooks/useSpaces";
@@ -120,14 +119,7 @@ export default function HomeScreen() {
 
             {personalSpace && (
               <View style={sharedStyles.pageSection}>
-                <SectionHeading
-                  title="Quick access"
-                  action={
-                    <Link href="/(tabs)/spaces" style={sharedStyles.actionText}>
-                      View all
-                    </Link>
-                  }
-                />
+                <SectionHeading title="Recent Resources" />
 
                 {resourcesLoading ? (
                   <LoadingIndicator />
