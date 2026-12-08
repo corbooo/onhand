@@ -25,7 +25,7 @@ export function subscribeCacheRevision(listener: () => void) {
 export function advanceCacheRevision(userId: string) {
   cacheRevisions.set(userId, getCacheRevision(userId) + 1);
 
-  cacheListeners.forEach((listener) => listener);
+  cacheListeners.forEach((listener) => listener());
 }
 
 export const cacheKeys = {

@@ -13,7 +13,7 @@ import {
 } from "@/features/spaces/api";
 
 import { useCacheRevision } from "@/hooks/useCacheRevision";
-import { useForegroundFocusEffect } from "@/hooks/useForegroundFocusEffect";
+import { useRealtimeRead } from "@/hooks/useRealtimeRead";
 
 import { cacheKeys, readCache, removeCache, writeCache, getCacheRevision } from "@/lib/cache";
 import { startCachedRead, type CachedReadState } from "@/lib/cachedRead";
@@ -75,9 +75,10 @@ export function useSpaceResources(spaceId: string | undefined) {
     };
   }, [scope]);
 
-  useForegroundFocusEffect(
+  const isReading = useRealtimeRead(
+    scope ? cacheKey : null,
     useCallback(() => {
-      if (!scope || !userId || !spaceId || mutationLock.current) return;
+      if (!scope || !userId || !spaceId) return;
 
       const version = requestScope.current;
 
@@ -91,6 +92,7 @@ export function useSpaceResources(spaceId: string | undefined) {
         onState: (state) => setResult({ ...state, scope }),
       });
     }, [scope, userId, cacheKey, cacheRevision, spaceId]),
+    useCallback(() => !mutationLock.current, []),
   );
 
   async function mutateResources(
@@ -99,6 +101,8 @@ export function useSpaceResources(spaceId: string | undefined) {
   ) {
     if (!scope || !userId || !data || loading || error || busy || mutationLock.current)
       throw new Error("Space is not ready");
+
+    if (isReading()) throw new Error("Space is refreshing");
 
     const isCacheCurrent = () => getCacheRevision(userId) === cacheRevision;
     if (!isCacheCurrent()) throw new Error("Space is no longer ready");

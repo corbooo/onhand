@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useAuth } from "@/context/AuthContext";
 
 import { useCacheRevision } from "@/hooks/useCacheRevision";
-import { useForegroundFocusEffect } from "@/hooks/useForegroundFocusEffect";
+import { useRealtimeRead } from "@/hooks/useRealtimeRead";
 
 import { cacheKeys, writeCache, getCacheRevision } from "@/lib/cache";
 import { startCachedRead, type CachedReadState } from "@/lib/cachedRead";
@@ -59,11 +59,10 @@ export function useResourceDetail<Item extends { id: string }, T extends { id: s
     };
   }, [scope]);
 
-  useForegroundFocusEffect(
+  const isReading = useRealtimeRead(
+    scope ? cacheKey : null,
     useCallback(() => {
-      if (!scope || !userId || !resourceId || exclusiveMutation.current || pendingRequests.current.size > 0) {
-        return;
-      }
+      if (!scope || !userId || !resourceId) return;
 
       const version = ++requestVersion.current;
 
@@ -82,6 +81,7 @@ export function useResourceDetail<Item extends { id: string }, T extends { id: s
         },
       });
     }, [scope, userId, cacheKey, cacheRevision, resourceId, loadResource]),
+    useCallback(() => !exclusiveMutation.current && pendingRequests.current.size === 0, []),
   );
 
   function isCacheCurrent() {
@@ -110,6 +110,7 @@ export function useResourceDetail<Item extends { id: string }, T extends { id: s
     if (!data || !original || !scope || readOnly || exclusiveMutation.current || pendingRequests.current.size > 0)
       throw new Error("Resource is not ready");
 
+    if (isReading()) throw new Error("Resource is refreshing");
     if (!isCacheCurrent()) throw new Error("Resource is no longer ready");
 
     exclusiveMutation.current = true;
@@ -209,6 +210,7 @@ export function useResourceDetail<Item extends { id: string }, T extends { id: s
     if (!data || !snapshot || !scope || readOnly || exclusiveMutation.current || pendingRequests.current.has(itemId))
       throw new Error("Item is not ready");
 
+    if (isReading()) throw new Error("Resource is refreshing");
     if (!isCacheCurrent()) throw new Error("Resource is no longer ready");
 
     const original = snapshot.items.find((item) => item.id === itemId);

@@ -11,6 +11,11 @@ export type CachedReadState<T> = {
   refreshError: string | null;
 };
 
+export type CachedReadHandle = {
+  stop: () => void;
+  isReading: () => boolean;
+};
+
 type CachedReadOptions<T> = {
   userId: string;
   cacheKey: string;
@@ -33,6 +38,7 @@ export function startCachedRead<T>({
   isCurrent,
 }: CachedReadOptions<T>) {
   let active = true;
+  let reading = false;
 
   const retry = createReadRetry();
 
@@ -40,7 +46,12 @@ export function startCachedRead<T>({
     return active && getCacheRevision(userId) === cacheRevision && (isCurrent?.() ?? true);
   }
 
-  if (!canUpdate()) return () => {};
+  if (!canUpdate()) {
+    return {
+      stop: () => {},
+      isReading: () => false,
+    };
+  }
 
   const cached = readCache<T>(userId, cacheKey);
   const cachedData = cached?.data != null && isValid(cached.data) ? cached.data : null;
@@ -54,6 +65,8 @@ export function startCachedRead<T>({
 
   async function refresh() {
     if (!canUpdate()) return;
+
+    reading = true;
 
     try {
       const data = await load();
@@ -98,13 +111,18 @@ export function startCachedRead<T>({
       });
 
       retry.schedule(error, () => void refresh());
+    } finally {
+      reading = false;
     }
   }
 
   void refresh();
 
-  return () => {
-    active = false;
-    retry.cancel();
+  return {
+    stop: () => {
+      active = false;
+      retry.cancel();
+    },
+    isReading: () => reading,
   };
 }
