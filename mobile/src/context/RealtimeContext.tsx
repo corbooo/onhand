@@ -63,6 +63,10 @@ function isRealtimeChange(value: unknown): value is RealtimeChange {
     return false;
   }
 
+  if (change.type === "space" || change.type === "invitations") {
+    return true;
+  }
+
   return (
     (change.type === "list" || change.type === "inventory") &&
     typeof change.resourceId === "string" &&

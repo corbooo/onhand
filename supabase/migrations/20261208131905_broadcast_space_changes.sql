@@ -76,7 +76,7 @@ FOR EACH ROW
 EXECUTE FUNCTION public.broadcast_space_change();
 
 CREATE TRIGGER broadcast_membership_change
-AFTER INSERT OR DELETE ON public.spaces_members
+AFTER INSERT OR DELETE ON public.space_members
 FOR EACH ROW
 EXECUTE FUNCTION public.broadcast_space_change();
 
