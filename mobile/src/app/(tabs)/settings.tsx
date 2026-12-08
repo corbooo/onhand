@@ -39,7 +39,7 @@ const features = [
     Icon: SharedIcon,
     color: colors.secondary,
     title: "Stay connected",
-    description: "Shared Spaces and collaborative organization are planned for the future.",
+    description: "Share spaces, collaborate on lists, and keep inventories synchronized.",
   },
 ];
 
