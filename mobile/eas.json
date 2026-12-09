@@ -10,14 +10,19 @@
     },
     "preview": {
       "distribution": "internal",
+      "environment": "preview",
       "autoIncrement": true
     },
     "production": {
+      "environment": "production",
       "autoIncrement": true
     },
     "local-test": {
       "extends": "preview",
-      "environment": "development"
+      "environment": "development",
+      "env": {
+        "ONHAND_LOCAL_TEST": "1"
+      }
     }
   },
   "submit": {
