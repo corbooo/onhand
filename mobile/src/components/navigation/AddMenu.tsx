@@ -1,12 +1,16 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
-import AddIcon from "@/assets/icons/add.svg";
-import FolderIcon from "@/assets/icons/folder.svg";
-import InventoryIcon from "@/assets/icons/inventory.svg";
-import LinkIcon from "@/assets/icons/link.svg";
-import UnlinkIcon from "@/assets/icons/unlink.svg";
-import ListIcon from "@/assets/icons/list.svg";
-import SpacesIcon from "@/assets/icons/spaces.svg";
+import {
+  AddIcon,
+  FolderIcon,
+  InventoryIcon,
+  InviteIcon,
+  JoinIcon,
+  LinkIcon,
+  ListIcon,
+  SpacesIcon,
+  UnlinkIcon,
+} from "@/icons";
 
 import type { MenuAction } from "@/context/MenuContext";
 
@@ -27,6 +31,8 @@ const optionDetails: Record<string, { Icon: typeof AddIcon; color: string }> = {
   "create-space": { Icon: SpacesIcon, color: colors.secondary },
   "link-list": { Icon: LinkIcon, color: colors.secondary },
   "unlink-list": { Icon: UnlinkIcon, color: colors.secondary },
+  "join-space": { Icon: JoinIcon, color: colors.secondary },
+  "invite-member": { Icon: InviteIcon, color: colors.secondary },
 };
 
 export default function AddMenu({ actions, onSelect }: AddMenuProps) {

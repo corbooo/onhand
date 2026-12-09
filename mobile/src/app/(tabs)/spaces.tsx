@@ -1,24 +1,29 @@
-import { StyleSheet, Text, View } from "react-native";
+import { useState } from "react";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 
-import PersonalIcon from "@/assets/icons/personal_space.svg";
-import SharedIcon from "@/assets/icons/shared_space.svg";
-import SpacesIcon from "@/assets/icons/spaces.svg";
+import { AddIcon, JoinIcon, PersonalIcon, SharedIcon, SpacesIcon } from "@/icons";
 
 import CollapsibleTopBar, { useCollapsibleTopBar } from "@/components/ui/CollapsibleTopBar";
+import Dialog from "@/components/dialogs/Dialog";
 import EmptyState from "@/components/ui/EmptyState";
+import FormInput from "@/components/ui/FormInput";
 import LoadingIndicator from "@/components/ui/LoadingIndicator";
+import NameDialog from "@/components/dialogs/NameDialog";
 import PageHeader from "@/components/ui/PageHeader";
-import SpaceCard from "@/components/spaces/SpaceCard";
+import SectionHeading from "@/components/ui/SectionHeading";
+import SpaceCard from "@/features/spaces/components/SpaceCard";
 
 import { useScreenActions } from "@/context/MenuContext";
 import { useSpaces } from "@/features/spaces/hooks/useSpaces";
+import { createSpace, joinSpace } from "@/features/spaces/api";
+import { getErrorMessage } from "@/lib/errors";
 
 import { colors } from "@/theme/colors";
 import { sharedStyles } from "@/theme/styles";
-import { spacing } from "@/theme/tokens";
+import { radius, spacing } from "@/theme/tokens";
 
 export default function SpacesScreen() {
   const router = useRouter();
@@ -28,7 +33,55 @@ export default function SpacesScreen() {
   const personalSpace = spaces.find((space) => space.is_personal);
   const sharedSpaces = spaces.filter((space) => !space.is_personal);
 
-  useScreenActions([{ id: "create-space", label: "New Space", enabled: false }]);
+  const [mode, setMode] = useState<"create" | "join" | null>(null);
+  const [value, setValue] = useState("");
+  const [dialogError, setDialogError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+
+  const canSubmit = !!userId && !loading && !refreshing && !error && !refreshError && !submitting;
+
+  function openEditor(nextMode: "create" | "join") {
+    setDialogError(null);
+    setValue("");
+    setMode(nextMode);
+  }
+
+  async function submitSpace() {
+    if (!canSubmit || !mode || !value?.trim()) return;
+
+    setSubmitting(true);
+    setDialogError(null);
+
+    try {
+      const space = mode === "create" ? await createSpace(value.trim()) : await joinSpace(value.trim());
+
+      setMode(null);
+
+      router.push({
+        pathname: "/spaces/[spaceId]",
+        params: { spaceId: space.id },
+      });
+    } catch (error) {
+      setDialogError(getErrorMessage(error, "Could not save space"));
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  useScreenActions([
+    {
+      id: "create-space",
+      label: "New Space",
+      enabled: canSubmit,
+      onPress: () => openEditor("create"),
+    },
+    {
+      id: "join-space",
+      label: "Join Space",
+      enabled: canSubmit,
+      onPress: () => openEditor("join"),
+    },
+  ]);
 
   return (
     <SafeAreaView style={[sharedStyles.screen, sharedStyles.topLevelScreen]}>
@@ -38,6 +91,43 @@ export default function SpacesScreen() {
         connection={userId ? { refreshing, refreshError, ready: !loading && !error } : undefined}
         animatedStyle={compactHeaderStyle}
       />
+
+      <NameDialog
+        visible={mode === "create"}
+        title="New Space"
+        value={value}
+        confirmLabel="Create"
+        busy={submitting}
+        disabled={!canSubmit}
+        error={dialogError}
+        onChangeText={setValue}
+        onConfirm={submitSpace}
+        onClose={() => setMode(null)}
+      />
+
+      <Dialog
+        visible={mode === "join"}
+        title="Join Space"
+        confirmLabel="Join"
+        busy={submitting}
+        disabled={!canSubmit}
+        confirmDisabled={!value.trim()}
+        error={dialogError}
+        onConfirm={submitSpace}
+        onClose={() => setMode(null)}
+      >
+        <Text style={sharedStyles.caption}>Enter an invitation code to join a shared space.</Text>
+
+        <FormInput
+          placeholder="Invitation code"
+          value={value}
+          onChangeText={setValue}
+          autoCapitalize="characters"
+          autoCorrect={false}
+          maxLength={64}
+          editable={canSubmit}
+        />
+      </Dialog>
 
       <Animated.ScrollView
         contentContainerStyle={[sharedStyles.scrollContent, styles.page]}
@@ -76,12 +166,35 @@ export default function SpacesScreen() {
             </View>
 
             <View style={sharedStyles.pageSection}>
-              <Text style={sharedStyles.sectionTitle}>Shared spaces</Text>
+              <SectionHeading
+                title="Shared spaces"
+                action={
+                  <View style={sharedStyles.rowSmall}>
+                    <Pressable
+                      style={[styles.joinButton, !canSubmit && sharedStyles.disabled]}
+                      disabled={!canSubmit}
+                      onPress={() => openEditor("join")}
+                    >
+                      <JoinIcon width={20} height={20} color={colors.secondary} />
+                      <Text style={sharedStyles.actionText}>Join</Text>
+                    </Pressable>
+
+                    <Pressable
+                      style={[styles.createButton, !canSubmit && sharedStyles.disabled]}
+                      disabled={!canSubmit}
+                      onPress={() => openEditor("create")}
+                    >
+                      <AddIcon width={24} height={24} color={colors.onPrimary} />
+                    </Pressable>
+                  </View>
+                }
+              />
               {sharedSpaces.length === 0 ? (
                 <EmptyState
                   icon={<SharedIcon width={36} height={36} color={colors.secondary} />}
                   title="No shared spaces yet"
-                  hint="Shared workspaces will appear here."
+                  hint="Create your first shared space"
+                  onPress={canSubmit ? () => openEditor("create") : undefined}
                 />
               ) : (
                 sharedSpaces.map((space) => <SpaceCard key={space.id} space={space} />)
@@ -97,5 +210,18 @@ export default function SpacesScreen() {
 const styles = StyleSheet.create({
   page: {
     flexGrow: 1,
+  },
+  joinButton: {
+    ...sharedStyles.button,
+    ...sharedStyles.row,
+    ...sharedStyles.outline,
+    gap: spacing.sm,
+    borderColor: colors.spaceBorder,
+    backgroundColor: colors.spaceSurface,
+  },
+  createButton: {
+    ...sharedStyles.iconTarget,
+    borderRadius: radius.sm,
+    backgroundColor: colors.primary,
   },
 });

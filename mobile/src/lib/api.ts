@@ -15,10 +15,17 @@ export class ApiError extends Error {
 }
 
 export function isConnectionError(error: unknown): boolean {
-  return error instanceof ApiError && (error.status === null || error.status >= 500);
+  return error instanceof ApiError && (error.status === null || error.status === 429 || error.status >= 500);
 }
 
-const WRITE_FAILURE_MESSAGE = "The change could not be confirmed. Reopen the resource before retrying.";
+export function shouldReconcileMutation(error: unknown): boolean {
+  return (
+    error instanceof ApiError &&
+    (error.status === null || error.status >= 500 || [401, 403, 404, 409].includes(error.status))
+  );
+}
+
+const WRITE_FAILURE_MESSAGE = "The change could not be confirmed. Check the latest data before retrying.";
 
 async function apiRequest<T>(path: string, method: "GET" | "POST" | "PATCH" | "DELETE", body?: object): Promise<T> {
   const { data, error } = await supabase.auth.getSession();
@@ -72,7 +79,11 @@ async function apiRequest<T>(path: string, method: "GET" | "POST" | "PATCH" | "D
       return undefined as T;
     }
 
-    return (await response.json()) as T;
+    try {
+      return (await response.json()) as T;
+    } catch {
+      throw new ApiError(isRead ? "Invalid server response." : WRITE_FAILURE_MESSAGE, 502);
+    }
   } catch (error) {
     if (controller.signal.aborted) {
       throw new ApiError(isRead ? "The server took too long to respond." : WRITE_FAILURE_MESSAGE, null);

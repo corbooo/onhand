@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { Modal, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 
-import MoreIcon from "@/assets/icons/more.svg";
+import { MoreIcon } from "@/icons";
 
 import { colors } from "@/theme/colors";
 import { sharedStyles } from "@/theme/styles";
@@ -66,6 +66,8 @@ export default function DropdownMenu({
   }
 
   function selectAction(action: DropdownAction) {
+    if (disabled) return;
+
     if (Platform.OS === "ios") {
       pendingAction.current = action.onPress;
       setAnchor(null);
@@ -102,7 +104,8 @@ export default function DropdownMenu({
               {actions.map((action) => (
                 <Pressable
                   key={action.label}
-                  style={({ pressed }) => [styles.action, pressed && styles.pressed]}
+                  disabled={disabled}
+                  style={({ pressed }) => [styles.action, pressed && styles.pressed, disabled && sharedStyles.disabled]}
                   onPress={() => selectAction(action)}
                 >
                   {action.icon}

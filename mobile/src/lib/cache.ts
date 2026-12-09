@@ -7,6 +7,27 @@ type CacheEntry<T> = {
 
 const CACHE_PREFIX = "onhand:cache:v1";
 
+const cacheRevisions = new Map<string, number>();
+const cacheListeners = new Set<() => void>();
+
+export function getCacheRevision(userId?: string) {
+  return userId ? (cacheRevisions.get(userId) ?? 0) : 0;
+}
+
+export function subscribeCacheRevision(listener: () => void) {
+  cacheListeners.add(listener);
+
+  return () => {
+    cacheListeners.delete(listener);
+  };
+}
+
+function advanceCacheRevision(userId: string) {
+  cacheRevisions.set(userId, getCacheRevision(userId) + 1);
+
+  cacheListeners.forEach((listener) => listener());
+}
+
 export const cacheKeys = {
   spaces: "spaces",
   recentResources: "recent-resources",
@@ -72,5 +93,87 @@ export function clearUserCache(userId: string) {
     }
   } catch {
     console.warn("Could not clear user cache");
+  }
+
+  advanceCacheRevision(userId);
+}
+
+function pruneSpaceCache(userId: string, shouldRemove: (spaceId: string) => boolean) {
+  const prefix = getUserPrefix(userId);
+  let removed = false;
+
+  try {
+    for (let i = localStorage.length - 1; i >= 0; i--) {
+      const key = localStorage.key(i);
+
+      if (!key?.startsWith(prefix)) continue;
+
+      const cacheKey = key.slice(prefix.length);
+
+      const spaceMatch = /^space:([^:]+):resources$/.exec(cacheKey);
+
+      if (spaceMatch) {
+        if (shouldRemove(spaceMatch[1])) {
+          removeCache(userId, cacheKey);
+          removed = true;
+        }
+
+        continue;
+      }
+
+      if (cacheKey.startsWith("list:") || cacheKey.startsWith("inventory:")) {
+        const cached = readCache<{ space_id: string }>(userId, cacheKey);
+
+        if (cached?.data.space_id && shouldRemove(cached.data.space_id)) {
+          removeCache(userId, cacheKey);
+          removed = true;
+        }
+      }
+    }
+  } catch {
+    console.warn("Could not prune space resources");
+  }
+
+  const spaces = readCache<{ id: string }[]>(userId, cacheKeys.spaces);
+
+  if (Array.isArray(spaces?.data)) {
+    const updated = spaces.data.filter((space) => !shouldRemove(space.id));
+
+    if (updated.length !== spaces.data.length) {
+      writeCache(userId, cacheKeys.spaces, updated);
+      removed = true;
+    }
+  }
+
+  const recent = readCache<{ space_id: string }[]>(userId, cacheKeys.recentResources);
+
+  if (Array.isArray(recent?.data)) {
+    const updated = recent.data.filter((resource) => !shouldRemove(resource.space_id));
+
+    if (updated.length !== recent.data.length) {
+      writeCache(userId, cacheKeys.recentResources, updated);
+      removed = true;
+    }
+  }
+
+  return removed;
+}
+
+export function invalidateSpaceCache(userId: string, spaceId: string) {
+  pruneSpaceCache(userId, (id) => id === spaceId);
+  advanceCacheRevision(userId);
+}
+
+export function reconcileSpaceCache(userId: string, spaces: { id: string }[]) {
+  if (!spaces.every((space) => typeof space?.id === "string" && space.id.length > 0))
+    throw new Error("Invalid spaces response");
+
+  const accessibleIds = new Set(spaces.map((space) => space.id));
+
+  const removed = pruneSpaceCache(userId, (id) => !accessibleIds.has(id));
+
+  if (removed) {
+    writeCache(userId, cacheKeys.spaces, spaces);
+    advanceCacheRevision(userId);
   }
 }

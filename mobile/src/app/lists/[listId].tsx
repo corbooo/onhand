@@ -3,19 +3,18 @@ import { StyleSheet, Text, View } from "react-native";
 import type { ScrollView } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Animated, { useAnimatedRef } from "react-native-reanimated";
-import { useLocalSearchParams } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 
-import CheckmarkIcon from "@/assets/icons/checkmark.svg";
-import ListIcon from "@/assets/icons/list.svg";
-import SavedIcon from "@/assets/icons/saved.svg";
+import { CheckmarkIcon, ListIcon, SavedIcon } from "@/icons";
 
 import CollapsibleSection from "@/components/ui/CollapsibleSection";
 import CollapsibleTopBar, { useCollapsibleTopBar } from "@/components/ui/CollapsibleTopBar";
 import DropdownMenu from "@/components/ui/DropdownMenu";
 import EmptyState from "@/components/ui/EmptyState";
-import ItemDialog from "@/components/dialogs/ItemDialog";
-import ListItemRow from "@/components/lists/ListItemRow";
-import ListProgress from "@/components/lists/ListProgress";
+import ItemDialog from "@/features/lists/components/ItemDialog";
+import LinkedResourceCard from "@/components/ui/LinkedResourceCard";
+import ListItemRow from "@/features/lists/components/ListItemRow";
+import ListProgress from "@/features/lists/components/ListProgress";
 import LoadingIndicator from "@/components/ui/LoadingIndicator";
 import MessageDialog from "@/components/dialogs/MessageDialog";
 import ResourceHeader from "@/components/ui/ResourceHeader";
@@ -44,6 +43,7 @@ type SectionAction = {
 
 export default function ListScreen() {
   const { listId } = useLocalSearchParams<{ listId: string }>();
+  const router = useRouter();
   const { handleScroll, handleHeaderLayout, compactHeaderStyle } = useCollapsibleTopBar();
   const scrollRef = useAnimatedRef<ScrollView>();
   const {
@@ -84,6 +84,7 @@ export default function ListScreen() {
   const checkedItems = list?.items.filter((item) => item.checked) ?? [];
   const savedItems = list?.items.filter((item) => item.saved_for_later) ?? [];
   const totalItems = activeItems.length + checkedItems.length;
+  const linkedInventories = list?.linked_inventories ?? [];
 
   function openItemEditor(item?: ListItem) {
     if (busy) return;
@@ -226,10 +227,15 @@ export default function ListScreen() {
   const sectionName = savedSection ? "saved" : "checked";
   const restoreLabel = savedSection ? "Restore all" : "Uncheck all";
 
+  const dialogState = {
+    busy: mutating,
+    disabled: busy || !list,
+  };
+
   return (
     <SafeAreaView style={sharedStyles.screen}>
       <CollapsibleTopBar
-        leading={<SpaceBackButton />}
+        leading={<SpaceBackButton spaceId={list?.space_id} />}
         icon={<ListIcon width={26} height={26} color={colors.primary} />}
         label={list?.space_name}
         title={list?.name}
@@ -258,8 +264,7 @@ export default function ListScreen() {
         message={`Remove "${removal.target?.name ?? ""}" from this list?`}
         confirmLabel="Remove"
         destructive
-        busy={mutating}
-        disabled={busy || !list}
+        {...dialogState}
         error={removal.error}
         onConfirm={removal.confirm}
         onClose={removal.close}
@@ -275,8 +280,7 @@ export default function ListScreen() {
         }
         confirmLabel={restoringSection ? restoreLabel : "Remove"}
         destructive={sectionAction?.action === "remove"}
-        busy={mutating}
-        disabled={busy || !list}
+        {...dialogState}
         error={sectionConfirmation.error}
         onConfirm={sectionConfirmation.confirm}
         onClose={sectionConfirmation.close}
@@ -289,8 +293,7 @@ export default function ListScreen() {
           name={editor?.name ?? ""}
           quantity={editor?.quantity ?? ""}
           confirmLabel={editor?.itemId ? "Save" : "Add"}
-          busy={mutating}
-          disabled={busy || !list}
+          {...dialogState}
           error={formError}
           onChangeName={(name) => setEditor((current) => (current ? { ...current, name } : null))}
           onChangeQuantity={(quantity) => setEditor((current) => (current ? { ...current, quantity } : null))}
@@ -323,7 +326,23 @@ export default function ListScreen() {
             onLayout={handleHeaderLayout}
           />
 
-          <ListProgress remaining={activeItems.length} checked={checkedItems.length} />
+          <View style={sharedStyles.resourceSection}>
+            <ListProgress remaining={activeItems.length} checked={checkedItems.length} />
+
+            {linkedInventories.map((inventory) => (
+              <LinkedResourceCard
+                key={inventory.id}
+                label="Linked inventory"
+                name={inventory.name}
+                onPress={() =>
+                  router.replace({
+                    pathname: "/inventories/[inventoryId]",
+                    params: { inventoryId: inventory.id },
+                  })
+                }
+              />
+            ))}
+          </View>
 
           {list.items.length === 0 ? (
             <EmptyState title="Nothing here yet" hint="Add your first item" onPress={() => openItemEditor()} />

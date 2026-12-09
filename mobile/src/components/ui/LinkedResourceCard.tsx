@@ -1,7 +1,6 @@
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text } from "react-native";
 
-import ForwardIcon from "@/assets/icons/forward.svg";
-import LinkIcon from "@/assets/icons/link.svg";
+import { ForwardIcon, LinkIcon } from "@/icons";
 
 import { colors } from "@/theme/colors";
 import { sharedStyles } from "@/theme/styles";

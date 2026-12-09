@@ -15,13 +15,7 @@ import type { ListItem, ListDetail, ListItemChanges, ListItemInput, ListItemSect
 export function useList(listId: string | undefined) {
   const {
     data: list,
-    loading,
-    refreshing,
-    error,
-    refreshError,
-    userId,
-    busy,
-    mutating,
+    state,
     blocking,
     pendingItemIds,
     mutate,
@@ -104,13 +98,7 @@ export function useList(listId: string | undefined) {
 
   return {
     list,
-    loading,
-    refreshing,
-    error,
-    refreshError,
-    userId,
-    busy,
-    mutating,
+    ...state,
     blocking,
     pendingItemIds,
     createItem,

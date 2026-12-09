@@ -4,8 +4,7 @@ import type { ScrollView } from "react-native";
 import Animated, { FadeIn, FadeInDown } from "react-native-reanimated";
 import type { AnimatedRef } from "react-native-reanimated";
 
-import CloseIcon from "@/assets/icons/close.svg";
-import FolderIcon from "@/assets/icons/folder.svg";
+import { CloseIcon, OpenFolderIcon } from "@/icons";
 
 import { colors } from "@/theme/colors";
 import { sharedStyles } from "@/theme/styles";
@@ -38,7 +37,7 @@ export default function InventoryFolderPanel({
 
       <Animated.View entering={FadeInDown.duration(200)} style={styles.panel}>
         <View style={styles.header}>
-          <FolderIcon width={32} height={32} color={colors.folder} />
+          <OpenFolderIcon width={32} height={32} color={colors.folder} />
 
           <View style={sharedStyles.itemDetails}>
             <Text style={sharedStyles.sectionTitle}>{name}</Text>
@@ -56,7 +55,7 @@ export default function InventoryFolderPanel({
           {children}
         </Animated.ScrollView>
 
-        <Pressable style={styles.addButton} onPress={onAdd} disabled={busy}>
+        <Pressable style={[styles.addButton, busy && sharedStyles.disabled]} onPress={onAdd} disabled={busy}>
           <Text style={sharedStyles.primaryButtonText}>+ Add item</Text>
         </Pressable>
       </Animated.View>

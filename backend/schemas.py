@@ -39,6 +39,10 @@ class RecentResourceResponse(SpaceResourceResponse):
     updated_at: datetime
 
 
+class SpaceJoinRequest(BaseModel):
+    code: str = Field(min_length=1, max_length=64)
+
+
 # Spaces
 
 
@@ -46,13 +50,26 @@ class SpaceResponse(BaseModel):
     id: UUID
     name: str
     is_personal: bool
+    is_owner: bool
+
+
+class SpaceInvitationSummary(BaseModel):
+    id: UUID
+    created_at: datetime
+    expires_at: datetime
+
+
+class SpaceInvitationResponse(SpaceInvitationSummary):
+    code: str
+
+
+class SpaceMemberResponse(BaseModel):
+    user_id: UUID
+    display_name: str
+    is_owner: bool
 
 
 # Lists
-
-
-class ListResponse(ResourceResponse):
-    pass
 
 
 class ListItemResponse(BaseModel):
@@ -63,9 +80,10 @@ class ListItemResponse(BaseModel):
     saved_for_later: bool
 
 
-class ListDetailResponse(ListResponse):
+class ListDetailResponse(ResourceResponse):
     space_name: str
     items: list[ListItemResponse]
+    linked_inventories: list[ResourceResponse]
 
 
 class ListItemCreateRequest(BaseModel):
@@ -81,10 +99,6 @@ class ListItemUpdate(BaseModel):
 
 
 # Inventories
-
-
-class InventoryResponse(ResourceResponse):
-    pass
 
 
 class InventoryLinkUpdate(BaseModel):
@@ -105,7 +119,7 @@ class InventoryFolderResponse(BaseModel):
     name: str
 
 
-class InventoryDetailResponse(InventoryResponse):
+class InventoryDetailResponse(ResourceResponse):
     space_name: str
     linked_list_id: UUID | None
     folders: list[InventoryFolderResponse]
@@ -128,8 +142,8 @@ class InventoryItemUpdate(InventoryStockFields):
 
 
 class ItemReorderRequest(BaseModel):
-    item_ids: list[UUID]
+    item_ids: list[UUID] = Field(max_length=2000)
 
 
 class FolderReorderRequest(BaseModel):
-    folder_ids: list[UUID]
+    folder_ids: list[UUID] = Field(max_length=2000)

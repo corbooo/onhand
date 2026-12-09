@@ -8,6 +8,23 @@ export type Space = {
   id: string;
   name: string;
   is_personal: boolean;
+  is_owner: boolean;
+};
+
+export type SpaceMember = {
+  user_id: string;
+  display_name: string;
+  is_owner: boolean;
+};
+
+export type SpaceInvitationSummary = {
+  id: string;
+  created_at: string;
+  expires_at: string;
+};
+
+export type SpaceInvitation = SpaceInvitationSummary & {
+  code: string;
 };
 
 export function getRecentResources(): Promise<RecentResource[]> {
@@ -16,6 +33,42 @@ export function getRecentResources(): Promise<RecentResource[]> {
 
 export function getSpaces(): Promise<Space[]> {
   return apiGet<Space[]>("/spaces");
+}
+
+export function createSpace(name: string): Promise<Space> {
+  return apiPost<Space>("/spaces", { name });
+}
+
+export function renameSpace(spaceId: string, name: string): Promise<Space> {
+  return apiPatch<Space>(`/spaces/${spaceId}`, { name });
+}
+
+export function deleteSpace(spaceId: string): Promise<void> {
+  return apiDelete<void>(`/spaces/${spaceId}`);
+}
+
+export function joinSpace(code: string): Promise<Space> {
+  return apiPost<Space>("/spaces/join", { code });
+}
+
+export function createSpaceInvitation(spaceId: string): Promise<SpaceInvitation> {
+  return apiPost<SpaceInvitation>(`/spaces/${spaceId}/invitations`, {});
+}
+
+export function getSpaceInvitations(spaceId: string): Promise<SpaceInvitationSummary[]> {
+  return apiGet<SpaceInvitationSummary[]>(`/spaces/${spaceId}/invitations`);
+}
+
+export function revokeSpaceInvitation(spaceId: string, invitationId: string): Promise<void> {
+  return apiDelete<void>(`/spaces/${spaceId}/invitations/${invitationId}`);
+}
+
+export function getSpaceMembers(spaceId: string): Promise<SpaceMember[]> {
+  return apiGet<SpaceMember[]>(`/spaces/${spaceId}/members`);
+}
+
+export function removeSpaceMember(spaceId: string, memberId: string): Promise<void> {
+  return apiDelete<void>(`/spaces/${spaceId}/members/${memberId}`);
 }
 
 export function getSpaceResources(spaceId: string): Promise<SpaceResource[]> {

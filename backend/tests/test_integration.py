@@ -1,0 +1,144 @@
+import os
+import secrets
+import unittest
+from urllib.parse import urlsplit
+from uuid import uuid4
+
+import httpx
+from fastapi.testclient import TestClient
+
+
+@unittest.skipUnless(os.getenv("ONHAND_TEST_INTEGRATION") == "1", "Local integration tests are opt-in")
+class LocalIntegrationTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        import config
+
+        url = urlsplit(config.SUPABASE_URL)
+        if (
+            url.scheme != "http"
+            or url.hostname not in {"localhost", "127.0.0.1", "::1"}
+            or url.port != 54321
+            or config.DB_HOST not in {"localhost", "127.0.0.1", "::1"}
+            or str(config.DB_PORT) != "54322"
+        ):
+            raise RuntimeError("Integration tests require the local Supabase URL and database ports")
+
+        from main import app
+
+        cls.client = cls.enterClassContext(TestClient(app))
+        cls.auth_url = config.SUPABASE_URL.rstrip("/") + "/auth/v1"
+        cls.auth_key = config.SUPABASE_PUBLISHABLE_KEY
+        cls.owner = cls.create_user()
+        cls.member = cls.create_user()
+        cls.outsider = cls.create_user()
+
+    @classmethod
+    def create_user(cls):
+        email = f"onhand-test-{uuid4().hex}@example.com"
+        response = httpx.post(
+            f"{cls.auth_url}/signup",
+            headers={"apikey": cls.auth_key},
+            json={"email": email, "password": secrets.token_urlsafe(24)},
+            timeout=10,
+        )
+        if response.status_code not in (200, 201):
+            raise RuntimeError(f"Local test signup failed: HTTP {response.status_code}")
+        data = response.json()
+        user = data.get("user") or data
+        user_id = user["id"]
+        cls.addClassCleanup(cls.delete_user, user_id, email)
+        if not data.get("access_token"):
+            raise RuntimeError("Local signup must return a session; check local email confirmation settings")
+        return {"id": user_id, "token": data["access_token"]}
+
+    @staticmethod
+    def delete_user(user_id, email):
+        from database import get_connection
+
+        # Only remove the disposable account identified by both its ID and email.
+        with get_connection() as conn:
+            conn.execute(
+                """
+                DELETE FROM public.spaces
+                WHERE owner_id = %s AND EXISTS (
+                    SELECT 1 FROM auth.users WHERE id = %s AND email = %s
+                );
+                """,
+                (user_id, user_id, email),
+            )
+            conn.execute("DELETE FROM auth.users WHERE id = %s AND email = %s;", (user_id, email))
+
+    def request(self, method, path, user, expected=200, payload=None):
+        headers = {"Authorization": f"Bearer {user['token']}"} if user else {}
+        response = self.client.request(method, path, headers=headers, json=payload)
+        self.assertEqual(response.status_code, expected, f"{method} {path}: {response.text[:500]}")
+        return response.json() if response.content else None
+
+    def test_authentication(self):
+        self.request("GET", "/me", None, 401)
+        self.request("GET", "/me", {"token": "invalid"}, 401)
+        self.assertEqual(self.request("GET", "/me", self.owner)["user_id"], self.owner["id"])
+
+    def test_shared_space_workflow(self):
+        owner, member, outsider = self.owner, self.member, self.outsider
+        personal = next(space for space in self.request("GET", "/spaces", owner) if space["is_personal"])
+        personal_id = personal["id"]
+        self.request("GET", f"/spaces/{personal_id}/resources", member, 404)
+        private_list = self.request("POST", f"/spaces/{personal_id}/lists", owner, 201, {"name": "Private"})
+
+        space = self.request("POST", "/spaces", owner, 201, {"name": "Integration test"})
+        sid = space["id"]
+        base = f"/spaces/{sid}"
+        self.request("GET", f"{base}/resources", outsider, 404)
+        self.request("POST", f"{base}/lists", outsider, 404, {"name": "Forbidden"})
+
+        invite = self.request("POST", f"{base}/invitations", owner, 201)
+        self.request("POST", "/spaces/join", member, 200, {"code": invite["code"]})
+        self.request("POST", "/spaces/join", outsider, 404, {"code": invite["code"]})
+        self.request("POST", f"{base}/invitations", member, 404)
+        revoked = self.request("POST", f"{base}/invitations", owner, 201)
+        self.request("DELETE", f"{base}/invitations/{revoked['id']}", owner, 204)
+        self.request("POST", "/spaces/join", outsider, 404, {"code": revoked["code"]})
+        members = self.request("GET", f"{base}/members", member)
+        self.assertEqual({person["user_id"] for person in members}, {owner["id"], member["id"]})
+        self.request("PATCH", base, member, 404, {"name": "Forbidden"})
+        self.request("DELETE", base, member, 404)
+
+        shopping_list = self.request("POST", f"{base}/lists", member, 201, {"name": "Groceries"})
+        list_id = shopping_list["id"]
+        lp = f"/lists/{list_id}"
+        self.request("PATCH", lp, owner, 200, {"name": "Shopping"})
+        self.request("GET", lp, outsider, 404)
+        self.request("PATCH", lp, outsider, 404, {"name": "Forbidden"})
+        self.request("DELETE", lp, outsider, 404)
+        milk = self.request("POST", f"{lp}/items", member, 200, {"name": "Milk"})
+        bread = self.request("POST", f"{lp}/items", owner, 200, {"name": "Bread"})
+        self.request("PATCH", f"{lp}/items/{milk['id']}", owner, 200, {"checked": True})
+        self.request("PATCH", f"{lp}/items/sections/checked", member, 200)
+        self.request("PATCH", f"{lp}/items/reorder", owner, 204, {"item_ids": [bread["id"], milk["id"]]})
+        self.request("PATCH", f"{lp}/items/reorder", owner, 422, {"item_ids": [milk["id"], milk["id"]]})
+        self.request("PATCH", f"{lp}/items/reorder", owner, 409, {"item_ids": [milk["id"]]})
+        self.assertEqual([item["id"] for item in self.request("GET", lp, member)["items"]], [bread["id"], milk["id"]])
+        self.request("PATCH", f"{lp}/items/{milk['id']}", outsider, 404, {"name": "Forbidden"})
+        self.request("PATCH", f"{lp}/items/{milk['id']}", owner, 422, {"checked": True, "saved_for_later": True})
+
+        inventory = self.request("POST", f"{base}/inventories", member, 201, {"name": "Pantry"})
+        ip = f"/inventories/{inventory['id']}"
+        self.request("PATCH", f"{ip}/linked-list", owner, 422, {"linked_list_id": private_list["id"]})
+        self.request("PATCH", f"{ip}/linked-list", member, 200, {"linked_list_id": list_id})
+        self.assertEqual(self.request("GET", lp, owner)["linked_inventories"][0]["id"], inventory["id"])
+        folder = self.request("POST", f"{ip}/folders", owner, 201, {"name": "Shelf"})
+        self.request("POST", f"{ip}/items", owner, 422, {"name": "Invalid", "low_stock_threshold": 2})
+        stock = self.request("POST", f"{ip}/items", member, 201, {"name": "Rice", "quantity": 3, "low_stock_threshold": 1, "folder_id": folder["id"]})
+        self.request("PATCH", f"{ip}/items/{stock['id']}", owner, 422, {"quantity": None})
+        self.request("DELETE", f"{ip}/folders/{folder['id']}", member, 204)
+        self.assertIsNone(self.request("GET", ip, owner)["items"][0]["folder_id"])
+        self.request("DELETE", lp, owner, 204)
+        self.assertIsNone(self.request("GET", ip, member)["linked_list_id"])
+
+        self.request("DELETE", f"{base}/members/{member['id']}", owner, 204)
+        self.request("GET", ip, member, 404)
+        self.request("PATCH", ip, member, 404, {"name": "Forbidden"})
+        self.request("DELETE", base, owner, 204)
+        self.request("GET", ip, owner, 404)

@@ -17,14 +17,14 @@ export default function EmptyState({ icon, title, hint, onPress, variant = "card
   return (
     <View style={[styles.container, variant === "card" ? styles.card : styles.page]}>
       {icon}
-      <Text style={[sharedStyles.sectionTitle, styles.centered]}>{title}</Text>
+      <Text style={[sharedStyles.sectionTitle, sharedStyles.centeredText]}>{title}</Text>
 
       {onPress ? (
         <Pressable onPress={onPress}>
-          <Text style={[sharedStyles.actionText, styles.centered]}>{hint}</Text>
+          <Text style={[sharedStyles.actionText, sharedStyles.centeredText]}>{hint}</Text>
         </Pressable>
       ) : (
-        <Text style={[sharedStyles.caption, styles.centered]}>{hint}</Text>
+        <Text style={[sharedStyles.caption, sharedStyles.centeredText]}>{hint}</Text>
       )}
     </View>
   );
@@ -41,9 +41,6 @@ const styles = StyleSheet.create({
     borderRadius: radius.lg,
     borderWidth: 1,
     borderColor: colors.border,
-  },
-  centered: {
-    textAlign: "center",
   },
   page: {
     flex: 1,

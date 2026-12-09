@@ -2,7 +2,7 @@
   "expo": {
     "name": "onhand",
     "slug": "mobile",
-    "version": "1.1.0",
+    "version": "1.2.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "onhand",
@@ -32,7 +32,9 @@
       "expo-sqlite",
       "expo-status-bar",
       "expo-web-browser",
-      "expo-image"
+      "expo-image",
+      "expo-secure-store",
+      "expo-build-properties"
     ],
     "experiments": {
       "typedRoutes": true,

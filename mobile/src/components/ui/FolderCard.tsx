@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
-import FolderIcon from "@/assets/icons/folder.svg";
+import { FolderIcon } from "@/icons";
 
 import DragHandle from "@/components/ui/DragHandle";
 import DropdownMenu from "@/components/ui/DropdownMenu";
@@ -34,7 +34,6 @@ export default function FolderCard({
       style={({ pressed }) => [sharedStyles.outlinedCard, styles.card, pressed && { opacity: 0.8 }]}
       onPress={onOpen}
       disabled={navigationDisabled}
-      accessibilityRole="button"
     >
       <View style={sharedStyles.rowBetween}>
         <FolderIcon width={28} height={28} color={colors.folder} />

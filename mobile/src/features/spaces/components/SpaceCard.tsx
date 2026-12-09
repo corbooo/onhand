@@ -1,9 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Link } from "expo-router";
 
-import ForwardIcon from "@/assets/icons/forward.svg";
-import PersonalIcon from "@/assets/icons/personal_space.svg";
-import SharedIcon from "@/assets/icons/shared_space.svg";
+import { ForwardIcon, OwnerIcon, PersonalIcon, SharedIcon } from "@/icons";
 
 import type { Space } from "@/features/spaces/api";
 
@@ -24,7 +22,11 @@ export default function SpaceCard({ space, featured = false, expanded = false }:
     ? expanded
       ? "Your lists and inventories, all in one place."
       : "Your private workspace"
-    : "Shared workspace";
+    : space.is_owner === true
+      ? "Owner"
+      : space.is_owner === false
+        ? "Member"
+        : "Shared workspace";
 
   const iconSize = expanded ? 36 : 32;
   const arrowSize = expanded ? 20 : 16;
@@ -41,16 +43,19 @@ export default function SpaceCard({ space, featured = false, expanded = false }:
         {name}
       </Text>
 
-      <Text style={[expanded ? sharedStyles.subtitle : sharedStyles.caption, featured && styles.featuredCaption]}>
-        {description}
-      </Text>
+      <View style={styles.description}>
+        {!space.is_personal && space.is_owner === true && <OwnerIcon width={14} height={14} color={colors.primary} />}
+
+        <Text style={[expanded ? sharedStyles.subtitle : sharedStyles.caption, featured && styles.featuredCaption]}>
+          {description}
+        </Text>
+      </View>
     </View>
   );
 
   return (
     <Link href={{ pathname: "/spaces/[spaceId]", params: { spaceId: space.id } }} asChild>
       <Pressable
-        accessibilityRole="button"
         style={StyleSheet.flatten([
           sharedStyles.outlinedCard,
           featured ? sharedStyles.workspaceTile : styles.compact,
@@ -97,6 +102,10 @@ const styles = StyleSheet.create({
     ...sharedStyles.iconTarget,
     borderRadius: radius.sm,
     backgroundColor: colors.spaceSurface,
+  },
+  description: {
+    ...sharedStyles.row,
+    gap: spacing.xs,
   },
   details: {
     gap: spacing.xs,

@@ -3,18 +3,14 @@ import Animated from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Link, useRouter } from "expo-router";
 
-import AccountIcon from "@/assets/icons/account.svg";
-import ForwardIcon from "@/assets/icons/forward.svg";
-import HomeIcon from "@/assets/icons/home.svg";
-import PersonalIcon from "@/assets/icons/personal_space.svg";
-import SpacesIcon from "@/assets/icons/spaces.svg";
+import { AccountIcon, ForwardIcon, HomeIcon, PersonalIcon, SpacesIcon } from "@/icons";
 import OnHandWordmark from "@/assets/images/wordmark.svg";
 
 import CollapsibleTopBar, { useCollapsibleTopBar } from "@/components/ui/CollapsibleTopBar";
 import EmptyState from "@/components/ui/EmptyState";
 import LoadingIndicator from "@/components/ui/LoadingIndicator";
-import ResourceCard from "@/components/spaces/ResourceCard";
-import SpaceCard from "@/components/spaces/SpaceCard";
+import ResourceCard from "@/features/spaces/components/ResourceCard";
+import SpaceCard from "@/features/spaces/components/SpaceCard";
 import SectionHeading from "@/components/ui/SectionHeading";
 
 import { useSpaces } from "@/features/spaces/hooks/useSpaces";
@@ -22,7 +18,7 @@ import { useRecentResources } from "@/features/spaces/hooks/useRecentResources";
 
 import { colors } from "@/theme/colors";
 import { sharedStyles } from "@/theme/styles";
-import { layout, spacing } from "@/theme/tokens";
+import { spacing } from "@/theme/tokens";
 
 export default function HomeScreen() {
   const router = useRouter();
@@ -55,11 +51,7 @@ export default function HomeScreen() {
         animatedStyle={compactHeaderStyle}
         trailing={
           <Link href={userId ? "/(tabs)/settings" : "/sign-in"} asChild>
-            <Pressable
-              style={styles.account}
-              accessibilityRole="button"
-              accessibilityLabel={userId ? "Account settings" : "Sign in"}
-            >
+            <Pressable style={styles.account}>
               <AccountIcon width={24} height={24} color={colors.text} />
             </Pressable>
           </Link>
@@ -127,14 +119,7 @@ export default function HomeScreen() {
 
             {personalSpace && (
               <View style={sharedStyles.pageSection}>
-                <SectionHeading
-                  title="Quick access"
-                  action={
-                    <Link href="/(tabs)/spaces" style={sharedStyles.actionText}>
-                      View all
-                    </Link>
-                  }
-                />
+                <SectionHeading title="Recent Resources" />
 
                 {resourcesLoading ? (
                   <LoadingIndicator />
@@ -206,9 +191,8 @@ const styles = StyleSheet.create({
     color: colors.primary,
   },
   account: {
-    ...sharedStyles.iconTarget,
+    ...sharedStyles.roundIconTarget,
     ...sharedStyles.outline,
-    borderRadius: layout.touchTarget / 2,
     backgroundColor: colors.surface,
   },
   workspaceGrid: {

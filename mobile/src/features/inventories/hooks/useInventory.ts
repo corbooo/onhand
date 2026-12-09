@@ -24,13 +24,7 @@ import type {
 export function useInventory(inventoryId: string | undefined) {
   const {
     data: inventory,
-    loading,
-    refreshing,
-    error,
-    refreshError,
-    userId,
-    busy,
-    mutating,
+    state,
     mutate,
     mutateItem,
     insertItem,
@@ -128,13 +122,7 @@ export function useInventory(inventoryId: string | undefined) {
 
   return {
     inventory,
-    loading,
-    refreshing,
-    error,
-    refreshError,
-    userId,
-    busy,
-    mutating,
+    ...state,
     updateItem,
     saveItem,
     removeItem,

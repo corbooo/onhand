@@ -109,6 +109,14 @@ export const sharedStyles = StyleSheet.create({
     gap: spacing.md,
     marginBottom: spacing.md,
   },
+  rowSmall: {
+    ...row,
+    gap: spacing.sm,
+  },
+  rowMedium: {
+    ...row,
+    gap: spacing.md,
+  },
 
   // Surfaces
 
@@ -130,6 +138,10 @@ export const sharedStyles = StyleSheet.create({
     ...separator,
     marginBottom: spacing.lg,
   },
+  sectionCard: {
+    ...card,
+    gap: spacing.sm,
+  },
 
   // Typography
 
@@ -143,6 +155,9 @@ export const sharedStyles = StyleSheet.create({
   subtitle: {
     ...bodyText,
     color: colors.muted,
+  },
+  centeredText: {
+    textAlign: "center",
   },
   paragraph: {
     ...bodyText,
@@ -222,5 +237,17 @@ export const sharedStyles = StyleSheet.create({
     ...center,
     width: layout.touchTarget,
     height: layout.touchTarget,
+  },
+  roundIconTarget: {
+    ...center,
+    width: layout.touchTarget,
+    height: layout.touchTarget,
+    borderRadius: layout.touchTarget / 2,
+  },
+  backTarget: {
+    width: layout.touchTarget,
+    height: layout.touchTarget,
+    alignItems: "flex-start",
+    justifyContent: "center",
   },
 });

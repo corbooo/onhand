@@ -12,9 +12,11 @@ import {
   type SpaceResource,
 } from "@/features/spaces/api";
 
-import { useForegroundFocusEffect } from "@/hooks/useForegroundFocusEffect";
+import { useCacheRevision } from "@/hooks/useCacheRevision";
+import { useRealtimeRead } from "@/hooks/useRealtimeRead";
 
-import { cacheKeys, readCache, removeCache, writeCache } from "@/lib/cache";
+import { shouldReconcileMutation } from "@/lib/api";
+import { cacheKeys, readCache, removeCache, writeCache, getCacheRevision } from "@/lib/cache";
 import { startCachedRead, type CachedReadState } from "@/lib/cachedRead";
 import { supabase } from "@/lib/supabase";
 
@@ -43,15 +45,16 @@ function syncResourceCache(userId: string, resource: SpaceResource, name: string
 export function useSpaceResources(spaceId: string | undefined) {
   const { session, loading: authLoading } = useAuth();
   const userId = session?.user.id;
-
+  const cacheRevision = useCacheRevision(userId);
   const cacheKey = spaceId ? cacheKeys.spaceResources(spaceId) : "";
-  const scope = !authLoading && userId && spaceId ? `${userId}:${cacheKey}` : null;
+  const scope = !authLoading && userId && spaceId ? `${userId}:${cacheKey}:${cacheRevision}` : null;
 
   const [result, setResult] = useState<ResourcesResult | null>(null);
   const [mutating, setMutating] = useState(false);
 
   const requestScope = useRef(0);
   const mutationLock = useRef(false);
+  const recoveryRequired = useRef(false);
 
   const current = result?.scope === scope ? result : null;
   const data = current?.data ?? null;
@@ -68,35 +71,47 @@ export function useSpaceResources(spaceId: string | undefined) {
     setResult(null);
     setMutating(false);
     mutationLock.current = false;
+    recoveryRequired.current = false;
 
     return () => {
       requestScope.current++;
     };
   }, [scope]);
 
-  useForegroundFocusEffect(
+  const { isReading, requestRefresh } = useRealtimeRead(
+    scope ? cacheKey : null,
     useCallback(() => {
-      if (!scope || !userId || !spaceId || mutationLock.current) return;
+      if (!scope || !userId || !spaceId) return;
 
       const version = requestScope.current;
 
       return startCachedRead({
         userId,
         cacheKey,
+        cacheRevision,
         load: () => getSpaceResources(spaceId),
         isValid: Array.isArray,
         isCurrent: () => requestScope.current === version,
         onState: (state) => setResult({ ...state, scope }),
+        onConfirmed: () => {
+          recoveryRequired.current = false;
+        },
       });
-    }, [scope, userId, spaceId, cacheKey]),
+    }, [scope, userId, cacheKey, cacheRevision, spaceId]),
+    useCallback(() => !mutationLock.current, []),
   );
 
   async function mutateResources(
     change: (current: SpaceResource[]) => Promise<SpaceResource[]>,
     onConfirmed?: (userId: string) => void,
   ) {
-    if (!scope || !userId || !data || loading || error || busy || mutationLock.current)
+    if (!scope || !userId || !data || loading || error || busy || mutationLock.current || recoveryRequired.current)
       throw new Error("Space is not ready");
+
+    if (isReading()) throw new Error("Space is refreshing");
+
+    const isCacheCurrent = () => getCacheRevision(userId) === cacheRevision;
+    if (!isCacheCurrent()) throw new Error("Space is no longer ready");
 
     const version = requestScope.current;
 
@@ -106,7 +121,7 @@ export function useSpaceResources(spaceId: string | undefined) {
     try {
       const updated = await change(data);
 
-      if (requestScope.current !== version) return;
+      if (requestScope.current !== version || !isCacheCurrent()) return;
 
       setResult({
         scope,
@@ -119,13 +134,23 @@ export function useSpaceResources(spaceId: string | undefined) {
       try {
         const { data: auth, error } = await supabase.auth.getSession();
 
-        if (requestScope.current !== version || error || auth.session?.user.id !== userId) return;
+        if (requestScope.current !== version || !isCacheCurrent() || error || auth.session?.user.id !== userId) return;
 
         writeCache(userId, cacheKey, updated);
         onConfirmed?.(userId);
       } catch {
         console.warn("Could not persist confirmed resources");
       }
+    } catch (error) {
+      if (requestScope.current === version && isCacheCurrent() && shouldReconcileMutation(error)) {
+        recoveryRequired.current = true;
+
+        setResult((previous) => (previous?.scope === scope ? { ...previous, refreshing: true } : previous));
+
+        requestRefresh();
+      }
+
+      throw error;
     } finally {
       if (requestScope.current === version) {
         mutationLock.current = false;

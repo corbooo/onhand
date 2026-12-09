@@ -3,11 +3,7 @@ import { Animated, Pressable, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { usePathname, useRouter } from "expo-router";
 
-import AddIcon from "@/assets/icons/add.svg";
-import HomeIcon from "@/assets/icons/home.svg";
-import MenuIcon from "@/assets/icons/menu.svg";
-import SettingsIcon from "@/assets/icons/settings.svg";
-import SpacesIcon from "@/assets/icons/spaces.svg";
+import { AddIcon, HomeIcon, MenuIcon, SettingsIcon, SpacesIcon } from "@/icons";
 
 import { colors } from "@/theme/colors";
 import { sharedStyles } from "@/theme/styles";
@@ -38,10 +34,7 @@ export default function ExpandableMenu({ onAdd, addEnabled }: ExpandableMenuProp
 
   const current = destinations.find((destination) => destination.path === pathname);
   const showAdd =
-    pathname === "/spaces" ||
-    pathname.startsWith("/spaces/") ||
-    pathname.startsWith("/lists/") ||
-    pathname.startsWith("/inventories/");
+    /^\/spaces\/[^/]+$/.test(pathname) || pathname.startsWith("/lists/") || pathname.startsWith("/inventories/");
 
   const navigationWidth = progress.interpolate({
     inputRange: [0, 1],

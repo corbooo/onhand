@@ -2,19 +2,21 @@ from typing import Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException
+from psycopg import sql
 
 from auth import get_current_user_id
 from database import get_connection
-from permissions import lock_owned_list, require_owned_space
+from permissions import SPACE_ACCESS_CONDITION, lock_accessible_list, require_space_access
 from reorder import reorder_collection
+from resources import create_resource, delete_resource, rename_resource
 from schemas import (
     ItemReorderRequest,
     ListDetailResponse,
     ListItemCreateRequest,
     ListItemResponse,
     ListItemUpdate,
-    ListResponse,
     ResourceNameRequest,
+    ResourceResponse,
 )
 
 router = APIRouter(tags=["Lists"])
@@ -22,11 +24,11 @@ router = APIRouter(tags=["Lists"])
 ListItemSection = Literal["checked", "saved_for_later"]
 
 
-@router.get("/spaces/{space_id}/lists", response_model=list[ListResponse])
+@router.get("/spaces/{space_id}/lists", response_model=list[ResourceResponse])
 def get_space_lists(space_id: UUID, user_id: UUID = Depends(get_current_user_id)):
     with get_connection() as conn:
         with conn.cursor() as cursor:
-            require_owned_space(cursor, space_id, user_id)
+            require_space_access(cursor, space_id, user_id)
 
             cursor.execute(
                 """
@@ -41,87 +43,27 @@ def get_space_lists(space_id: UUID, user_id: UUID = Depends(get_current_user_id)
             return cursor.fetchall()
 
 
-@router.post("/spaces/{space_id}/lists", response_model=ListResponse, status_code=201)
+@router.post("/spaces/{space_id}/lists", response_model=ResourceResponse, status_code=201)
 def create_space_list(
     space_id: UUID,
     data: ResourceNameRequest,
     user_id: UUID = Depends(get_current_user_id),
 ):
-    name = data.name
-
-    with get_connection() as conn:
-        with conn.cursor() as cursor:
-            cursor.execute(
-                """
-                INSERT INTO public.lists (space_id, name)
-                SELECT id, %s
-                FROM public.spaces
-                WHERE id = %s AND owner_id = %s
-                RETURNING id, space_id, name;
-            """,
-                (name, space_id, user_id),
-            )
-
-            new_list = cursor.fetchone()
-
-            if new_list is None:
-                raise HTTPException(status_code=404, detail="Space not found")
-
-            return new_list
+    return create_resource("list", space_id, user_id, data.name)
 
 
-@router.patch("/lists/{list_id}", response_model=ListResponse)
+@router.patch("/lists/{list_id}", response_model=ResourceResponse)
 def rename_list(
     list_id: UUID,
     data: ResourceNameRequest,
     user_id: UUID = Depends(get_current_user_id),
 ):
-    name = data.name
-
-    with get_connection() as conn:
-        with conn.cursor() as cursor:
-            cursor.execute(
-                """
-                UPDATE public.lists AS l
-                SET name = %s
-                FROM public.spaces AS s
-                WHERE l.id = %s
-                    AND l.space_id = s.id
-                    AND s.owner_id = %s
-                RETURNING l.id, l.space_id, l.name;
-            """,
-                (name, list_id, user_id),
-            )
-
-            updated_list = cursor.fetchone()
-
-            if updated_list is None:
-                raise HTTPException(status_code=404, detail="List not found")
-
-            return updated_list
+    return rename_resource("list", list_id, user_id, data.name)
 
 
 @router.delete("/lists/{list_id}", status_code=204)
 def delete_list(list_id: UUID, user_id: UUID = Depends(get_current_user_id)):
-    with get_connection() as conn:
-        with conn.cursor() as cursor:
-            lock_owned_list(cursor, list_id, user_id)
-
-            cursor.execute(
-                """
-                DELETE FROM public.list_items
-                WHERE list_id = %s;
-            """,
-                (list_id,),
-            )
-
-            cursor.execute(
-                """
-                DELETE FROM public.lists
-                WHERE id = %s;
-            """,
-                (list_id,),
-            )
+    delete_resource("list", list_id, user_id)
 
 
 @router.get("/lists/{list_id}", response_model=ListDetailResponse)
@@ -129,12 +71,14 @@ def get_list_detail(list_id: UUID, user_id: UUID = Depends(get_current_user_id))
     with get_connection() as conn:
         with conn.cursor() as cursor:
             cursor.execute(
-                """
-                SELECT l.id, l.space_id, l.name, s.name AS space_name
-                FROM public.lists AS l
-                JOIN public.spaces AS s ON l.space_id = s.id
-                WHERE l.id = %s AND s.owner_id = %s;
-            """,
+                sql.SQL(
+                    """
+                    SELECT l.id, l.space_id, l.name, s.name AS space_name
+                    FROM public.lists AS l
+                    JOIN public.spaces AS s ON l.space_id = s.id
+                    WHERE l.id = %s AND {access};
+                    """
+                ).format(access=SPACE_ACCESS_CONDITION),
                 (list_id, user_id),
             )
 
@@ -155,7 +99,21 @@ def get_list_detail(list_id: UUID, user_id: UUID = Depends(get_current_user_id))
 
             items = cursor.fetchall()
 
-            return {**list_record, "items": items}
+            cursor.execute(
+                """
+                SELECT id, space_id, name
+                FROM public.inventories
+                WHERE linked_list_id = %s AND space_id = %s
+                ORDER BY created_at, id;
+                """,
+                (list_id, list_record["space_id"]),
+            )
+
+            return {
+                **list_record,
+                "items": items,
+                "linked_inventories": cursor.fetchall(),
+            }
 
 
 @router.post("/lists/{list_id}/items", response_model=ListItemResponse)
@@ -166,7 +124,7 @@ def create_list_item(
 ):
     with get_connection() as conn:
         with conn.cursor() as cursor:
-            lock_owned_list(cursor, list_id, user_id)
+            lock_accessible_list(cursor, list_id, user_id)
 
             cursor.execute(
                 """
@@ -214,7 +172,7 @@ def update_list_item(
 
     with get_connection() as conn:
         with conn.cursor() as cursor:
-            lock_owned_list(cursor, list_id, user_id)
+            lock_accessible_list(cursor, list_id, user_id)
 
             cursor.execute(
                 """
@@ -254,7 +212,7 @@ def restore_section_items(
 ):
     with get_connection() as conn:
         with conn.cursor() as cursor:
-            lock_owned_list(cursor, list_id, user_id)
+            lock_accessible_list(cursor, list_id, user_id)
 
             cursor.execute(
                 """
@@ -280,7 +238,7 @@ def delete_section_items(
 ):
     with get_connection() as conn:
         with conn.cursor() as cursor:
-            lock_owned_list(cursor, list_id, user_id)
+            lock_accessible_list(cursor, list_id, user_id)
 
             cursor.execute(
                 """
@@ -305,12 +263,12 @@ def delete_checked_items(list_id: UUID, user_id: UUID = Depends(get_current_user
 def delete_list_item(list_id: UUID, item_id: UUID, user_id: UUID = Depends(get_current_user_id)):
     with get_connection() as conn:
         with conn.cursor() as cursor:
-            lock_owned_list(cursor, list_id, user_id)
+            lock_accessible_list(cursor, list_id, user_id)
 
             cursor.execute(
                 """
                 DELETE FROM public.list_items
-                WHERE id =%s AND list_id = %s
+                WHERE id = %s AND list_id = %s
                 RETURNING id;
             """,
                 (item_id, list_id),

@@ -3,9 +3,10 @@ import type { ReactNode } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import type { StyleProp, ViewStyle } from "react-native";
 
-import ForwardIcon from "@/assets/icons/forward.svg";
+import { ForwardIcon } from "@/icons";
 
 import { colors } from "@/theme/colors";
+import { sharedStyles } from "@/theme/styles";
 import { fontSize, layout, spacing } from "@/theme/tokens";
 
 type CollapsibleSectionProps = {
@@ -28,8 +29,8 @@ export default function CollapsibleSection({
   const [expanded, setExpanded] = useState(defaultExpanded);
 
   return (
-    <View style={styles.section}>
-      <View style={[styles.header, headerStyle]}>
+    <View style={sharedStyles.section}>
+      <View style={[sharedStyles.row, headerStyle]}>
         <Pressable style={styles.toggle} onPress={() => setExpanded((current) => !current)}>
           <View style={{ transform: [{ rotate: expanded ? "90deg" : "0deg" }] }}>
             <ForwardIcon width={16} height={16} color={colors.muted} />
@@ -49,13 +50,6 @@ export default function CollapsibleSection({
 }
 
 const styles = StyleSheet.create({
-  section: {
-    gap: spacing.sm,
-  },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-  },
   toggle: {
     flex: 1,
     flexDirection: "row",

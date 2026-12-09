@@ -1,13 +1,14 @@
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException
-from psycopg import Cursor
+from psycopg import Cursor, sql
 from psycopg.rows import DictRow
 
 from auth import get_current_user_id
 from database import get_connection
-from permissions import lock_owned_inventory, require_owned_space
+from permissions import SPACE_ACCESS_CONDITION, lock_accessible_inventory, require_space_access
 from reorder import reorder_collection
+from resources import create_resource, delete_resource, rename_resource
 from schemas import (
     FolderReorderRequest,
     InventoryDetailResponse,
@@ -16,9 +17,9 @@ from schemas import (
     InventoryItemResponse,
     InventoryItemUpdate,
     InventoryLinkUpdate,
-    InventoryResponse,
     ItemReorderRequest,
     ResourceNameRequest,
+    ResourceResponse,
 )
 
 router = APIRouter(tags=["Inventories"])
@@ -44,11 +45,11 @@ def validate_inventory_folder(cursor: Cursor[DictRow], inventory_id: UUID, folde
         )
 
 
-@router.get("/spaces/{space_id}/inventories", response_model=list[InventoryResponse])
+@router.get("/spaces/{space_id}/inventories", response_model=list[ResourceResponse])
 def get_space_inventories(space_id: UUID, user_id: UUID = Depends(get_current_user_id)):
     with get_connection() as conn:
         with conn.cursor() as cursor:
-            require_owned_space(cursor, space_id, user_id)
+            require_space_access(cursor, space_id, user_id)
 
             cursor.execute(
                 """
@@ -63,33 +64,30 @@ def get_space_inventories(space_id: UUID, user_id: UUID = Depends(get_current_us
             return cursor.fetchall()
 
 
-@router.post("/spaces/{space_id}/inventories", response_model=InventoryResponse, status_code=201)
+@router.post("/spaces/{space_id}/inventories", response_model=ResourceResponse, status_code=201)
 def create_space_inventory(
     space_id: UUID,
     data: ResourceNameRequest,
     user_id: UUID = Depends(get_current_user_id),
 ):
-    name = data.name
+    return create_resource("inventory", space_id, user_id, data.name)
 
-    with get_connection() as conn:
-        with conn.cursor() as cursor:
-            cursor.execute(
-                """
-                INSERT INTO public.inventories (space_id, name)
-                SELECT id, %s
-                FROM public.spaces
-                WHERE id = %s AND owner_id = %s
-                RETURNING id, space_id, name;
-            """,
-                (name, space_id, user_id),
-            )
 
-            new_inventory = cursor.fetchone()
+@router.patch("/inventories/{inventory_id}", response_model=ResourceResponse)
+def rename_inventory(
+    inventory_id: UUID,
+    data: ResourceNameRequest,
+    user_id: UUID = Depends(get_current_user_id),
+):
+    return rename_resource("inventory", inventory_id, user_id, data.name)
 
-            if new_inventory is None:
-                raise HTTPException(status_code=404, detail="Space not found")
 
-            return new_inventory
+@router.delete("/inventories/{inventory_id}", status_code=204)
+def delete_inventory(
+    inventory_id: UUID,
+    user_id: UUID = Depends(get_current_user_id),
+):
+    delete_resource("inventory", inventory_id, user_id)
 
 
 @router.get("/inventories/{inventory_id}", response_model=InventoryDetailResponse)
@@ -97,12 +95,15 @@ def get_inventory_detail(inventory_id: UUID, user_id: UUID = Depends(get_current
     with get_connection() as conn:
         with conn.cursor() as cursor:
             cursor.execute(
-                """
-                SELECT i.id, i.space_id, i.name, i.linked_list_id, s.name AS space_name
-                FROM public.inventories AS i
-                JOIN public.spaces AS s ON i.space_id = s.id
-                WHERE i.id = %s AND s.owner_id = %s;
-            """,
+                sql.SQL(
+                    """
+                    SELECT i.id, i.space_id, i.name, i.linked_list_id,
+                        s.name AS space_name
+                    FROM public.inventories AS i
+                    JOIN public.spaces AS s ON i.space_id = s.id
+                    WHERE i.id = %s AND {access};
+                    """
+                ).format(access=SPACE_ACCESS_CONDITION),
                 (inventory_id, user_id),
             )
 
@@ -140,37 +141,6 @@ def get_inventory_detail(inventory_id: UUID, user_id: UUID = Depends(get_current
             }
 
 
-@router.patch("/inventories/{inventory_id}", response_model=InventoryResponse)
-def rename_inventory(
-    inventory_id: UUID,
-    data: ResourceNameRequest,
-    user_id: UUID = Depends(get_current_user_id),
-):
-    name = data.name
-
-    with get_connection() as conn:
-        with conn.cursor() as cursor:
-            cursor.execute(
-                """
-                UPDATE public.inventories AS i
-                SET name = %s
-                FROM public.spaces AS s
-                WHERE i.id = %s
-                    AND i.space_id = s.id
-                    AND s.owner_id = %s
-                RETURNING i.id, i.space_id, i.name
-            """,
-                (name, inventory_id, user_id),
-            )
-
-            updated_inventory = cursor.fetchone()
-
-            if updated_inventory is None:
-                raise HTTPException(status_code=404, detail="Inventory not found")
-
-            return updated_inventory
-
-
 @router.patch("/inventories/{inventory_id}/linked-list", response_model=InventoryLinkUpdate)
 def set_linked_inventory(
     inventory_id: UUID,
@@ -179,12 +149,12 @@ def set_linked_inventory(
 ):
     with get_connection() as conn:
         with conn.cursor() as cursor:
-            lock_owned_inventory(cursor, inventory_id, user_id)
+            lock_accessible_inventory(cursor, inventory_id, user_id)
 
             if data.linked_list_id is not None:
                 cursor.execute(
                     """
-                    SELECT l
+                    SELECT 1
                     FROM public.lists AS l
                     JOIN public.inventories AS i
                         ON l.space_id = i.space_id
@@ -209,29 +179,6 @@ def set_linked_inventory(
             return cursor.fetchone()
 
 
-@router.delete("/inventories/{inventory_id}", status_code=204)
-def delete_inventory(inventory_id: UUID, user_id: UUID = Depends(get_current_user_id)):
-    with get_connection() as conn:
-        with conn.cursor() as cursor:
-            lock_owned_inventory(cursor, inventory_id, user_id)
-
-            cursor.execute(
-                """
-                DELETE FROM public.inventory_items
-                WHERE inventory_id = %s;
-            """,
-                (inventory_id,),
-            )
-
-            cursor.execute(
-                """
-                DELETE FROM public.inventories
-                WHERE id = %s;
-            """,
-                (inventory_id,),
-            )
-
-
 @router.post(
     "/inventories/{inventory_id}/folders",
     response_model=InventoryFolderResponse,
@@ -244,7 +191,7 @@ def create_inventory_folder(
 ):
     with get_connection() as conn:
         with conn.cursor() as cursor:
-            lock_owned_inventory(cursor, inventory_id, user_id)
+            lock_accessible_inventory(cursor, inventory_id, user_id)
 
             cursor.execute(
                 """
@@ -287,7 +234,7 @@ def rename_inventory_folder(
 ):
     with get_connection() as conn:
         with conn.cursor() as cursor:
-            lock_owned_inventory(cursor, inventory_id, user_id)
+            lock_accessible_inventory(cursor, inventory_id, user_id)
 
             cursor.execute(
                 """
@@ -321,7 +268,7 @@ def delete_inventory_folder(
 ):
     with get_connection() as conn:
         with conn.cursor() as cursor:
-            lock_owned_inventory(cursor, inventory_id, user_id)
+            lock_accessible_inventory(cursor, inventory_id, user_id)
 
             cursor.execute(
                 """
@@ -361,7 +308,7 @@ def create_inventory_item(
 
     with get_connection() as conn:
         with conn.cursor() as cursor:
-            lock_owned_inventory(cursor, inventory_id, user_id)
+            lock_accessible_inventory(cursor, inventory_id, user_id)
             validate_inventory_folder(cursor, inventory_id, data.folder_id)
 
             cursor.execute(
@@ -431,7 +378,7 @@ def update_inventory_item(
 
     with get_connection() as conn:
         with conn.cursor() as cursor:
-            lock_owned_inventory(cursor, inventory_id, user_id)
+            lock_accessible_inventory(cursor, inventory_id, user_id)
 
             if "folder_id" in changes:
                 validate_inventory_folder(cursor, inventory_id, changes["folder_id"])
@@ -485,7 +432,7 @@ def update_inventory_item(
 def delete_inventory_item(inventory_id: UUID, item_id: UUID, user_id: UUID = Depends(get_current_user_id)):
     with get_connection() as conn:
         with conn.cursor() as cursor:
-            lock_owned_inventory(cursor, inventory_id, user_id)
+            lock_accessible_inventory(cursor, inventory_id, user_id)
 
             cursor.execute(
                 """

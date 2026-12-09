@@ -1,9 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Link } from "expo-router";
 
-import ForwardIcon from "@/assets/icons/forward.svg";
-import InventoryIcon from "@/assets/icons/inventory.svg";
-import ListIcon from "@/assets/icons/list.svg";
+import { ForwardIcon, InventoryIcon, ListIcon } from "@/icons";
 
 import DropdownMenu from "@/components/ui/DropdownMenu";
 import { deleteAction, editAction } from "@/components/ui/menuActions";
@@ -49,16 +47,7 @@ export default function ResourceCard({ resource, spaceName, disabled = false, on
               {resource.name}
             </Text>
 
-            <Text style={sharedStyles.caption} numberOfLines={1}>
-              {isList ? "List" : "Inventory"}
-
-              {spaceName && (
-                <>
-                  {" · "}
-                  <Text style={{ color: colors.secondary }}>{spaceName}</Text>
-                </>
-              )}
-            </Text>
+            {spaceName && <Text style={[sharedStyles.caption, { color: colors.secondary }]}>{spaceName}</Text>}
           </View>
 
           {!hasActions && <ForwardIcon width={16} height={16} color={colors.muted} />}

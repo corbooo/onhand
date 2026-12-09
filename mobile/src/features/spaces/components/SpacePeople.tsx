@@ -1,0 +1,185 @@
+import { useCallback, useState } from "react";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+
+import { ClockIcon, InviteIcon, JoinIcon, RefreshIcon, RevokeIcon } from "@/icons";
+
+import InvitationDialog from "@/features/spaces/components/InvitationDialog";
+import LoadingIndicator from "@/components/ui/LoadingIndicator";
+import MessageDialog from "@/components/dialogs/MessageDialog";
+import SpaceMembers from "@/features/spaces/components/SpaceMembers";
+
+import {
+  createSpaceInvitation,
+  getSpaceInvitations,
+  revokeSpaceInvitation,
+  type SpaceInvitation,
+  type SpaceInvitationSummary,
+} from "@/features/spaces/api";
+
+import { useConfirmation } from "@/hooks/useConfirmation";
+import { useLiveCollection } from "@/hooks/useLiveCollection";
+import { liveReadKeys } from "@/hooks/useRealtimeRead";
+
+import { getErrorMessage } from "@/lib/errors";
+
+import { colors } from "@/theme/colors";
+import { sharedStyles } from "@/theme/styles";
+import { spacing } from "@/theme/tokens";
+
+type SpacePeopleProps = {
+  spaceId: string;
+  spaceName: string;
+  userId: string;
+  isOwner: boolean;
+};
+
+export default function SpacePeople({ spaceId, spaceName, userId, isOwner }: SpacePeopleProps) {
+  const [generated, setGenerated] = useState<SpaceInvitation | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+
+  const {
+    data: invitations,
+    loading,
+    mutating,
+    error: loadError,
+    busy,
+    refresh,
+    mutate,
+  } = useLiveCollection(
+    isOwner ? liveReadKeys.invitations(spaceId) : null,
+    useCallback(() => getSpaceInvitations(spaceId), [spaceId]),
+  );
+
+  const canManage = isOwner && !busy && !loadError;
+
+  async function generate() {
+    if (!canManage) return;
+
+    setActionError(null);
+
+    try {
+      const invitation = await mutate(() => createSpaceInvitation(spaceId));
+      setGenerated(invitation);
+    } catch (error) {
+      setActionError(getErrorMessage(error, "Could not generate invitation"));
+    }
+  }
+
+  function revoke(invitation: SpaceInvitationSummary) {
+    return mutate(() => revokeSpaceInvitation(spaceId, invitation.id));
+  }
+
+  const revocation = useConfirmation(!canManage, revoke, "Could not revoke invitation");
+
+  const inviteButton = isOwner ? (
+    <Pressable
+      style={[styles.inviteButton, !canManage && sharedStyles.disabled]}
+      disabled={!canManage}
+      onPress={generate}
+    >
+      <InviteIcon width={20} height={20} color={colors.secondary} />
+      <Text style={sharedStyles.actionText}>Invite</Text>
+    </Pressable>
+  ) : undefined;
+
+  return (
+    <>
+      <SpaceMembers spaceId={spaceId} userId={userId} isOwner={isOwner} action={inviteButton} />
+
+      {isOwner && (
+        <View style={sharedStyles.sectionCard}>
+          {generated && (
+            <InvitationDialog
+              key={generated.id}
+              invitation={generated}
+              spaceName={spaceName}
+              onClose={() => setGenerated(null)}
+            />
+          )}
+
+          <MessageDialog
+            visible={revocation.target !== null}
+            title="Revoke invitation?"
+            message="This invitation code will no longer be usable."
+            confirmLabel="Revoke"
+            destructive
+            busy={mutating}
+            disabled={!canManage}
+            error={revocation.error}
+            onConfirm={revocation.confirm}
+            onClose={revocation.close}
+          />
+
+          <Text style={sharedStyles.itemTitle}>Active Invitations</Text>
+
+          <View style={sharedStyles.rowBetween}>
+            <Text style={sharedStyles.caption}>
+              {loading
+                ? "Loading invitations..."
+                : loadError
+                  ? "Invitations unavailable"
+                  : `${invitations.length} active`}
+            </Text>
+
+            <Pressable
+              style={[sharedStyles.iconTarget, busy && sharedStyles.disabled]}
+              disabled={busy}
+              onPress={refresh}
+            >
+              <RefreshIcon width={18} height={18} color={colors.muted} />
+            </Pressable>
+          </View>
+
+          <View style={sharedStyles.separator} />
+
+          {loadError && <Text style={sharedStyles.errorText}>{loadError}</Text>}
+
+          {actionError && <Text style={sharedStyles.errorText}>{actionError}</Text>}
+
+          {loading ? (
+            <LoadingIndicator />
+          ) : loadError ? null : invitations.length === 0 ? (
+            <View style={styles.empty}>
+              <JoinIcon width={28} height={28} color={colors.muted} />
+              <Text style={sharedStyles.caption}>No active invitations</Text>
+            </View>
+          ) : (
+            invitations.map((invitation, index) => (
+              <View key={invitation.id} style={[sharedStyles.itemRow, index > 0 && sharedStyles.itemDivider]}>
+                <ClockIcon width={20} height={20} color={colors.secondary} />
+
+                <View style={sharedStyles.itemDetails}>
+                  <Text style={sharedStyles.itemTitle}>Invitation</Text>
+
+                  <Text style={sharedStyles.caption}>Expires {new Date(invitation.expires_at).toLocaleString()}</Text>
+                </View>
+
+                <Pressable
+                  style={[sharedStyles.iconTarget, !canManage && sharedStyles.disabled]}
+                  disabled={!canManage}
+                  onPress={() => revocation.open(invitation)}
+                >
+                  <RevokeIcon width={22} height={22} color={colors.danger} />
+                </Pressable>
+              </View>
+            ))
+          )}
+        </View>
+      )}
+    </>
+  );
+}
+
+const styles = StyleSheet.create({
+  inviteButton: {
+    ...sharedStyles.button,
+    ...sharedStyles.row,
+    gap: spacing.sm,
+    backgroundColor: colors.spaceSurface,
+  },
+  empty: {
+    ...sharedStyles.center,
+    padding: spacing.md,
+    gap: spacing.sm,
+  },
+});

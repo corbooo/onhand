@@ -1,4 +1,4 @@
-fastapi[standard]
-psycopg[binary,pool]
-python-dotenv
-httpx
+fastapi[standard]==0.162.0
+psycopg[binary,pool]==3.3.8
+python-dotenv==1.2.4
+httpx==0.28.1

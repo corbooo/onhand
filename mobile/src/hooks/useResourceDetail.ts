@@ -2,9 +2,11 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { useAuth } from "@/context/AuthContext";
 
-import { useForegroundFocusEffect } from "@/hooks/useForegroundFocusEffect";
+import { useCacheRevision } from "@/hooks/useCacheRevision";
+import { useRealtimeRead } from "@/hooks/useRealtimeRead";
 
-import { cacheKeys, writeCache } from "@/lib/cache";
+import { shouldReconcileMutation } from "@/lib/api";
+import { cacheKeys, writeCache, getCacheRevision } from "@/lib/cache";
 import { startCachedRead, type CachedReadState } from "@/lib/cachedRead";
 import { reorderSubset } from "@/lib/reorder";
 import { supabase } from "@/lib/supabase";
@@ -20,9 +22,9 @@ export function useResourceDetail<Item extends { id: string }, T extends { id: s
 ) {
   const { session, loading: authLoading } = useAuth();
   const userId = session?.user.id;
-
+  const cacheRevision = useCacheRevision(userId);
   const cacheKey = resourceId ? cacheKeys.resource(resourceType, resourceId) : "";
-  const scope = !authLoading && userId && resourceId ? `${userId}:${cacheKey}` : null;
+  const scope = !authLoading && userId && resourceId ? `${userId}:${cacheKey}:${cacheRevision}` : null;
 
   const [result, setResult] = useState<ResourceResult<T> | null>(null);
   const [blocking, setBlocking] = useState(false);
@@ -32,6 +34,7 @@ export function useResourceDetail<Item extends { id: string }, T extends { id: s
   const exclusiveMutation = useRef(false);
   const pendingRequests = useRef(new Map<string, symbol>());
   const confirmedData = useRef<T | null>(null);
+  const recoveryRequired = useRef(false);
 
   const current = result?.scope === scope ? result : null;
 
@@ -55,14 +58,14 @@ export function useResourceDetail<Item extends { id: string }, T extends { id: s
       exclusiveMutation.current = false;
       pendingRequests.current.clear();
       confirmedData.current = null;
+      recoveryRequired.current = false;
     };
   }, [scope]);
 
-  useForegroundFocusEffect(
+  const { isReading, requestRefresh } = useRealtimeRead(
+    scope ? cacheKey : null,
     useCallback(() => {
-      if (!scope || !userId || !resourceId || exclusiveMutation.current || pendingRequests.current.size > 0) {
-        return;
-      }
+      if (!scope || !userId || !resourceId) return;
 
       const version = ++requestVersion.current;
 
@@ -71,16 +74,23 @@ export function useResourceDetail<Item extends { id: string }, T extends { id: s
       return startCachedRead<T>({
         userId,
         cacheKey,
+        cacheRevision,
         load: () => loadResource(resourceId),
         isValid: (data) => Array.isArray(data?.items),
         isCurrent: () => requestVersion.current === version,
         onState: (state) => setResult({ ...state, scope }),
         onConfirmed: (data) => {
           confirmedData.current = data;
+          recoveryRequired.current = false;
         },
       });
-    }, [scope, userId, resourceId, cacheKey, loadResource]),
+    }, [scope, userId, cacheKey, cacheRevision, resourceId, loadResource]),
+    useCallback(() => !exclusiveMutation.current && pendingRequests.current.size === 0, []),
   );
+
+  function isCacheCurrent() {
+    return !!userId && getCacheRevision(userId) === cacheRevision;
+  }
 
   async function persistConfirmed(updated: T) {
     if (!userId || !scope) return;
@@ -90,7 +100,7 @@ export function useResourceDetail<Item extends { id: string }, T extends { id: s
     try {
       const { data, error } = await supabase.auth.getSession();
 
-      if (!error && data.session?.user.id === userId && confirmedData.current === updated) {
+      if (!error && data.session?.user.id === userId && confirmedData.current === updated && isCacheCurrent()) {
         writeCache(userId, cacheKey, updated);
       }
     } catch {
@@ -98,11 +108,30 @@ export function useResourceDetail<Item extends { id: string }, T extends { id: s
     }
   }
 
-  async function mutate(change: (current: T) => Promise<T>, optimistic?: (current: T) => T) {
-    const original = confirmedData.current;
+  function reconcileAfterFailure(error: unknown, failedScope: string) {
+    if (!shouldReconcileMutation(error)) return;
 
-    if (!data || !original || !scope || readOnly || exclusiveMutation.current || pendingRequests.current.size > 0)
+    recoveryRequired.current = true;
+
+    setResult((previous) => (previous?.scope === failedScope ? { ...previous, refreshing: true } : previous));
+
+    requestRefresh();
+  }
+
+  function requireMutationSnapshot(blocked: boolean) {
+    const snapshot = confirmedData.current;
+
+    if (!data || !snapshot || !scope || readOnly || recoveryRequired.current || exclusiveMutation.current || blocked)
       throw new Error("Resource is not ready");
+
+    if (isReading()) throw new Error("Resource is refreshing");
+    if (!isCacheCurrent()) throw new Error("Resource is no longer ready");
+
+    return { snapshot, scope };
+  }
+
+  async function mutate(change: (current: T) => Promise<T>, optimistic?: (current: T) => T) {
+    const { snapshot: original, scope } = requireMutationSnapshot(pendingRequests.current.size > 0);
 
     exclusiveMutation.current = true;
     const version = ++requestVersion.current;
@@ -124,12 +153,16 @@ export function useResourceDetail<Item extends { id: string }, T extends { id: s
 
       const updated = await change(original);
 
-      if (requestVersion.current === version) {
+      if (requestVersion.current === version && isCacheCurrent()) {
         showData(updated);
         await persistConfirmed(updated);
       }
     } catch (error) {
-      if (optimistic && requestVersion.current === version) showData(original);
+      if (requestVersion.current === version && isCacheCurrent()) {
+        if (optimistic) showData(original);
+
+        reconcileAfterFailure(error, scope);
+      }
 
       throw error;
     } finally {
@@ -196,10 +229,7 @@ export function useResourceDetail<Item extends { id: string }, T extends { id: s
   }
 
   async function mutateItem(itemId: string, optimistic: (item: Item) => Item, change: (current: T) => Promise<Item>) {
-    const snapshot = confirmedData.current;
-
-    if (!data || !snapshot || !scope || readOnly || exclusiveMutation.current || pendingRequests.current.has(itemId))
-      throw new Error("Item is not ready");
+    const { snapshot, scope } = requireMutationSnapshot(pendingRequests.current.has(itemId));
 
     const original = snapshot.items.find((item) => item.id === itemId);
 
@@ -236,7 +266,7 @@ export function useResourceDetail<Item extends { id: string }, T extends { id: s
 
       const confirmed = await change(snapshot);
 
-      if (pendingRequests.current.get(itemId) === token) {
+      if (pendingRequests.current.get(itemId) === token && isCacheCurrent()) {
         replaceItem(confirmed);
 
         const latest = confirmedData.current;
@@ -244,7 +274,11 @@ export function useResourceDetail<Item extends { id: string }, T extends { id: s
         if (latest) await persistConfirmed(withItem(latest, confirmed));
       }
     } catch (error) {
-      if (pendingRequests.current.get(itemId) === token) replaceItem(original);
+      if (pendingRequests.current.get(itemId) === token && isCacheCurrent()) {
+        replaceItem(original);
+
+        reconcileAfterFailure(error, scope);
+      }
 
       throw error;
     } finally {
@@ -257,13 +291,15 @@ export function useResourceDetail<Item extends { id: string }, T extends { id: s
 
   return {
     data,
-    loading,
-    refreshing,
-    error,
-    refreshError,
-    userId,
-    mutating,
-    busy: mutating || readOnly,
+    state: {
+      loading,
+      refreshing,
+      error,
+      refreshError,
+      userId,
+      mutating,
+      busy: mutating || readOnly,
+    },
     blocking: blocking || readOnly,
     pendingItemIds,
     mutate,

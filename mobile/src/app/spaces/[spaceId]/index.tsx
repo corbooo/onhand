@@ -4,11 +4,7 @@ import Animated from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Link, useLocalSearchParams } from "expo-router";
 
-import InventoryIcon from "@/assets/icons/inventory.svg";
-import ListIcon from "@/assets/icons/list.svg";
-import PersonalIcon from "@/assets/icons/personal_space.svg";
-import SharedIcon from "@/assets/icons/shared_space.svg";
-import SortIcon from "@/assets/icons/sort.svg";
+import { InventoryIcon, ListIcon, PersonalIcon, SettingsIcon, SharedIcon, SortIcon } from "@/icons";
 
 import CollapsibleTopBar, { useCollapsibleTopBar } from "@/components/ui/CollapsibleTopBar";
 import DropdownMenu from "@/components/ui/DropdownMenu";
@@ -16,7 +12,7 @@ import EmptyState from "@/components/ui/EmptyState";
 import LoadingIndicator from "@/components/ui/LoadingIndicator";
 import MessageDialog from "@/components/dialogs/MessageDialog";
 import NameDialog from "@/components/dialogs/NameDialog";
-import ResourceCard from "@/components/spaces/ResourceCard";
+import ResourceCard from "@/features/spaces/components/ResourceCard";
 import ResourceHeader from "@/components/ui/ResourceHeader";
 import SectionHeading from "@/components/ui/SectionHeading";
 import SpaceBackButton from "@/components/navigation/SpaceBackButton";
@@ -130,6 +126,21 @@ export default function SpaceDetailScreen() {
         summary={workspaceDescription}
         connection={userId ? { refreshing, refreshError, ready: !loading && !error } : undefined}
         animatedStyle={compactHeaderStyle}
+        trailing={
+          userId && space && !space.is_personal ? (
+            <Link
+              href={{
+                pathname: "/spaces/[spaceId]/manage",
+                params: { spaceId },
+              }}
+              asChild
+            >
+              <Pressable style={styles.manageButton}>
+                <SettingsIcon width={24} height={24} color={colors.secondary} />
+              </Pressable>
+            </Link>
+          ) : undefined
+        }
       />
 
       <NameDialog
@@ -225,8 +236,6 @@ export default function SpaceDetailScreen() {
                     <Pressable
                       key={value}
                       onPress={() => setFilter(value)}
-                      accessibilityRole="button"
-                      accessibilityState={{ selected }}
                       style={[styles.filter, selected && styles.selectedFilter]}
                     >
                       <Text style={[sharedStyles.caption, selected && styles.selectedFilterText]}>{label}</Text>
@@ -273,6 +282,13 @@ const styles = StyleSheet.create({
     ...sharedStyles.row,
     gap: spacing.sm,
     marginBottom: spacing.lg,
+  },
+  manageButton: {
+    ...sharedStyles.iconTarget,
+    ...sharedStyles.outline,
+    borderRadius: radius.sm,
+    backgroundColor: colors.spaceSurface,
+    borderColor: colors.spaceBorder,
   },
   filters: {
     ...sharedStyles.row,

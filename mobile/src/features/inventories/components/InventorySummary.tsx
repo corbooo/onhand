@@ -1,8 +1,6 @@
 import { StyleSheet, View } from "react-native";
 
-import FolderIcon from "@/assets/icons/folder.svg";
-import InventoryIcon from "@/assets/icons/inventory.svg";
-import WarningIcon from "@/assets/icons/warning.svg";
+import { FolderIcon, InventoryIcon, WarningIcon } from "@/icons";
 
 import StatCard from "@/components/ui/StatCard";
 

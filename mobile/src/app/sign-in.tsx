@@ -15,7 +15,7 @@ import { useRouter } from "expo-router";
 import * as Linking from "expo-linking";
 import * as WebBrowser from "expo-web-browser";
 
-import BackIcon from "@/assets/icons/back.svg";
+import { BackIcon } from "@/icons";
 import OnHandWordmark from "@/assets/images/wordmark.svg";
 
 import MessageDialog from "@/components/dialogs/MessageDialog";
@@ -24,7 +24,7 @@ import { supabase } from "@/lib/supabase";
 
 import { colors } from "@/theme/colors";
 import { sharedStyles } from "@/theme/styles";
-import { layout, radius, spacing } from "@/theme/tokens";
+import { spacing } from "@/theme/tokens";
 
 export default function SignInScreen() {
   const router = useRouter();
@@ -125,7 +125,7 @@ export default function SignInScreen() {
 
   return (
     <SafeAreaView style={sharedStyles.screen}>
-      <Pressable style={styles.backButton} onPress={returnToPreviousScreen} disabled={loading}>
+      <Pressable style={sharedStyles.backTarget} onPress={returnToPreviousScreen} disabled={loading}>
         <BackIcon width={20} height={20} color={colors.muted} />
       </Pressable>
 
@@ -136,7 +136,7 @@ export default function SignInScreen() {
         onClose={() => setMessage(null)}
       />
 
-      <KeyboardAvoidingView style={styles.keyboardArea} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+      <KeyboardAvoidingView style={sharedStyles.flexOne} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         <ScrollView
           contentContainerStyle={styles.content}
           keyboardShouldPersistTaps="handled"
@@ -146,8 +146,10 @@ export default function SignInScreen() {
             <View style={styles.hero}>
               <OnHandWordmark width="100%" height={76} />
 
-              <Text style={[sharedStyles.title, styles.centered]}>{isSignUp ? "Make it yours." : "Welcome back."}</Text>
-              <Text style={[sharedStyles.paragraph, styles.centered]}>
+              <Text style={[sharedStyles.title, sharedStyles.centeredText]}>
+                {isSignUp ? "Make it yours." : "Welcome back."}
+              </Text>
+              <Text style={[sharedStyles.paragraph, sharedStyles.centeredText]}>
                 {isSignUp
                   ? "A little more organized. A little more you."
                   : "Everything you need, right where you left it."}
@@ -180,7 +182,7 @@ export default function SignInScreen() {
             />
 
             <Pressable
-              style={[sharedStyles.primaryButton, loading && styles.disabled]}
+              style={[sharedStyles.primaryButton, loading && sharedStyles.disabled]}
               onPress={handleSubmit}
               disabled={loading}
             >
@@ -196,7 +198,7 @@ export default function SignInScreen() {
             </View>
 
             <Pressable
-              style={[styles.googleButton, loading && styles.disabled]}
+              style={[styles.googleButton, loading && sharedStyles.disabled]}
               onPress={handleGoogleSignIn}
               disabled={loading}
             >
@@ -209,7 +211,7 @@ export default function SignInScreen() {
               disabled={loading}
               onPress={() => setIsSignUp((current) => !current)}
             >
-              <Text style={[sharedStyles.subtitle, styles.centered]}>
+              <Text style={[sharedStyles.subtitle, sharedStyles.centeredText]}>
                 {isSignUp ? "Already have an account? " : "Don't have an account? "}
                 <Text style={sharedStyles.actionText}>{isSignUp ? "Sign in" : "Sign up"}</Text>
               </Text>
@@ -222,15 +224,6 @@ export default function SignInScreen() {
 }
 
 const styles = StyleSheet.create({
-  backButton: {
-    width: layout.touchTarget,
-    height: layout.touchTarget,
-    alignItems: "flex-start",
-    justifyContent: "center",
-  },
-  keyboardArea: {
-    flex: 1,
-  },
   content: {
     flexGrow: 1,
     justifyContent: "center",
@@ -247,9 +240,6 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
     marginBottom: spacing.md,
   },
-  centered: {
-    textAlign: "center",
-  },
   separator: {
     flexDirection: "row",
     alignItems: "center",
@@ -261,15 +251,11 @@ const styles = StyleSheet.create({
     backgroundColor: colors.border,
   },
   googleButton: {
-    minHeight: layout.touchTarget,
-    flexDirection: "row",
+    ...sharedStyles.button,
+    ...sharedStyles.row,
+    ...sharedStyles.outline,
     justifyContent: "center",
-    alignItems: "center",
     gap: spacing.md,
-    paddingHorizontal: spacing.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.sm,
     backgroundColor: colors.surface,
   },
   googleIcon: {
@@ -278,8 +264,5 @@ const styles = StyleSheet.create({
   },
   switchButton: {
     paddingVertical: spacing.sm,
-  },
-  disabled: {
-    opacity: 0.6,
   },
 });

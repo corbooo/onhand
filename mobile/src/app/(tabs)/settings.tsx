@@ -6,12 +6,7 @@ import * as Application from "expo-application";
 import Constants from "expo-constants";
 import { Link } from "expo-router";
 
-import AccountIcon from "@/assets/icons/account.svg";
-import InventoryIcon from "@/assets/icons/inventory.svg";
-import ListIcon from "@/assets/icons/list.svg";
-import LogoutIcon from "@/assets/icons/logout.svg";
-import SettingsIcon from "@/assets/icons/settings.svg";
-import SharedIcon from "@/assets/icons/shared_space.svg";
+import { AccountIcon, InventoryIcon, ListIcon, LogoutIcon, SettingsIcon, SharedIcon } from "@/icons";
 import CMLogo from "@/assets/images/CM_Logo.svg";
 import OnHandWordmark from "@/assets/images/wordmark.svg";
 
@@ -44,7 +39,7 @@ const features = [
     Icon: SharedIcon,
     color: colors.secondary,
     title: "Stay connected",
-    description: "Shared Spaces and collaborative organization are planned for the future.",
+    description: "Share spaces, collaborate on lists, and keep inventories synchronized.",
   },
 ];
 
@@ -119,7 +114,7 @@ export default function SettingsScreen() {
           <LoadingIndicator />
         ) : (
           <View style={[sharedStyles.card, styles.card]}>
-            <View style={[sharedStyles.row, styles.accountRow]}>
+            <View style={sharedStyles.rowMedium}>
               <View style={styles.accountIcon}>
                 <AccountIcon width={26} height={26} color={colors.secondary} />
               </View>
@@ -172,7 +167,7 @@ export default function SettingsScreen() {
           <View style={sharedStyles.separator} />
 
           {features.map(({ Icon, color, title, description }) => (
-            <View key={title} style={styles.featureRow}>
+            <View key={title} style={sharedStyles.rowMedium}>
               <Icon width={26} height={26} color={color} />
               <View style={sharedStyles.itemDetails}>
                 <Text style={sharedStyles.itemTitle}>{title}</Text>
@@ -185,14 +180,18 @@ export default function SettingsScreen() {
         <View style={styles.footer}>
           <CMLogo width={44} height={44} />
 
-          <Text style={[sharedStyles.caption, styles.copyright]}>Designed and developed by Corbin Moseman</Text>
+          <Text style={[sharedStyles.caption, sharedStyles.centeredText]}>
+            Designed and developed by Corbin Moseman
+          </Text>
 
           <Text style={sharedStyles.caption}>
             Version {appVersion}
             {buildVersion && ` · Build ${buildVersion}`}
           </Text>
 
-          <Text style={[sharedStyles.caption, styles.copyright]}>© {new Date().getFullYear()} Corbin Moseman</Text>
+          <Text style={[sharedStyles.caption, sharedStyles.centeredText]}>
+            © {new Date().getFullYear()} Corbin Moseman
+          </Text>
         </View>
       </Animated.ScrollView>
     </SafeAreaView>
@@ -210,13 +209,9 @@ const styles = StyleSheet.create({
   card: {
     gap: spacing.md,
   },
-  accountRow: {
-    gap: spacing.md,
-  },
   accountIcon: {
-    ...sharedStyles.iconTarget,
+    ...sharedStyles.roundIconTarget,
     ...sharedStyles.outline,
-    borderRadius: layout.touchTarget / 2,
     borderColor: colors.borderCool,
   },
   action: {
@@ -235,18 +230,10 @@ const styles = StyleSheet.create({
     fontWeight: "600",
     textAlign: "center",
   },
-  featureRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.md,
-  },
   footer: {
     marginTop: "auto",
     paddingTop: spacing.lg,
     alignItems: "center",
     gap: spacing.sm,
-  },
-  copyright: {
-    textAlign: "center",
   },
 });

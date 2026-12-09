@@ -5,7 +5,7 @@ from fastapi import HTTPException
 from psycopg import sql
 
 from database import get_connection
-from permissions import ResourceType, lock_owned_resource
+from permissions import ResourceType, lock_accessible_resource
 
 Collection = Literal["list_items", "inventory_items", "inventory_folders"]
 
@@ -37,7 +37,7 @@ def reorder_collection(
 
     with get_connection() as conn:
         with conn.cursor() as cursor:
-            lock_owned_resource(cursor, resource_type, resource_id, user_id)
+            lock_accessible_resource(cursor, resource_type, resource_id, user_id)
 
             cursor.execute(
                 sql.SQL(
@@ -66,7 +66,8 @@ def reorder_collection(
                     FROM unnest(%s::uuid[]) WITH ORDINALITY
                         AS ordered(id, new_position)
                     WHERE item.id = ordered.id
-                        AND item.{parent} = %s;
+                        AND item.{parent} = %s
+                        AND item.position IS DISTINCT FROM ordered.new_position - 1;
                     """
                 ).format(table=table, parent=parent),
                 (ordered_ids, resource_id),

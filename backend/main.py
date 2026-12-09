@@ -12,6 +12,7 @@ from psycopg_pool import PoolTimeout
 
 from auth import get_current_user_id
 from database import check_database, pool
+from limits import RequestSizeLimit
 from routers import inventories, lists, spaces
 
 logger = logging.getLogger("uvicorn.error")
@@ -36,6 +37,7 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(title="onhand API", lifespan=lifespan)
 
+app.add_middleware(RequestSizeLimit)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[

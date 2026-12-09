@@ -8,10 +8,9 @@ export type ListItem = {
   saved_for_later: boolean;
 };
 
-export type ListSummary = ResourceSummary;
-
 export type ListDetail = ResourceDetail & {
   items: ListItem[];
+  linked_inventories: ResourceSummary[];
 };
 
 export type ListItemInput = {
