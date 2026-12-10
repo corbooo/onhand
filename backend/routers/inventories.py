@@ -114,7 +114,7 @@ def get_inventory_detail(inventory_id: UUID, user_id: UUID = Depends(get_current
 
             cursor.execute(
                 """
-                SELECT id, name, quantity, unit, low_stock_threshold, folder_id
+                SELECT id, name, quantity, unit, notes, low_stock_threshold, folder_id
                 FROM public.inventory_items
                 WHERE inventory_id = %s
                 ORDER BY position, created_at, id;
@@ -303,6 +303,7 @@ def create_inventory_item(
 ):
     name = data.name
     unit = (data.unit or "").strip() or None
+    notes = (data.notes or "").strip() or None
 
     validate_low_stock_threshold(data.quantity, data.low_stock_threshold)
 
@@ -318,25 +319,27 @@ def create_inventory_item(
                     name,
                     quantity,
                     unit,
+                    notes,
                     low_stock_threshold,
                     folder_id,
                     position
                 )
                 VALUES (
-                    %s, %s, %s, %s, %s, %s,
+                    %s, %s, %s, %s, %s, %s, %s,
                     (
                         SELECT COALESCE(MAX(position), -1) + 1
                         FROM public.inventory_items
                         WHERE inventory_id = %s
                     )
                 )
-                RETURNING id, name, quantity, unit, low_stock_threshold, folder_id;
+                RETURNING id, name, quantity, unit, notes, low_stock_threshold, folder_id;
                 """,
                 (
                     inventory_id,
                     name,
                     data.quantity,
                     unit,
+                    notes,
                     data.low_stock_threshold,
                     data.folder_id,
                     inventory_id,
@@ -376,6 +379,9 @@ def update_inventory_item(
     if "unit" in changes:
         changes["unit"] = (changes["unit"] or "").strip() or None
 
+    if "notes" in changes:
+        changes["notes"] = (changes["notes"] or "").strip() or None
+
     with get_connection() as conn:
         with conn.cursor() as cursor:
             lock_accessible_inventory(cursor, inventory_id, user_id)
@@ -385,7 +391,7 @@ def update_inventory_item(
 
             cursor.execute(
                 """
-                SELECT id, name, quantity, unit, low_stock_threshold, folder_id
+                SELECT id, name, quantity, unit, notes, low_stock_threshold, folder_id
                 FROM public.inventory_items
                 WHERE id = %s AND inventory_id = %s
                 FOR UPDATE;
@@ -408,16 +414,18 @@ def update_inventory_item(
                 SET name = %s,
                     quantity = %s,
                     unit = %s,
+                    notes = %s,
                     low_stock_threshold = %s,
                     folder_id = %s
                 WHERE id = %s AND inventory_id = %s
-                RETURNING id, name, quantity, unit,
+                RETURNING id, name, quantity, unit, notes,
                     low_stock_threshold, folder_id;
                 """,
                 (
                     current["name"],
                     current["quantity"],
                     current["unit"],
+                    current["notes"],
                     current["low_stock_threshold"],
                     current["folder_id"],
                     item_id,

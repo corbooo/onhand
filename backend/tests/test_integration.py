@@ -130,7 +130,13 @@ class LocalIntegrationTests(unittest.TestCase):
         self.assertEqual(self.request("GET", lp, owner)["linked_inventories"][0]["id"], inventory["id"])
         folder = self.request("POST", f"{ip}/folders", owner, 201, {"name": "Shelf"})
         self.request("POST", f"{ip}/items", owner, 422, {"name": "Invalid", "low_stock_threshold": 2})
-        stock = self.request("POST", f"{ip}/items", member, 201, {"name": "Rice", "quantity": 3, "low_stock_threshold": 1, "folder_id": folder["id"]})
+        stock = self.request(
+            "POST",
+            f"{ip}/items",
+            member,
+            201,
+            {"name": "Rice", "quantity": 3, "low_stock_threshold": 1, "folder_id": folder["id"]},
+        )
         self.request("PATCH", f"{ip}/items/{stock['id']}", owner, 422, {"quantity": None})
         self.request("DELETE", f"{ip}/folders/{folder['id']}", member, 204)
         self.assertIsNone(self.request("GET", ip, owner)["items"][0]["folder_id"])
@@ -142,3 +148,69 @@ class LocalIntegrationTests(unittest.TestCase):
         self.request("PATCH", ip, member, 404, {"name": "Forbidden"})
         self.request("DELETE", base, owner, 204)
         self.request("GET", ip, owner, 404)
+
+    def test_list_item_compatibility(self):
+        owner = self.owner
+
+        personal = next(space for space in self.request("GET", "/spaces", owner) if space["is_personal"])
+
+        resource = self.request(
+            "POST",
+            f"/spaces/{personal['id']}/lists",
+            owner,
+            201,
+            {"name": "Compatibility test"},
+        )
+
+        path = f"/lists/{resource['id']}"
+
+        item = self.request(
+            "POST",
+            f"{path}/items",
+            owner,
+            200,
+            {"name": "White rice", "quantity": "Instant"},
+        )
+
+        self.assertEqual(item["notes"], "Instant")
+        self.assertIsNone(item["quantity_value"])
+
+        item_path = f"{path}/items/{item['id']}"
+
+        item = self.request(
+            "PATCH",
+            item_path,
+            owner,
+            200,
+            {"quantity_value": 2, "unit": "boxes"},
+        )
+
+        self.assertEqual(item["quantity_value"], 2)
+        self.assertEqual(item["unit"], "boxes")
+        self.assertEqual(item["notes"], "Instant")
+
+        item = self.request(
+            "PATCH",
+            item_path,
+            owner,
+            200,
+            {"checked": True},
+        )
+
+        self.assertTrue(item["checked"])
+        self.assertEqual(item["quantity_value"], 2)
+        self.assertEqual(item["notes"], "Instant")
+
+        item = self.request(
+            "PATCH",
+            item_path,
+            owner,
+            200,
+            {"quantity": "3 boxes"},
+        )
+
+        self.assertEqual(item["quantity"], "3 boxes")
+        self.assertEqual(item["quantity_value"], 2)
+        self.assertEqual(item["notes"], "Instant")
+
+        self.request("DELETE", path, owner, 204)

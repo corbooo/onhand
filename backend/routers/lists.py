@@ -24,6 +24,20 @@ router = APIRouter(tags=["Lists"])
 ListItemSection = Literal["checked", "saved_for_later"]
 
 
+def format_legacy_quantity(quantity, unit, notes) -> str:
+    parts = []
+
+    if quantity is not None:
+        parts.append(
+            format(quantity, "f").rstrip("0").rstrip(".") if "." in format(quantity, "f") else format(quantity, "f")
+        )
+
+    if unit:
+        parts.append(unit)
+
+    return " ".join(parts) or notes or ""
+
+
 @router.get("/spaces/{space_id}/lists", response_model=list[ResourceResponse])
 def get_space_lists(space_id: UUID, user_id: UUID = Depends(get_current_user_id)):
     with get_connection() as conn:
@@ -89,7 +103,8 @@ def get_list_detail(list_id: UUID, user_id: UUID = Depends(get_current_user_id))
 
             cursor.execute(
                 """
-                SELECT id, name, quantity, checked, saved_for_later
+                SELECT id, name, quantity, quantity_value,
+                    unit, notes, checked, saved_for_later
                 FROM public.list_items
                 WHERE list_id = %s
                 ORDER BY position, id;
@@ -122,25 +137,47 @@ def create_list_item(
     data: ListItemCreateRequest,
     user_id: UUID = Depends(get_current_user_id),
 ):
+    unit = (data.unit or "").strip() or None
+    notes = (data.notes or "").strip() or None
+
+    structured = bool(data.model_fields_set & {"quantity_value", "unit", "notes"})
+
+    if structured:
+        quantity = format_legacy_quantity(data.quantity_value, unit, notes)
+    else:
+        quantity = data.quantity.strip()
+        notes = quantity or None
+
     with get_connection() as conn:
         with conn.cursor() as cursor:
             lock_accessible_list(cursor, list_id, user_id)
 
             cursor.execute(
                 """
-                INSERT INTO public.list_items
-                    (list_id, name, quantity, position)
+                INSERT INTO public.list_items (
+                    list_id, name, quantity, quantity_value,
+                    unit, notes, position
+                )
                 VALUES (
-                    %s, %s, %s,
+                    %s, %s, %s, %s, %s, %s,
                     (
                         SELECT COALESCE(MAX(position), -1) + 1
                         FROM public.list_items
                         WHERE list_id = %s
                     )
                 )
-                RETURNING id, name, quantity, checked, saved_for_later;
-            """,
-                (list_id, data.name, data.quantity.strip(), list_id),
+                RETURNING id, name, quantity, quantity_value,
+                    unit, notes, checked, saved_for_later;
+                """,
+                (
+                    list_id,
+                    data.name,
+                    quantity,
+                    data.quantity_value,
+                    unit,
+                    notes,
+                    list_id,
+                ),
             )
 
             return cursor.fetchone()
@@ -162,13 +199,27 @@ def update_list_item(
     data: ListItemUpdate,
     user_id: UUID = Depends(get_current_user_id),
 ):
-    if all(value is None for value in (data.name, data.quantity, data.checked, data.saved_for_later)):
+    changes = data.model_dump(exclude_unset=True)
+
+    if not changes:
         raise HTTPException(status_code=422, detail="No fields to update")
 
     if data.checked and data.saved_for_later:
-        raise HTTPException(status_code=422, detail="An item cannot be both checked and saved")
+        raise HTTPException(
+            status_code=422,
+            detail="An item cannot be both checked and saved",
+        )
 
-    quantity = data.quantity.strip() if data.quantity is not None else None
+    for field in ("name", "quantity", "checked", "saved_for_later"):
+        if field in changes and changes[field] is None:
+            del changes[field]
+
+    if not changes:
+        raise HTTPException(status_code=422, detail="No fields to update")
+
+    for field in ("unit", "notes"):
+        if field in changes:
+            changes[field] = (changes[field] or "").strip() or None
 
     with get_connection() as conn:
         with conn.cursor() as cursor:
@@ -176,32 +227,76 @@ def update_list_item(
 
             cursor.execute(
                 """
-                UPDATE public.list_items
-                SET name = COALESCE(%s, name),
-                    quantity = COALESCE(%s, quantity),
-                    checked = CASE WHEN %s THEN false ELSE COALESCE(%s, checked) END,
-                    saved_for_later = CASE WHEN %s THEN false ELSE COALESCE(%s, saved_for_later) END
+                SELECT id, name, quantity, quantity_value,
+                    unit, notes, checked, saved_for_later
+                FROM public.list_items
                 WHERE id = %s AND list_id = %s
-                RETURNING id, name, quantity, checked, saved_for_later;
-            """,
+                FOR UPDATE;
+                """,
+                (item_id, list_id),
+            )
+
+            current = cursor.fetchone()
+
+            if current is None:
+                raise HTTPException(status_code=404, detail="Item not found")
+
+            structured = bool(changes.keys() & {"quantity_value", "unit", "notes"})
+
+            legacy_quantity = changes.pop("quantity", None)
+
+            current.update(changes)
+
+            if structured:
+                current["quantity"] = format_legacy_quantity(
+                    current["quantity_value"],
+                    current["unit"],
+                    current["notes"],
+                )
+
+            elif legacy_quantity is not None:
+                legacy_quantity = legacy_quantity.strip()
+
+                if legacy_quantity != current["quantity"]:
+                    current["quantity"] = legacy_quantity
+
+                    if current["quantity_value"] is None and current["unit"] is None:
+                        current["notes"] = legacy_quantity or None
+
+            if changes.get("checked"):
+                current["saved_for_later"] = False
+
+            if changes.get("saved_for_later"):
+                current["checked"] = False
+
+            cursor.execute(
+                """
+                UPDATE public.list_items
+                SET name = %s,
+                    quantity = %s,
+                    quantity_value = %s,
+                    unit = %s,
+                    notes = %s,
+                    checked = %s,
+                    saved_for_later = %s
+                WHERE id = %s AND list_id = %s
+                RETURNING id, name, quantity, quantity_value,
+                    unit, notes, checked, saved_for_later;
+                """,
                 (
-                    data.name,
-                    quantity,
-                    data.saved_for_later,
-                    data.checked,
-                    data.checked,
-                    data.saved_for_later,
+                    current["name"],
+                    current["quantity"],
+                    current["quantity_value"],
+                    current["unit"],
+                    current["notes"],
+                    current["checked"],
+                    current["saved_for_later"],
                     item_id,
                     list_id,
                 ),
             )
 
-            updated_item = cursor.fetchone()
-
-            if updated_item is None:
-                raise HTTPException(status_code=404, detail="Item not found")
-
-            return updated_item
+            return cursor.fetchone()
 
 
 @router.patch("/lists/{list_id}/items/sections/{section}", response_model=list[UUID])

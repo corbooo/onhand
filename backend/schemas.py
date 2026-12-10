@@ -20,6 +20,21 @@ Name = Annotated[
     AfterValidator(normalize_name),
 ]
 
+Quantity = Annotated[
+    float,
+    Field(ge=0, allow_inf_nan=False),
+]
+
+Unit = Annotated[
+    str,
+    Field(max_length=50),
+]
+
+Notes = Annotated[
+    str,
+    Field(max_length=500),
+]
+
 
 class ResourceNameRequest(BaseModel):
     name: Name
@@ -76,6 +91,9 @@ class ListItemResponse(BaseModel):
     id: UUID
     name: str
     quantity: str
+    quantity_value: float | None = None
+    unit: str | None = None
+    notes: str | None = None
     checked: bool
     saved_for_later: bool
 
@@ -89,11 +107,17 @@ class ListDetailResponse(ResourceResponse):
 class ListItemCreateRequest(BaseModel):
     name: Name
     quantity: str = Field(default="", max_length=100)
+    quantity_value: Quantity | None = None
+    unit: Unit | None = None
+    notes: Notes | None = None
 
 
 class ListItemUpdate(BaseModel):
     name: Name | None = None
     quantity: str | None = Field(default=None, max_length=100)
+    quantity_value: Quantity | None = None
+    unit: Unit | None = None
+    notes: Notes | None = None
     checked: bool | None = None
     saved_for_later: bool | None = None
 
@@ -110,6 +134,7 @@ class InventoryItemResponse(BaseModel):
     name: str
     quantity: float | None
     unit: str | None
+    notes: str | None = None
     low_stock_threshold: float | None
     folder_id: UUID | None
 
@@ -127,9 +152,10 @@ class InventoryDetailResponse(ResourceResponse):
 
 
 class InventoryStockFields(BaseModel):
-    quantity: float | None = Field(default=None, ge=0, allow_inf_nan=False)
-    unit: str | None = Field(default=None, max_length=50)
-    low_stock_threshold: float | None = Field(default=None, ge=0, allow_inf_nan=False)
+    quantity: Quantity | None = None
+    unit: Unit | None = None
+    notes: Notes | None = None
+    low_stock_threshold: Quantity | None = None
     folder_id: UUID | None = None
 
 
