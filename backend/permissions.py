@@ -72,13 +72,13 @@ def lock_accessible_resource(
     resource_type: ResourceType,
     resource_id: UUID,
     user_id: UUID,
-) -> None:
+) -> UUID:
     table = sql.Identifier("public", RESOURCE_TABLES[resource_type])
 
     cursor.execute(
         sql.SQL(
             """
-            SELECT r.id
+            SELECT r.space_id
             FROM {table} AS r
             JOIN public.spaces AS s ON r.space_id = s.id
             WHERE r.id = %s AND {access}
@@ -88,16 +88,28 @@ def lock_accessible_resource(
         (resource_id, user_id),
     )
 
-    if cursor.fetchone() is None:
+    resource = cursor.fetchone()
+
+    if resource is None:
         raise HTTPException(
             status_code=404,
             detail=f"{resource_type.capitalize()} not found",
         )
 
-
-def lock_accessible_list(cursor: Cursor[DictRow], list_id: UUID, user_id: UUID) -> None:
-    lock_accessible_resource(cursor, "list", list_id, user_id)
+    return resource["space_id"]
 
 
-def lock_accessible_inventory(cursor: Cursor[DictRow], inventory_id: UUID, user_id: UUID) -> None:
-    lock_accessible_resource(cursor, "inventory", inventory_id, user_id)
+def lock_accessible_list(
+    cursor: Cursor[DictRow],
+    list_id: UUID,
+    user_id: UUID,
+) -> UUID:
+    return lock_accessible_resource(cursor, "list", list_id, user_id)
+
+
+def lock_accessible_inventory(
+    cursor: Cursor[DictRow],
+    inventory_id: UUID,
+    user_id: UUID,
+) -> UUID:
+    return lock_accessible_resource(cursor, "inventory", inventory_id, user_id)

@@ -6,6 +6,7 @@ from psycopg import sql
 
 from auth import get_current_user_id
 from database import get_connection
+from items import create_item, rename_item
 from permissions import SPACE_ACCESS_CONDITION, lock_accessible_list, require_space_access
 from reorder import reorder_collection
 from resources import create_resource, delete_resource, rename_resource
@@ -89,11 +90,13 @@ def get_list_detail(list_id: UUID, user_id: UUID = Depends(get_current_user_id))
 
             cursor.execute(
                 """
-                SELECT id, name, quantity, unit, notes, checked, saved_for_later
-                FROM public.list_items
-                WHERE list_id = %s
-                ORDER BY position, id;
-            """,
+                SELECT li.id, i.name, li.quantity, li.unit, li.notes,
+                    li.checked, li.saved_for_later
+                FROM public.list_items AS li
+                JOIN public.items AS i ON li.item_id = i.id
+                WHERE li.list_id = %s
+                ORDER BY li.position, li.id;
+                """,
                 (list_id,),
             )
 
@@ -127,15 +130,17 @@ def create_list_item(
 
     with get_connection() as conn:
         with conn.cursor() as cursor:
-            lock_accessible_list(cursor, list_id, user_id)
+            space_id = lock_accessible_list(cursor, list_id, user_id)
+            item_id = create_item(cursor, space_id, data.name)
 
             cursor.execute(
                 """
                 INSERT INTO public.list_items (
-                    list_id, name, quantity, unit, notes, position
+                    list_id, space_id, item_id,
+                    name, quantity, unit, notes, position
                 )
                 VALUES (
-                    %s, %s, %s, %s, %s,
+                    %s, %s, %s, %s, %s, %s, %s,
                     (
                         SELECT COALESCE(MAX(position), -1) + 1
                         FROM public.list_items
@@ -147,6 +152,8 @@ def create_list_item(
                 """,
                 (
                     list_id,
+                    space_id,
+                    item_id,
                     data.name,
                     data.quantity,
                     unit,
@@ -202,11 +209,13 @@ def update_list_item(
 
             cursor.execute(
                 """
-                SELECT id, name, quantity, unit, notes,
-                    checked, saved_for_later
-                FROM public.list_items
-                WHERE id = %s AND list_id = %s
-                FOR UPDATE;
+                SELECT li.id, li.item_id AS catalog_id,
+                    i.name, li.quantity, li.unit, li.notes,
+                    li.checked, li.saved_for_later
+                FROM public.list_items AS li
+                JOIN public.items AS i ON li.item_id = i.id
+                WHERE li.id = %s AND li.list_id = %s
+                FOR UPDATE OF li;
                 """,
                 (item_id, list_id),
             )
@@ -217,6 +226,9 @@ def update_list_item(
                 raise HTTPException(status_code=404, detail="Item not found")
 
             current.update(changes)
+
+            if "name" in changes:
+                rename_item(cursor, current["catalog_id"], current["name"])
 
             if changes.get("checked"):
                 current["saved_for_later"] = False

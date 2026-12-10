@@ -6,6 +6,7 @@ from psycopg.rows import DictRow
 
 from auth import get_current_user_id
 from database import get_connection
+from items import create_item, rename_item
 from permissions import SPACE_ACCESS_CONDITION, lock_accessible_inventory, require_space_access
 from reorder import reorder_collection
 from resources import create_resource, delete_resource, rename_resource
@@ -114,11 +115,13 @@ def get_inventory_detail(inventory_id: UUID, user_id: UUID = Depends(get_current
 
             cursor.execute(
                 """
-                SELECT id, name, quantity, unit, notes, low_stock_threshold, folder_id
-                FROM public.inventory_items
-                WHERE inventory_id = %s
-                ORDER BY position, created_at, id;
-            """,
+                SELECT ii.id, i.name, ii.quantity, ii.unit, ii.notes,
+                    ii.low_stock_threshold, ii.folder_id
+                FROM public.inventory_items AS ii
+                JOIN public.items AS i ON ii.item_id = i.id
+                WHERE ii.inventory_id = %s
+                ORDER BY ii.position, ii.created_at, ii.id;
+                """,
                 (inventory_id,),
             )
 
@@ -301,7 +304,6 @@ def create_inventory_item(
     data: InventoryItemCreateRequest,
     user_id: UUID = Depends(get_current_user_id),
 ):
-    name = data.name
     unit = (data.unit or "").strip() or None
     notes = (data.notes or "").strip() or None
 
@@ -309,13 +311,17 @@ def create_inventory_item(
 
     with get_connection() as conn:
         with conn.cursor() as cursor:
-            lock_accessible_inventory(cursor, inventory_id, user_id)
+            space_id = lock_accessible_inventory(cursor, inventory_id, user_id)
             validate_inventory_folder(cursor, inventory_id, data.folder_id)
+
+            item_id = create_item(cursor, space_id, data.name)
 
             cursor.execute(
                 """
                 INSERT INTO public.inventory_items (
                     inventory_id,
+                    space_id,
+                    item_id,
                     name,
                     quantity,
                     unit,
@@ -325,18 +331,21 @@ def create_inventory_item(
                     position
                 )
                 VALUES (
-                    %s, %s, %s, %s, %s, %s, %s,
+                    %s, %s, %s, %s, %s, %s, %s, %s, %s,
                     (
                         SELECT COALESCE(MAX(position), -1) + 1
                         FROM public.inventory_items
                         WHERE inventory_id = %s
                     )
                 )
-                RETURNING id, name, quantity, unit, notes, low_stock_threshold, folder_id;
+                RETURNING id, name, quantity, unit, notes,
+                    low_stock_threshold, folder_id;
                 """,
                 (
                     inventory_id,
-                    name,
+                    space_id,
+                    item_id,
+                    data.name,
                     data.quantity,
                     unit,
                     notes,
@@ -391,10 +400,13 @@ def update_inventory_item(
 
             cursor.execute(
                 """
-                SELECT id, name, quantity, unit, notes, low_stock_threshold, folder_id
-                FROM public.inventory_items
-                WHERE id = %s AND inventory_id = %s
-                FOR UPDATE;
+                SELECT ii.id, ii.item_id AS catalog_id,
+                    i.name, ii.quantity, ii.unit, ii.notes,
+                    ii.low_stock_threshold, ii.folder_id
+                FROM public.inventory_items AS ii
+                JOIN public.items AS i ON ii.item_id = i.id
+                WHERE ii.id = %s AND ii.inventory_id = %s
+                FOR UPDATE OF ii;
                 """,
                 (item_id, inventory_id),
             )
@@ -405,6 +417,9 @@ def update_inventory_item(
                 raise HTTPException(status_code=404, detail="Item not found")
 
             current.update(changes)
+
+            if "name" in changes:
+                rename_item(cursor, current["catalog_id"], current["name"])
 
             validate_low_stock_threshold(current["quantity"], current["low_stock_threshold"])
 
