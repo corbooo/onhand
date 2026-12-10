@@ -1,9 +1,7 @@
 import type { ResourceSummary, ResourceDetail } from "@/types/resources";
+import type { Item, ItemInput } from "@/features/items/types";
 
-export type ListItem = {
-  id: string;
-  name: string;
-  quantity: string;
+export type ListItem = Item & {
   checked: boolean;
   saved_for_later: boolean;
 };
@@ -13,10 +11,7 @@ export type ListDetail = ResourceDetail & {
   linked_inventories: ResourceSummary[];
 };
 
-export type ListItemInput = {
-  name: string;
-  quantity: string;
-};
+export type ListItemInput = ItemInput;
 
 export type ListItemChanges = Partial<
   ListItemInput & {

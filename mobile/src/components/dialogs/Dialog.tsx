@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
+import Animated, { LinearTransition } from "react-native-reanimated";
 
 import { colors } from "@/theme/colors";
 import { sharedStyles } from "@/theme/styles";
@@ -44,10 +45,10 @@ export function DialogFrame({ visible, title, children, busy = false, onClose }:
       <View style={styles.overlay}>
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} disabled={busy} />
 
-        <View style={styles.panel}>
+        <Animated.View style={styles.panel} layout={LinearTransition.duration(200)}>
           <Text style={sharedStyles.sectionTitle}>{title}</Text>
           {children}
-        </View>
+        </Animated.View>
       </View>
     </Modal>
   );

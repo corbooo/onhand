@@ -20,9 +20,13 @@ class RequestValidationTests(unittest.TestCase):
         with self.assertRaises(ValidationError):
             ResourceNameRequest(name="a" * 101)
 
-    def test_list_quantity_length_limit(self):
+    def test_negative_list_quantity_rejected(self):
         with self.assertRaises(ValidationError):
-            ListItemCreateRequest(name="Milk", quantity="a" * 101)
+            ListItemCreateRequest(name="Milk", quantity=-1)
+
+    def test_list_notes_length_limit(self):
+        with self.assertRaises(ValidationError):
+            ListItemCreateRequest(name="Milk", notes="a" * 501)
 
     def test_inventory_quantity_must_be_finite(self):
         for value in (float("inf"), float("-inf"), float("nan")):

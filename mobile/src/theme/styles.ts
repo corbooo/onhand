@@ -229,6 +229,14 @@ export const sharedStyles = StyleSheet.create({
     minWidth: 0,
     gap: spacing.xs,
   },
+  itemQuantity: {
+    fontSize: fontSize.body,
+    color: colors.muted,
+    fontWeight: "500",
+    textAlign: "right",
+    flexShrink: 1,
+    maxWidth: "35%",
+  },
   itemDivider: {
     borderTopWidth: 1,
     borderTopColor: colors.border,

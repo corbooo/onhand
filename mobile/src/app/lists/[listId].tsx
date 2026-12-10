@@ -24,7 +24,9 @@ import SpaceBackButton from "@/components/navigation/SpaceBackButton";
 
 import { useScreenActions } from "@/context/MenuContext";
 import { useList } from "@/features/lists/hooks/useList";
-import type { ListItem, ListItemInput, ListItemChanges, ListItemSection } from "@/features/lists/types";
+import type { ItemDraft } from "@/features/items/types";
+import { EMPTY_ITEM_DRAFT, parseItemDraft, toItemDraft } from "@/features/items/utils";
+import type { ListItem, ListItemChanges, ListItemSection } from "@/features/lists/types";
 import { useConfirmation } from "@/hooks/useConfirmation";
 import { getErrorMessage } from "@/lib/errors";
 
@@ -32,8 +34,9 @@ import { colors } from "@/theme/colors";
 import { sharedStyles } from "@/theme/styles";
 import { radius, spacing } from "@/theme/tokens";
 
-type ItemEditor = ListItemInput & {
+type ItemEditor = {
   itemId?: string;
+  draft: ItemDraft;
 };
 
 type SectionAction = {
@@ -92,38 +95,25 @@ export default function ListScreen() {
     setFormError(null);
     setEditor({
       itemId: item?.id,
-      name: item?.name ?? "",
-      quantity: item?.quantity ?? "",
+      draft: item ? toItemDraft(item) : EMPTY_ITEM_DRAFT,
     });
   }
 
   async function saveItem() {
     if (!editor || !list || busy) return;
 
-    const name = editor.name.trim();
-
-    if (!name) {
-      setFormError("Item name cannot be blank");
-      return;
-    }
-
-    const input = {
-      name,
-      quantity: editor.quantity.trim(),
-    };
-
     setFormError(null);
 
-    const submittedEditor = editor;
-
     try {
+      const input = parseItemDraft(editor.draft);
+
       const request = editor.itemId ? updateItem(editor.itemId, input) : createItem(input);
 
       setEditor(null);
 
       await request;
     } catch (error) {
-      setEditor(submittedEditor);
+      setEditor(editor);
       setFormError(getErrorMessage(error, "Could not save item"));
     }
   }
@@ -158,6 +148,8 @@ export default function ListScreen() {
         key={item.id}
         name={item.name}
         quantity={item.quantity}
+        unit={item.unit}
+        notes={item.notes}
         checked={item.checked}
         divider={index > 0 && !item.checked && !item.saved_for_later}
         toggleDisabled={blocking || pendingItemIds.has(item.id)}
@@ -286,17 +278,15 @@ export default function ListScreen() {
         onClose={sectionConfirmation.close}
       />
 
-      {editor !== null && (
+      {editor && (
         <ItemDialog
-          visible={editor !== null}
-          title={editor?.itemId ? "Edit item" : "Add item"}
-          name={editor?.name ?? ""}
-          quantity={editor?.quantity ?? ""}
-          confirmLabel={editor?.itemId ? "Save" : "Add"}
+          visible
+          title={editor.itemId ? "Edit item" : "Add item"}
+          draft={editor.draft}
+          confirmLabel={editor.itemId ? "Save" : "Add"}
           {...dialogState}
           error={formError}
-          onChangeName={(name) => setEditor((current) => (current ? { ...current, name } : null))}
-          onChangeQuantity={(quantity) => setEditor((current) => (current ? { ...current, quantity } : null))}
+          onChange={(draft) => setEditor((current) => (current ? { ...current, draft } : null))}
           onConfirm={saveItem}
           onClose={() => setEditor(null)}
         />

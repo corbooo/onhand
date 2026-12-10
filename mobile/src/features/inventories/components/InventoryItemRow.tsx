@@ -5,6 +5,7 @@ import { MoveIcon, RemoveIcon } from "@/icons";
 import DragHandle from "@/components/ui/DragHandle";
 import DropdownMenu from "@/components/ui/DropdownMenu";
 import { deleteAction, editAction } from "@/components/ui/menuActions";
+import ItemQuantity from "@/features/items/components/ItemQuantity";
 
 import { colors } from "@/theme/colors";
 import { sharedStyles } from "@/theme/styles";
@@ -14,6 +15,7 @@ type InventoryItemRowProps = {
   name: string;
   quantity: number | null;
   unit: string | null;
+  notes: string | null;
   lowStock: boolean;
   divider?: boolean;
   disabled?: boolean;
@@ -27,6 +29,7 @@ export default function InventoryItemRow({
   name,
   quantity,
   unit,
+  notes,
   lowStock,
   divider = false,
   disabled = false,
@@ -40,21 +43,18 @@ export default function InventoryItemRow({
       <View style={sharedStyles.itemDetails}>
         <Text style={sharedStyles.itemTitle}>{name}</Text>
 
-        {quantity !== null && (
-          <View style={styles.stockDetails}>
-            <Text style={sharedStyles.caption}>
-              {quantity}
-              {unit ? ` ${unit}` : ""}
-            </Text>
+        {!!notes && <Text style={sharedStyles.caption}>{notes}</Text>}
 
-            {lowStock && (
-              <View style={styles.stockBadge}>
-                <Text style={[sharedStyles.caption, styles.lowStock]}>Low stock</Text>
-              </View>
-            )}
+        {lowStock && (
+          <View style={styles.stockDetails}>
+            <View style={styles.stockBadge}>
+              <Text style={[sharedStyles.caption, styles.lowStock]}>Low stock</Text>
+            </View>
           </View>
         )}
       </View>
+
+      <ItemQuantity quantity={quantity} unit={unit} />
 
       <View style={sharedStyles.row}>
         <DropdownMenu

@@ -1,10 +1,7 @@
 import type { ResourceDetail } from "@/types/resources";
+import type { Item, ItemDraft, ItemInput } from "@/features/items/types";
 
-export type InventoryItem = {
-  id: string;
-  name: string;
-  quantity: number | null;
-  unit: string | null;
+export type InventoryItem = Item & {
   low_stock_threshold: number | null;
   folder_id: string | null;
 };
@@ -15,17 +12,11 @@ export type InventoryDetail = ResourceDetail & {
   folders: InventoryFolder[];
 };
 
-export type InventoryItemDraft = {
-  name: string;
-  quantity: string;
-  unit: string;
+export type InventoryItemDraft = ItemDraft & {
   lowStockThreshold: string;
 };
 
-export type InventoryItemInput = {
-  name: string;
-  quantity: number | null;
-  unit: string | null;
+export type InventoryItemInput = ItemInput & {
   low_stock_threshold: number | null;
   folder_id?: string | null;
 };

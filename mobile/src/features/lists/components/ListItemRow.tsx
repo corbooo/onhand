@@ -5,6 +5,7 @@ import { CheckmarkIcon, RestoreIcon, SavedIcon } from "@/icons";
 import DragHandle from "@/components/ui/DragHandle";
 import DropdownMenu from "@/components/ui/DropdownMenu";
 import { deleteAction, editAction } from "@/components/ui/menuActions";
+import ItemQuantity from "@/features/items/components/ItemQuantity";
 
 import { colors } from "@/theme/colors";
 import { sharedStyles } from "@/theme/styles";
@@ -12,7 +13,9 @@ import { spacing } from "@/theme/tokens";
 
 type ListItemRowProps = {
   name: string;
-  quantity: string;
+  quantity: number | null;
+  unit: string | null;
+  notes: string | null;
   checked: boolean;
   savedForLater: boolean;
   divider?: boolean;
@@ -27,6 +30,8 @@ type ListItemRowProps = {
 export default function ListItemRow({
   name,
   quantity,
+  unit,
+  notes,
   checked,
   savedForLater,
   divider = false,
@@ -56,8 +61,10 @@ export default function ListItemRow({
           {name}
         </Text>
 
-        {!!quantity && <Text style={sharedStyles.caption}>{quantity}</Text>}
+        {!!notes && <Text style={sharedStyles.caption}>{notes}</Text>}
       </View>
+
+      <ItemQuantity quantity={quantity} unit={unit} />
 
       <View style={sharedStyles.row}>
         <DropdownMenu

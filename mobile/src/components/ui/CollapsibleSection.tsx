@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { ReactNode } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import type { StyleProp, ViewStyle } from "react-native";
+import Animated, { useAnimatedStyle, withTiming } from "react-native-reanimated";
 
 import { ForwardIcon } from "@/icons";
 
@@ -13,6 +14,8 @@ type CollapsibleSectionProps = {
   title: string;
   defaultExpanded?: boolean;
   headerStyle?: StyleProp<ViewStyle>;
+  accentColor?: string;
+  compact?: boolean;
   icon?: ReactNode;
   action?: ReactNode;
   children: ReactNode;
@@ -22,29 +25,38 @@ export default function CollapsibleSection({
   title,
   defaultExpanded = true,
   headerStyle,
+  accentColor = colors.muted,
+  compact = false,
   icon,
   action,
   children,
 }: CollapsibleSectionProps) {
   const [expanded, setExpanded] = useState(defaultExpanded);
 
+  const arrowStyle = useAnimatedStyle(() => ({
+    transform: [{ rotate: withTiming(expanded ? "90deg" : "0deg", { duration: 180 }) }],
+  }));
+
   return (
-    <View style={sharedStyles.section}>
+    <View style={[sharedStyles.section, compact && styles.compactSection]}>
       <View style={[sharedStyles.row, headerStyle]}>
-        <Pressable style={styles.toggle} onPress={() => setExpanded((current) => !current)}>
-          <View style={{ transform: [{ rotate: expanded ? "90deg" : "0deg" }] }}>
-            <ForwardIcon width={16} height={16} color={colors.muted} />
-          </View>
+        <Pressable
+          style={[styles.toggle, compact && styles.compactToggle]}
+          onPress={() => setExpanded((current) => !current)}
+        >
+          <Animated.View style={arrowStyle}>
+            <ForwardIcon width={16} height={16} color={accentColor} />
+          </Animated.View>
 
           {icon}
 
-          <Text style={styles.title}>{title}</Text>
+          <Text style={[styles.title, { color: accentColor }]}>{title}</Text>
         </Pressable>
 
         {action}
       </View>
 
-      {expanded && children}
+      {expanded && <View style={sharedStyles.section}>{children}</View>}
     </View>
   );
 }
@@ -57,9 +69,15 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
     minHeight: layout.touchTarget,
   },
+  compactToggle: {
+    minHeight: 32,
+    gap: spacing.xs,
+  },
+  compactSection: {
+    marginTop: -spacing.sm,
+  },
   title: {
     fontSize: fontSize.body,
     fontWeight: "600",
-    color: colors.muted,
   },
 });

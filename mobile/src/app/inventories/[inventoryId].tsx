@@ -275,6 +275,7 @@ export default function InventoryScreen() {
               name={item.name}
               quantity={item.quantity}
               unit={item.unit}
+              notes={item.notes}
               lowStock={isLowStock(item)}
               divider={index > 0}
               disabled={disabled}

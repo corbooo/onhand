@@ -36,6 +36,12 @@ Notes = Annotated[
 ]
 
 
+class ItemFields(BaseModel):
+    quantity: Quantity | None = None
+    unit: Unit | None = None
+    notes: Notes | None = None
+
+
 class ResourceNameRequest(BaseModel):
     name: Name
 
@@ -90,10 +96,9 @@ class SpaceMemberResponse(BaseModel):
 class ListItemResponse(BaseModel):
     id: UUID
     name: str
-    quantity: str
-    quantity_value: float | None = None
-    unit: str | None = None
-    notes: str | None = None
+    quantity: float | None
+    unit: str | None
+    notes: str | None
     checked: bool
     saved_for_later: bool
 
@@ -104,20 +109,12 @@ class ListDetailResponse(ResourceResponse):
     linked_inventories: list[ResourceResponse]
 
 
-class ListItemCreateRequest(BaseModel):
+class ListItemCreateRequest(ItemFields):
     name: Name
-    quantity: str = Field(default="", max_length=100)
-    quantity_value: Quantity | None = None
-    unit: Unit | None = None
-    notes: Notes | None = None
 
 
-class ListItemUpdate(BaseModel):
+class ListItemUpdate(ItemFields):
     name: Name | None = None
-    quantity: str | None = Field(default=None, max_length=100)
-    quantity_value: Quantity | None = None
-    unit: Unit | None = None
-    notes: Notes | None = None
     checked: bool | None = None
     saved_for_later: bool | None = None
 
@@ -151,10 +148,7 @@ class InventoryDetailResponse(ResourceResponse):
     items: list[InventoryItemResponse]
 
 
-class InventoryStockFields(BaseModel):
-    quantity: Quantity | None = None
-    unit: Unit | None = None
-    notes: Notes | None = None
+class InventoryStockFields(ItemFields):
     low_stock_threshold: Quantity | None = None
     folder_id: UUID | None = None
 
