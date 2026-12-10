@@ -137,24 +137,23 @@ def create_list_item(
                 """
                 INSERT INTO public.list_items (
                     list_id, space_id, item_id,
-                    name, quantity, unit, notes, position
+                    quantity, unit, notes, position
                 )
                 VALUES (
-                    %s, %s, %s, %s, %s, %s, %s,
+                    %s, %s, %s, %s, %s, %s,
                     (
                         SELECT COALESCE(MAX(position), -1) + 1
                         FROM public.list_items
                         WHERE list_id = %s
                     )
                 )
-                RETURNING id, name, quantity, unit, notes,
+                RETURNING id, quantity, unit, notes,
                     checked, saved_for_later;
                 """,
                 (
                     list_id,
                     space_id,
                     item_id,
-                    data.name,
                     data.quantity,
                     unit,
                     notes,
@@ -162,7 +161,7 @@ def create_list_item(
                 ),
             )
 
-            return cursor.fetchone()
+            return {**cursor.fetchone(), "name": data.name}
 
 
 @router.patch("/lists/{list_id}/items/reorder", status_code=204)
@@ -239,18 +238,16 @@ def update_list_item(
             cursor.execute(
                 """
                 UPDATE public.list_items
-                SET name = %s,
-                    quantity = %s,
+                SET quantity = %s,
                     unit = %s,
                     notes = %s,
                     checked = %s,
                     saved_for_later = %s
                 WHERE id = %s AND list_id = %s
-                RETURNING id, name, quantity, unit, notes,
+                RETURNING id, quantity, unit, notes,
                     checked, saved_for_later;
                 """,
                 (
-                    current["name"],
                     current["quantity"],
                     current["unit"],
                     current["notes"],
@@ -261,7 +258,7 @@ def update_list_item(
                 ),
             )
 
-            return cursor.fetchone()
+            return {**cursor.fetchone(), "name": current["name"]}
 
 
 @router.patch("/lists/{list_id}/items/sections/{section}", response_model=list[UUID])

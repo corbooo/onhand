@@ -322,7 +322,6 @@ def create_inventory_item(
                     inventory_id,
                     space_id,
                     item_id,
-                    name,
                     quantity,
                     unit,
                     notes,
@@ -331,21 +330,20 @@ def create_inventory_item(
                     position
                 )
                 VALUES (
-                    %s, %s, %s, %s, %s, %s, %s, %s, %s,
+                    %s, %s, %s, %s, %s, %s, %s, %s,
                     (
                         SELECT COALESCE(MAX(position), -1) + 1
                         FROM public.inventory_items
                         WHERE inventory_id = %s
                     )
                 )
-                RETURNING id, name, quantity, unit, notes,
+                RETURNING id, quantity, unit, notes,
                     low_stock_threshold, folder_id;
                 """,
                 (
                     inventory_id,
                     space_id,
                     item_id,
-                    data.name,
                     data.quantity,
                     unit,
                     notes,
@@ -355,7 +353,7 @@ def create_inventory_item(
                 ),
             )
 
-            return cursor.fetchone()
+            return {**cursor.fetchone(), "name": data.name}
 
 
 @router.patch("/inventories/{inventory_id}/items/reorder", status_code=204)
@@ -426,18 +424,16 @@ def update_inventory_item(
             cursor.execute(
                 """
                 UPDATE public.inventory_items
-                SET name = %s,
-                    quantity = %s,
+                SET quantity = %s,
                     unit = %s,
                     notes = %s,
                     low_stock_threshold = %s,
                     folder_id = %s
                 WHERE id = %s AND inventory_id = %s
-                RETURNING id, name, quantity, unit, notes,
+                RETURNING id, quantity, unit, notes,
                     low_stock_threshold, folder_id;
                 """,
                 (
-                    current["name"],
                     current["quantity"],
                     current["unit"],
                     current["notes"],
@@ -448,7 +444,7 @@ def update_inventory_item(
                 ),
             )
 
-            return cursor.fetchone()
+            return {**cursor.fetchone(), "name": current["name"]}
 
 
 @router.delete("/inventories/{inventory_id}/items/{item_id}", status_code=204)
