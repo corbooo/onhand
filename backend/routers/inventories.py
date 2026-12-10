@@ -404,7 +404,7 @@ def update_inventory_item(
                 FROM public.inventory_items AS ii
                 JOIN public.items AS i ON ii.item_id = i.id
                 WHERE ii.id = %s AND ii.inventory_id = %s
-                FOR UPDATE OF ii;
+                FOR UPDATE OF ii, i;
                 """,
                 (item_id, inventory_id),
             )

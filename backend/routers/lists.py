@@ -214,7 +214,7 @@ def update_list_item(
                 FROM public.list_items AS li
                 JOIN public.items AS i ON li.item_id = i.id
                 WHERE li.id = %s AND li.list_id = %s
-                FOR UPDATE OF li;
+                FOR UPDATE OF li, i;
                 """,
                 (item_id, list_id),
             )
