@@ -5,7 +5,7 @@ type CacheEntry<T> = {
   updatedAt: number;
 };
 
-const CACHE_PREFIX = "onhand:cache:v1";
+const CACHE_PREFIX = "onhand:cache:v2";
 
 const cacheRevisions = new Map<string, number>();
 const cacheListeners = new Set<() => void>();
