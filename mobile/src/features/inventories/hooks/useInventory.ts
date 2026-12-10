@@ -40,9 +40,7 @@ export function useInventory(inventoryId: string | undefined) {
     );
   }
 
-  function saveItem(input: InventoryItemInput, itemId?: string) {
-    if (itemId) return updateItem(itemId, input);
-
+  function createItem(input: InventoryItemInput) {
     return insertItem(
       {
         id: "pending",
@@ -124,7 +122,7 @@ export function useInventory(inventoryId: string | undefined) {
     inventory,
     ...state,
     updateItem,
-    saveItem,
+    createItem,
     removeItem,
     reorderItems,
     updateLinkedList,

@@ -29,6 +29,7 @@ import { useInventory } from "@/features/inventories/hooks/useInventory";
 import { useInventoryLink } from "@/features/inventories/hooks/useInventoryLink";
 import type { InventoryItem, InventoryItemDraft, InventoryFolder } from "@/features/inventories/types";
 import { EMPTY_DRAFT, isLowStock, parseInventoryDraft, toInventoryDraft } from "@/features/inventories/utils";
+import { getChanges } from "@/features/items/utils";
 
 import { getErrorMessage } from "@/lib/errors";
 import { useConfirmation } from "@/hooks/useConfirmation";
@@ -40,6 +41,7 @@ import { spacing } from "@/theme/tokens";
 type ItemEditor = {
   itemId?: string;
   draft: InventoryItemDraft;
+  initialDraft: InventoryItemDraft;
 };
 
 type FolderDialog = { mode: "create" } | { mode: "rename" | "delete"; folder: InventoryFolder };
@@ -62,7 +64,7 @@ export default function InventoryScreen() {
     busy,
     mutating,
     updateItem,
-    saveItem: persistItem,
+    createItem: persistItem,
     removeItem: deleteItem,
     reorderItems,
     updateLinkedList: persistLink,
@@ -143,10 +145,13 @@ export default function InventoryScreen() {
   function openItemEditor(item?: InventoryItem) {
     if (!inventory || busy) return;
 
+    const draft = item ? toInventoryDraft(item) : EMPTY_DRAFT;
+
     setFormError(null);
     setEditor({
       itemId: item?.id,
-      draft: item ? toInventoryDraft(item) : EMPTY_DRAFT,
+      draft,
+      initialDraft: draft,
     });
   }
 
@@ -207,22 +212,35 @@ export default function InventoryScreen() {
     setFormError(null);
 
     try {
-      const payload = {
-        ...parseInventoryDraft(editor.draft),
-        ...(!editor.itemId && { folder_id: currentFolderId }),
-      };
+      const input = parseInventoryDraft(editor.draft);
 
-      const request = persistItem(payload, editor.itemId);
+      if (editor.itemId) {
+        const original = parseInventoryDraft(editor.initialDraft);
+        const changes = getChanges(original, input);
 
-      setEditor(null);
+        if (Object.keys(changes).length === 0) {
+          setEditor(null);
+          return;
+        }
 
-      await request;
+        const request = updateItem(editor.itemId, changes);
+
+        setEditor(null);
+        await request;
+      } else {
+        const request = persistItem({
+          ...input,
+          folder_id: currentFolderId,
+        });
+
+        setEditor(null);
+        await request;
+      }
     } catch (error) {
       setEditor(editor);
       setFormError(getErrorMessage(error, "Could not save item"));
     }
   }
-
   async function handleReorder(action: () => Promise<void>, fallback: string) {
     if (!inventory || busy) return;
 

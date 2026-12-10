@@ -35,3 +35,15 @@ export function parseItemDraft(draft: ItemDraft): ItemInput {
 export function formatQuantity(quantity: number | null, name: string | null): string {
   return [quantity, name].filter((value) => value !== null && value !== "").join(" ");
 }
+
+export function getChanges<T extends object>(original: T, updated: T): Partial<T> {
+  const changes: Partial<T> = {};
+
+  for (const key of Object.keys(updated) as (keyof T)[]) {
+    if (original[key] !== updated[key]) {
+      changes[key] = updated[key];
+    }
+  }
+
+  return changes;
+}

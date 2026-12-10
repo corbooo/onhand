@@ -25,7 +25,7 @@ import SpaceBackButton from "@/components/navigation/SpaceBackButton";
 import { useScreenActions } from "@/context/MenuContext";
 import { useList } from "@/features/lists/hooks/useList";
 import type { ItemDraft } from "@/features/items/types";
-import { EMPTY_ITEM_DRAFT, parseItemDraft, toItemDraft } from "@/features/items/utils";
+import { EMPTY_ITEM_DRAFT, parseItemDraft, toItemDraft, getChanges } from "@/features/items/utils";
 import type { ListItem, ListItemChanges, ListItemSection } from "@/features/lists/types";
 import { useConfirmation } from "@/hooks/useConfirmation";
 import { getErrorMessage } from "@/lib/errors";
@@ -37,6 +37,7 @@ import { radius, spacing } from "@/theme/tokens";
 type ItemEditor = {
   itemId?: string;
   draft: ItemDraft;
+  initialDraft: ItemDraft;
 };
 
 type SectionAction = {
@@ -92,10 +93,13 @@ export default function ListScreen() {
   function openItemEditor(item?: ListItem) {
     if (busy) return;
 
+    const draft = item ? toItemDraft(item) : EMPTY_ITEM_DRAFT;
+
     setFormError(null);
     setEditor({
       itemId: item?.id,
-      draft: item ? toItemDraft(item) : EMPTY_ITEM_DRAFT,
+      draft,
+      initialDraft: draft,
     });
   }
 
@@ -107,11 +111,25 @@ export default function ListScreen() {
     try {
       const input = parseItemDraft(editor.draft);
 
-      const request = editor.itemId ? updateItem(editor.itemId, input) : createItem(input);
+      if (editor.itemId) {
+        const original = parseItemDraft(editor.initialDraft);
+        const changes = getChanges(original, input);
 
-      setEditor(null);
+        if (Object.keys(changes).length === 0) {
+          setEditor(null);
+          return;
+        }
 
-      await request;
+        const request = updateItem(editor.itemId, changes);
+
+        setEditor(null);
+        await request;
+      } else {
+        const request = createItem(input);
+
+        setEditor(null);
+        await request;
+      }
     } catch (error) {
       setEditor(editor);
       setFormError(getErrorMessage(error, "Could not save item"));
