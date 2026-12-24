@@ -10,6 +10,7 @@ from core.permissions import (
     ResourceType,
     lock_accessible_resource,
 )
+from services.items import detach_inventory_catalog
 
 
 def create_resource(
@@ -85,7 +86,26 @@ def delete_resource(
 
     with get_connection() as conn:
         with conn.cursor() as cursor:
-            lock_accessible_resource(cursor, resource_type, resource_id, user_id)
+            space_id = lock_accessible_resource(cursor, resource_type, resource_id, user_id)
+
+            linked_inventory_ids = []
+
+            if resource_type == "list":
+                cursor.execute(
+                    """
+                    SELECT id
+                    FROM public.inventories
+                    WHERE space_id = %s AND linked_list_id = %s
+                    ORDER BY id
+                    FOR UPDATE;
+                    """,
+                    (space_id, resource_id),
+                )
+
+                linked_inventory_ids = [row["id"] for row in cursor.fetchall()]
+
+            for inventory_id in linked_inventory_ids:
+                detach_inventory_catalog(cursor, inventory_id, space_id)
 
             cursor.execute(
                 sql.SQL(

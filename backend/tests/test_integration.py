@@ -357,3 +357,147 @@ class LocalIntegrationTests(unittest.TestCase):
 
         self.assert_fields(self.items_by_id(ip)[stock["id"]], quantity=3)
         self.assertEqual(self.items_by_id(lp), {})
+
+    def test_unlink_catalog(self):
+        owner = self.owner
+        list_id, inventory_id = self.create_list_and_inventory(linked=True)
+        lp, ip = f"/lists/{list_id}", f"/inventories/{inventory_id}"
+
+        milk = self.request("POST", f"{lp}/items", owner, 200, {"name": "Milk"})
+
+        suggestion = self.request(
+            "GET",
+            f"/items/suggestions?resource_type=inventory&resource_id={inventory_id}&q=mi",
+            owner,
+        )[0]
+
+        stock = self.request(
+            "POST",
+            f"{ip}/items",
+            owner,
+            201,
+            {
+                **suggestion,
+                "quantity": 3,
+                "unit": "cartons",
+                "notes": "Keep refrigerated",
+            },
+        )
+
+        self.request(
+            "PATCH",
+            f"{ip}/linked-list",
+            owner,
+            200,
+            {"linked_list_id": None},
+        )
+
+        self.assertEqual(self.items_by_id(ip)[stock["id"]], stock)
+        self.assertEqual(self.items_by_id(lp)[milk["id"]], milk)
+
+        self.request(
+            "PATCH",
+            f"{lp}/items/{milk['id']}",
+            owner,
+            200,
+            {"name": "Whole milk"},
+        )
+
+        self.assertEqual(self.items_by_id(ip)[stock["id"]], stock)
+
+        self.request(
+            "PATCH",
+            f"{ip}/items/{stock['id']}",
+            owner,
+            200,
+            {"name": "Skim milk"},
+        )
+
+        self.assert_fields(
+            self.items_by_id(lp)[milk["id"]],
+            name="Whole milk",
+        )
+
+    def test_delete_linked_list(self):
+        owner = self.owner
+        list_id, inventory_id = self.create_list_and_inventory(linked=True)
+        lp, ip = f"/lists/{list_id}", f"/inventories/{inventory_id}"
+
+        space_id = self.request("GET", lp, owner)["space_id"]
+
+        other = self.request(
+            "POST",
+            f"/spaces/{space_id}/inventories",
+            owner,
+            201,
+            {"name": "Fridge"},
+        )
+
+        other_ip = f"/inventories/{other['id']}"
+
+        self.request(
+            "PATCH",
+            f"{other_ip}/linked-list",
+            owner,
+            200,
+            {"linked_list_id": list_id},
+        )
+
+        milk = self.request("POST", f"{lp}/items", owner, 200, {"name": "Milk"})
+
+        stocks = []
+
+        for current_id, quantity in ((inventory_id, 3), (other["id"], 5)):
+            suggestion = self.request(
+                "GET",
+                f"/items/suggestions?resource_type=inventory&resource_id={current_id}&q=mi",
+                owner,
+            )[0]
+
+            stock = self.request(
+                "POST",
+                f"/inventories/{current_id}/items",
+                owner,
+                201,
+                {**suggestion, "quantity": quantity, "unit": "cartons"},
+            )
+
+            stocks.append(stock)
+
+        first, second = stocks
+
+        self.request(
+            "PATCH",
+            f"{lp}/items/{milk['id']}",
+            owner,
+            200,
+            {"name": "Whole milk"},
+        )
+
+        self.assert_fields(self.items_by_id(ip)[first["id"]], name="Whole milk")
+        self.assert_fields(self.items_by_id(other_ip)[second["id"]], name="Whole milk")
+
+        self.request("DELETE", lp, owner, 204)
+
+        for path, stock in ((ip, first), (other_ip, second)):
+            detail = self.request("GET", path, owner)
+
+            self.assertIsNone(detail["linked_list_id"])
+            self.assertEqual(
+                detail["items"],
+                [{**stock, "name": "Whole milk"}],
+            )
+
+        self.request(
+            "PATCH",
+            f"{ip}/items/{first['id']}",
+            owner,
+            200,
+            {"name": "Skim milk"},
+        )
+
+        self.assert_fields(
+            self.items_by_id(other_ip)[second["id"]],
+            name="Whole milk",
+            quantity=5,
+        )

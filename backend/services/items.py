@@ -42,6 +42,57 @@ def rename_item(
     )
 
 
+def detach_inventory_catalog(
+    cursor: Cursor[DictRow],
+    inventory_id: UUID,
+    space_id: UUID,
+) -> None:
+    cursor.execute(
+        """
+        SELECT i.id, i.name
+        FROM public.items AS i
+        WHERE i.space_id = %s
+            AND EXISTS (
+                SELECT 1
+                FROM public.inventory_items AS ii
+                WHERE ii.inventory_id = %s
+                    AND ii.item_id = i.id
+            )
+            AND (
+                EXISTS (
+                    SELECT 1
+                    FROM public.list_items AS li
+                    WHERE li.item_id = i.id
+                )
+                OR EXISTS (
+                    SELECT 1
+                    FROM public.inventory_items AS ii
+                    WHERE ii.item_id = i.id
+                        AND ii.inventory_id <> %s
+                )
+            )
+        ORDER BY i.id
+        FOR UPDATE OF i;
+        """,
+        (space_id, inventory_id, inventory_id),
+    )
+
+    shared_items = cursor.fetchall()
+
+    for item in shared_items:
+        new_catalog_id = create_item(cursor, space_id, item["name"])
+
+        cursor.execute(
+            """
+            UPDATE public.inventory_items
+            SET item_id = %s
+            WHERE inventory_id = %s
+                AND item_id = %s;
+            """,
+            (new_catalog_id, inventory_id, item["id"]),
+        )
+
+
 def find_item_matches(
     cursor: Cursor[DictRow],
     inventory_id: UUID,

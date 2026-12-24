@@ -29,6 +29,7 @@ from schemas import (
 )
 from services.items import (
     associate_item_match,
+    detach_inventory_catalog,
     find_item_matches,
     insert_inventory_entry,
     rename_item,
@@ -164,22 +165,29 @@ def set_linked_inventory(
 ):
     with get_connection() as conn:
         with conn.cursor() as cursor:
-            lock_accessible_inventory(cursor, inventory_id, user_id)
+            previous_list_id = get_linked_list_id(cursor, inventory_id, user_id)
 
-            if data.linked_list_id is not None:
-                cursor.execute(
-                    """
-                    SELECT 1
-                    FROM public.lists AS l
-                    JOIN public.inventories AS i
-                        ON l.space_id = i.space_id
-                    WHERE l.id = %s AND i.id = %s;
-                """,
-                    (data.linked_list_id, inventory_id),
-                )
+            new_list_id = data.linked_list_id
 
-                if cursor.fetchone() is None:
-                    raise HTTPException(422, "List must belong to the same Space")
+            list_ids = {list_id for list_id in (previous_list_id, new_list_id) if list_id is not None}
+
+            list_spaces = {}
+
+            for list_id in sorted(list_ids):
+                list_spaces[list_id] = lock_accessible_list(cursor, list_id, user_id)
+
+            space_id = lock_accessible_inventory(cursor, inventory_id, user_id)
+
+            if get_linked_list_id(cursor, inventory_id, user_id) != previous_list_id:
+                raise HTTPException(409, "Linked list has changed")
+
+            if new_list_id is not None and list_spaces[new_list_id] != space_id:
+                raise HTTPException(422, "List must belong to the same Space")
+
+            if previous_list_id == new_list_id:
+                return {"linked_list_id": previous_list_id}
+
+            detach_inventory_catalog(cursor, inventory_id, space_id)
 
             cursor.execute(
                 """
@@ -187,8 +195,8 @@ def set_linked_inventory(
                 SET linked_list_id = %s
                 WHERE id = %s
                 RETURNING linked_list_id;
-            """,
-                (data.linked_list_id, inventory_id),
+                """,
+                (new_list_id, inventory_id),
             )
 
             return cursor.fetchone()
