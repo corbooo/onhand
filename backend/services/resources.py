@@ -104,9 +104,6 @@ def delete_resource(
 
                 linked_inventory_ids = [row["id"] for row in cursor.fetchall()]
 
-            for inventory_id in linked_inventory_ids:
-                detach_inventory_catalog(cursor, inventory_id, space_id)
-
             cursor.execute(
                 sql.SQL(
                     """
@@ -116,3 +113,6 @@ def delete_resource(
                 ).format(table=table),
                 (resource_id,),
             )
+
+            for inventory_id in linked_inventory_ids:
+                detach_inventory_catalog(cursor, inventory_id, space_id)

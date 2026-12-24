@@ -418,6 +418,52 @@ class LocalIntegrationTests(unittest.TestCase):
             name="Whole milk",
         )
 
+        stock_path = f"{ip}/items/{stock['id']}"
+        milk_path = f"{lp}/items/{milk['id']}"
+        link_path = f"{ip}/linked-list"
+        match_path = f"{ip}/item-matches"
+
+        self.request("PATCH", stock_path, owner, 200, {"name": "Whole milk"})
+        self.request("PATCH", link_path, owner, 200, {"linked_list_id": list_id})
+
+        matches = self.request("GET", match_path, owner)
+        self.assertEqual(len(matches), 1)
+
+        self.request("POST", match_path, owner, 204, matches[0])
+
+        self.request("PATCH", link_path, owner, 200, {"linked_list_id": list_id})
+        self.request("PATCH", milk_path, owner, 200, {"name": "Milk 2%"})
+
+        self.assertEqual(
+            self.items_by_id(ip)[stock["id"]],
+            {**stock, "name": "Milk 2%"},
+        )
+
+        space_id = self.request("GET", lp, owner)["space_id"]
+
+        new_list = self.request(
+            "POST",
+            f"/spaces/{space_id}/lists",
+            owner,
+            201,
+            {"name": "New shopping list"},
+        )
+
+        self.request(
+            "PATCH",
+            link_path,
+            owner,
+            200,
+            {"linked_list_id": new_list["id"]},
+        )
+
+        self.request("PATCH", milk_path, owner, 200, {"name": "Skim milk"})
+
+        self.assertEqual(
+            self.items_by_id(ip)[stock["id"]],
+            {**stock, "name": "Milk 2%"},
+        )
+
     def test_delete_linked_list(self):
         owner = self.owner
         list_id, inventory_id = self.create_list_and_inventory(linked=True)
