@@ -126,7 +126,7 @@ class InventoryLinkUpdate(BaseModel):
     linked_list_id: UUID | None
 
 
-class ItemMatchResponse(BaseModel):
+class ItemMatch(BaseModel):
     list_item_id: UUID
     inventory_item_id: UUID
     list_name: str

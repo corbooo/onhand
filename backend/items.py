@@ -1,7 +1,10 @@
 from uuid import UUID
 
+from fastapi import HTTPException
 from psycopg import Cursor
 from psycopg.rows import DictRow
+
+from schemas import ItemMatch
 
 
 def create_item(
@@ -73,9 +76,72 @@ def find_item_matches(
         WHERE le.item_id <> ie.item_id
             AND le.name_count = 1
             AND ie.name_count = 1
+        AND NOT EXISTS (
+            SELECT 1
+            FROM public.list_items
+            WHERE item_id = ie.item_id
+        )
+        AND NOT EXISTS (
+            SELECT 1
+            FROM public.inventory_items
+            WHERE item_id = ie.item_id AND id <> ie.id
+        )
         ORDER BY le.name, le.id;
         """,
         (list_id, inventory_id),
     )
 
     return cursor.fetchall()
+
+
+def associate_item_match(
+    cursor: Cursor[DictRow],
+    inventory_id: UUID,
+    list_id: UUID,
+    match: ItemMatch,
+) -> None:
+    cursor.execute(
+        """
+        SELECT li.item_id AS list_catalog_id,
+            ii.item_id AS inventory_catalog_id
+        FROM public.list_items AS li
+        CROSS JOIN public.inventory_items AS ii
+        WHERE li.id = %s AND li.list_id = %s
+            AND ii.id = %s AND ii.inventory_id = %s;
+        """,
+        (match.list_item_id, list_id, match.inventory_item_id, inventory_id),
+    )
+
+    pair = cursor.fetchone()
+
+    if pair is None:
+        raise HTTPException(status_code=404, detail="Items not found")
+
+    if pair["list_catalog_id"] == pair["inventory_catalog_id"]:
+        return
+
+    cursor.execute(
+        """
+        SELECT id
+        FROM public.items
+        WHERE id IN (%s, %s)
+        ORDER BY id
+        FOR UPDATE;
+        """,
+        (pair["list_catalog_id"], pair["inventory_catalog_id"]),
+    )
+
+    if match.model_dump() not in find_item_matches(cursor, inventory_id, list_id):
+        raise HTTPException(
+            status_code=409,
+            detail="Item match is no longer available",
+        )
+
+    cursor.execute(
+        """
+        UPDATE public.inventory_items
+        SET item_id = %s
+        WHERE id = %s AND inventory_id = %s;
+        """,
+        (pair["list_catalog_id"], match.inventory_item_id, inventory_id),
+    )

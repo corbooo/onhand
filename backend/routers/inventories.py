@@ -6,8 +6,8 @@ from psycopg.rows import DictRow
 
 from auth import get_current_user_id
 from database import get_connection
-from items import create_item, find_item_matches, rename_item
-from permissions import SPACE_ACCESS_CONDITION, lock_accessible_inventory, require_space_access
+from items import associate_item_match, create_item, find_item_matches, rename_item
+from permissions import SPACE_ACCESS_CONDITION, lock_accessible_inventory, lock_accessible_list, require_space_access
 from reorder import reorder_collection
 from resources import create_resource, delete_resource, rename_resource
 from schemas import (
@@ -18,7 +18,7 @@ from schemas import (
     InventoryItemResponse,
     InventoryItemUpdate,
     InventoryLinkUpdate,
-    ItemMatchResponse,
+    ItemMatch,
     ItemReorderRequest,
     ResourceNameRequest,
     ResourceResponse,
@@ -183,9 +183,34 @@ def set_linked_inventory(
             return cursor.fetchone()
 
 
+def get_linked_list_id(
+    cursor: Cursor[DictRow],
+    inventory_id: UUID,
+    user_id: UUID,
+) -> UUID | None:
+    cursor.execute(
+        sql.SQL(
+            """
+            SELECT i.linked_list_id
+            FROM public.inventories AS i
+            JOIN public.spaces AS s ON i.space_id = s.id
+            WHERE i.id = %s AND {access}
+            """
+        ).format(access=SPACE_ACCESS_CONDITION),
+        (inventory_id, user_id),
+    )
+
+    inventory = cursor.fetchone()
+
+    if inventory is None:
+        raise HTTPException(status_code=404, detail="Inventory not found")
+
+    return inventory["linked_list_id"]
+
+
 @router.get(
     "/inventories/{inventory_id}/item-matches",
-    response_model=list[ItemMatchResponse],
+    response_model=list[ItemMatch],
 )
 def get_inventory_item_matches(
     inventory_id: UUID,
@@ -193,34 +218,43 @@ def get_inventory_item_matches(
 ):
     with get_connection() as conn:
         with conn.cursor() as cursor:
-            cursor.execute(
-                sql.SQL(
-                    """
-                    SELECT i.linked_list_id
-                    FROM public.inventories AS i
-                    JOIN public.spaces AS s ON i.space_id = s.id
-                    WHERE i.id = %s and {access}
-                    """
-                ).format(access=SPACE_ACCESS_CONDITION),
-                (inventory_id, user_id),
-            )
+            list_id = get_linked_list_id(cursor, inventory_id, user_id)
 
-            inventory = cursor.fetchone()
-
-            if inventory is None:
-                raise HTTPException(
-                    status_code=404,
-                    detail="Inventory not found",
-                )
-
-            if inventory["linked_list_id"] is None:
+            if list_id is None:
                 return []
 
-            return find_item_matches(
-                cursor,
-                inventory_id,
-                inventory["linked_list_id"],
-            )
+            return find_item_matches(cursor, inventory_id, list_id)
+
+
+@router.post(
+    "/inventories/{inventory_id}/item-matches",
+    status_code=204,
+)
+def confirm_item_match(
+    inventory_id: UUID,
+    data: ItemMatch,
+    user_id: UUID = Depends(get_current_user_id),
+):
+    with get_connection() as conn:
+        with conn.cursor() as cursor:
+            list_id = get_linked_list_id(cursor, inventory_id, user_id)
+
+            if list_id is None:
+                raise HTTPException(
+                    status_code=409,
+                    detail="Inventory is not linked to a list",
+                )
+
+            lock_accessible_list(cursor, list_id, user_id)
+            lock_accessible_inventory(cursor, inventory_id, user_id)
+
+            if get_linked_list_id(cursor, inventory_id, user_id) != list_id:
+                raise HTTPException(
+                    status_code=409,
+                    detail="Linked list has changed",
+                )
+
+            associate_item_match(cursor, inventory_id, list_id, data)
 
 
 @router.post(

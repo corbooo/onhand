@@ -164,6 +164,41 @@ class LocalIntegrationTests(unittest.TestCase):
         self.assertEqual(matches[0]["list_item_id"], milk["id"])
         self.assertEqual(matches[0]["inventory_item_id"], inventory_milk["id"])
 
+        match_path = f"{ip}/item-matches"
+        match = matches[0]
+
+        self.request("POST", match_path, outsider, 404, match)
+
+        self.request(
+            "POST",
+            match_path,
+            owner,
+            409,
+            {**match, "list_name": "Outdated name"},
+        )
+
+        self.request("POST", match_path, member, 204, match)
+        self.request("POST", match_path, member, 204, match)
+
+        self.assertEqual(self.request("GET", match_path, owner), [])
+
+        self.request(
+            "PATCH",
+            f"{lp}/items/{milk['id']}",
+            owner,
+            200,
+            {"name": "Whole milk"},
+        )
+
+        items = self.request("GET", ip, owner)["items"]
+
+        updated_milk = next(item for item in items if item["id"] == inventory_milk["id"])
+
+        self.assertEqual(
+            updated_milk,
+            {**inventory_milk, "name": "Whole milk"},
+        )
+
         self.request("DELETE", lp, owner, 204)
 
         self.assertIsNone(self.request("GET", ip, member)["linked_list_id"])
