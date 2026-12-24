@@ -125,7 +125,7 @@ export default function ListScreen() {
         setEditor(null);
         await request;
       } else {
-        const request = createItem(input);
+        const request = createItem(input, editor.draft.catalogId);
 
         setEditor(null);
         await request;
@@ -301,6 +301,11 @@ export default function ListScreen() {
           visible
           title={editor.itemId ? "Edit item" : "Add item"}
           draft={editor.draft}
+          suggestionScope={
+            !editor.itemId && list && linkedInventories.length > 0
+              ? { resourceType: "list", resourceId: list.id }
+              : undefined
+          }
           confirmLabel={editor.itemId ? "Save" : "Add"}
           {...dialogState}
           error={formError}

@@ -6,8 +6,8 @@ export function getListDetail(listId: string): Promise<ListDetail> {
   return apiGet<ListDetail>(`/lists/${listId}`);
 }
 
-export function createListItem(listId: string, data: ListItemInput): Promise<ListItem> {
-  return apiPost<ListItem>(`/lists/${listId}/items`, data);
+export function createListItem(listId: string, data: ListItemInput, catalogId?: string): Promise<ListItem> {
+  return apiPost<ListItem>(`/lists/${listId}/items`, { ...data, catalog_id: catalogId });
 }
 
 export function updateListItem(listId: string, itemId: string, changes: ListItemChanges): Promise<ListItem> {

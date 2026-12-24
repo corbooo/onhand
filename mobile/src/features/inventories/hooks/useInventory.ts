@@ -43,14 +43,14 @@ export function useInventory(inventoryId: string | undefined) {
     );
   }
 
-  function createItem(input: InventoryItemInput) {
+  function createItem(input: InventoryItemInput, catalogId?: string) {
     return insertItem(
       {
         id: "pending",
         ...input,
         folder_id: input.folder_id ?? null,
       },
-      (current) => createInventoryItem(current.id, input),
+      (current) => createInventoryItem(current.id, input, catalogId),
     );
   }
 

@@ -15,8 +15,12 @@ export function getInventoryDetail(inventoryId: string): Promise<InventoryDetail
   return apiGet<InventoryDetail>(`/inventories/${inventoryId}`);
 }
 
-export function createInventoryItem(inventoryId: string, data: InventoryItemInput): Promise<InventoryItem> {
-  return apiPost<InventoryItem>(`/inventories/${inventoryId}/items`, data);
+export function createInventoryItem(
+  inventoryId: string,
+  data: InventoryItemInput,
+  catalogId?: string,
+): Promise<InventoryItem> {
+  return apiPost<InventoryItem>(`/inventories/${inventoryId}/items`, { ...data, catalog_id: catalogId });
 }
 
 export function updateInventoryItem(

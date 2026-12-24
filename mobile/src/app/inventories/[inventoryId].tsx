@@ -233,10 +233,13 @@ export default function InventoryScreen() {
         setEditor(null);
         await request;
       } else {
-        const request = persistItem({
-          ...input,
-          folder_id: currentFolderId,
-        });
+        const request = persistItem(
+          {
+            ...input,
+            folder_id: currentFolderId,
+          },
+          editor.draft.catalogId,
+        );
 
         setEditor(null);
         await request;
@@ -353,6 +356,11 @@ export default function InventoryScreen() {
           visible
           title={editor.itemId ? "Edit item" : "Add item"}
           draft={editor.draft}
+          suggestionScope={
+            !editor.itemId && inventory && linkedListId
+              ? { resourceType: "inventory", resourceId: inventory.id }
+              : undefined
+          }
           confirmLabel={editor.itemId ? "Save" : "Add"}
           {...dialogState}
           error={formError}

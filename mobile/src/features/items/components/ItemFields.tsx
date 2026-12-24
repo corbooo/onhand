@@ -5,6 +5,8 @@ import CollapsibleSection from "@/components/ui/CollapsibleSection";
 import FormInput from "@/components/ui/FormInput";
 
 import type { ItemDraft } from "@/features/items/types";
+import { ItemSuggestionScope } from "@/features/items/types";
+import ItemNameField from "@/features/items/components/ItemNameField";
 
 import { colors } from "@/theme/colors";
 import { sharedStyles } from "@/theme/styles";
@@ -15,6 +17,7 @@ type ItemFieldsProps<T extends ItemDraft> = {
   onChange: (draft: T) => void;
   defaultExpanded?: boolean;
   children?: ReactNode;
+  suggestionScope?: ItemSuggestionScope;
 };
 
 export default function ItemFields<T extends ItemDraft>({
@@ -23,6 +26,7 @@ export default function ItemFields<T extends ItemDraft>({
   onChange,
   defaultExpanded = false,
   children,
+  suggestionScope,
 }: ItemFieldsProps<T>) {
   function updateField(key: keyof ItemDraft, value: string) {
     onChange({ ...draft, [key]: value });
@@ -30,12 +34,12 @@ export default function ItemFields<T extends ItemDraft>({
 
   return (
     <>
-      <FormInput
-        label="Item name"
-        value={draft.name}
-        onChangeText={(value) => updateField("name", value)}
+      <ItemNameField
+        name={draft.name}
+        catalogId={draft.catalogId}
+        scope={suggestionScope}
         editable={editable}
-        autoFocus
+        onChange={(name, catalogId) => onChange({ ...draft, name, catalogId })}
       />
 
       <CollapsibleSection

@@ -1,3 +1,5 @@
+import type { ResourceType } from "@/types/resources";
+
 export type ItemInput = {
   name: string;
   quantity: number | null;
@@ -10,6 +12,7 @@ export type ItemDraft = {
   quantity: string;
   unit: string;
   notes: string;
+  catalogId?: string;
 };
 
 export type Item = ItemInput & {
@@ -21,4 +24,14 @@ export type ItemMatch = {
   inventory_item_id: string;
   list_name: string;
   inventory_name: string;
+};
+
+export type ItemSuggestion = {
+  catalog_id: string;
+  name: string;
+};
+
+export type ItemSuggestionScope = {
+  resourceType: ResourceType;
+  resourceId: string;
 };

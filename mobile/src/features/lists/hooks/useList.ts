@@ -25,7 +25,7 @@ export function useList(listId: string | undefined) {
     mutateItem,
   } = useResourceDetail<ListItem, ListDetail>(listId, getListDetail, "list");
 
-  function createItem(input: ListItemInput) {
+  function createItem(input: ListItemInput, catalogId?: string) {
     return insertItem(
       {
         id: "pending",
@@ -33,7 +33,7 @@ export function useList(listId: string | undefined) {
         checked: false,
         saved_for_later: false,
       },
-      (current) => createListItem(current.id, input),
+      (current) => createListItem(current.id, input, catalogId),
     );
   }
 
