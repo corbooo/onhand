@@ -47,10 +47,7 @@ def validate_inventory_folder(cursor: Cursor[DictRow], inventory_id: UUID, folde
     )
 
     if cursor.fetchone() is None:
-        raise HTTPException(
-            status_code=422,
-            detail="Folder must belong to the same Inventory",
-        )
+        raise HTTPException(422, "Folder must belong to the same Inventory")
 
 
 @router.get("/spaces/{space_id}/inventories", response_model=list[ResourceResponse])
@@ -118,7 +115,7 @@ def get_inventory_detail(inventory_id: UUID, user_id: UUID = Depends(get_current
             inventory = cursor.fetchone()
 
             if inventory is None:
-                raise HTTPException(status_code=404, detail="Inventory not found")
+                raise HTTPException(404, "Inventory not found")
 
             cursor.execute(
                 """
@@ -174,7 +171,7 @@ def set_linked_inventory(
                 )
 
                 if cursor.fetchone() is None:
-                    raise HTTPException(status_code=422, detail="List must belong to the same Space")
+                    raise HTTPException(422, "List must belong to the same Space")
 
             cursor.execute(
                 """
@@ -209,7 +206,7 @@ def get_linked_list_id(
     inventory = cursor.fetchone()
 
     if inventory is None:
-        raise HTTPException(status_code=404, detail="Inventory not found")
+        raise HTTPException(404, "Inventory not found")
 
     return inventory["linked_list_id"]
 
@@ -246,19 +243,13 @@ def confirm_item_match(
             list_id = get_linked_list_id(cursor, inventory_id, user_id)
 
             if list_id is None:
-                raise HTTPException(
-                    status_code=409,
-                    detail="Inventory is not linked to a list",
-                )
+                raise HTTPException(409, "Inventory is not linked to a list")
 
             lock_accessible_list(cursor, list_id, user_id)
             lock_accessible_inventory(cursor, inventory_id, user_id)
 
             if get_linked_list_id(cursor, inventory_id, user_id) != list_id:
-                raise HTTPException(
-                    status_code=409,
-                    detail="Linked list has changed",
-                )
+                raise HTTPException(409, "Linked list has changed")
 
             associate_item_match(cursor, inventory_id, list_id, data)
 
@@ -333,10 +324,7 @@ def rename_inventory_folder(
             folder = cursor.fetchone()
 
             if folder is None:
-                raise HTTPException(
-                    status_code=404,
-                    detail="Folder not found",
-                )
+                raise HTTPException(404, "Folder not found")
 
             return folder
 
@@ -364,15 +352,12 @@ def delete_inventory_folder(
             )
 
             if cursor.fetchone() is None:
-                raise HTTPException(
-                    status_code=404,
-                    detail="Folder not found",
-                )
+                raise HTTPException(404, "Folder not found")
 
 
 def validate_low_stock_threshold(quantity: float | None, threshold: float | None) -> None:
     if threshold is not None and quantity is None:
-        raise HTTPException(status_code=422, detail="A low-stock threshold requires a quantity")
+        raise HTTPException(422, "A low-stock threshold requires a quantity")
 
 
 @router.post(
@@ -441,10 +426,10 @@ def update_inventory_item(
     changes = data.model_dump(exclude_unset=True)
 
     if not changes:
-        raise HTTPException(status_code=422, detail="No fields to update")
+        raise HTTPException(422, "No fields to update")
 
     if "name" in changes and changes["name"] is None:
-        raise HTTPException(status_code=422, detail="Name cannot be blank")
+        raise HTTPException(422, "Name cannot be blank")
 
     if "unit" in changes:
         changes["unit"] = (changes["unit"] or "").strip() or None
@@ -475,7 +460,7 @@ def update_inventory_item(
             current = cursor.fetchone()
 
             if current is None:
-                raise HTTPException(status_code=404, detail="Item not found")
+                raise HTTPException(404, "Item not found")
 
             current.update(changes)
 
@@ -526,4 +511,4 @@ def delete_inventory_item(inventory_id: UUID, item_id: UUID, user_id: UUID = Dep
             )
 
             if cursor.fetchone() is None:
-                raise HTTPException(status_code=404, detail="Item not found")
+                raise HTTPException(404, "Item not found")

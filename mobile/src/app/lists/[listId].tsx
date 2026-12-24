@@ -179,7 +179,7 @@ export default function ListScreen() {
 
     try {
       await transferItem(transferringItem.id, inventoryId);
-      setTransferError(null);
+      setTransferringItem(null);
     } catch (error) {
       setTransferError(getErrorMessage(error, "Could not transfer item"));
     }

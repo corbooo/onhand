@@ -38,7 +38,7 @@ def create_resource(
             resource = cursor.fetchone()
 
             if resource is None:
-                raise HTTPException(status_code=404, detail="Space not found")
+                raise HTTPException(404, "Space not found")
 
             return resource
 
@@ -71,10 +71,7 @@ def rename_resource(
             resource = cursor.fetchone()
 
             if resource is None:
-                raise HTTPException(
-                    status_code=404,
-                    detail=f"{resource_type.capitalize()} not found",
-                )
+                raise HTTPException(404, f"{resource_type.capitalize()} not found")
 
             return resource
 

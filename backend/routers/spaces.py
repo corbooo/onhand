@@ -83,10 +83,7 @@ def rename_space(
             space = cursor.fetchone()
 
             if space is None:
-                raise HTTPException(
-                    status_code=404,
-                    detail="Shared space not found",
-                )
+                raise HTTPException(404, "Shared space not found")
 
             return space
 
@@ -110,10 +107,7 @@ def delete_space(
             )
 
             if cursor.fetchone() is None:
-                raise HTTPException(
-                    status_code=404,
-                    detail="Shared space not found",
-                )
+                raise HTTPException(404, "Shared space not found")
 
 
 @router.post(
@@ -146,10 +140,7 @@ def create_space_invitation(
             invitation = cursor.fetchone()
 
             if invitation is None:
-                raise HTTPException(
-                    status_code=404,
-                    detail="Shared space not found",
-                )
+                raise HTTPException(404, "Shared space not found")
 
             return {**invitation, "code": code}
 
@@ -162,10 +153,7 @@ def join_space(
     try:
         code_hash = hash_invitation_code(data.code)
     except ValueError:
-        raise HTTPException(
-            status_code=422,
-            detail="Invalid invitation code",
-        )
+        raise HTTPException(422, "Invalid invitation code")
 
     with get_connection() as conn:
         with conn.cursor() as cursor:
@@ -188,16 +176,10 @@ def join_space(
             space = cursor.fetchone()
 
             if space is None:
-                raise HTTPException(
-                    status_code=404,
-                    detail="Invitation is invalid or expired",
-                )
+                raise HTTPException(404, "Invitation is invalid or expired")
 
             if space["owner_id"] == user_id:
-                raise HTTPException(
-                    status_code=409,
-                    detail="You already own this space",
-                )
+                raise HTTPException(409, "You already own this space")
 
             cursor.execute(
                 """
@@ -210,10 +192,7 @@ def join_space(
             )
 
             if cursor.fetchone() is None:
-                raise HTTPException(
-                    status_code=409,
-                    detail="You are already a member of this space",
-                )
+                raise HTTPException(409, "You are already a member of this space")
 
             return {**space, "is_owner": False}
 
@@ -276,10 +255,7 @@ def revoke_space_invitation(
             )
 
             if cursor.fetchone() is None:
-                raise HTTPException(
-                    status_code=404,
-                    detail="Active invitation not found",
-                )
+                raise HTTPException(404, "Active invitation not found")
 
 
 @router.get(
@@ -330,10 +306,7 @@ def get_space_members(
             members = cursor.fetchall()
 
             if not members:
-                raise HTTPException(
-                    status_code=404,
-                    detail="Shared space not found",
-                )
+                raise HTTPException(404, "Shared space not found")
 
             return members
 
@@ -368,7 +341,7 @@ def remove_space_member(
             )
 
             if cursor.fetchone() is None:
-                raise HTTPException(status_code=404, detail="Space member not found")
+                raise HTTPException(404, "Space member not found")
 
 
 @router.get(

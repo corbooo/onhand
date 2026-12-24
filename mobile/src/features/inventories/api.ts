@@ -51,7 +51,7 @@ export function getInventoryItemMatches(inventoryId: string): Promise<ItemMatch[
   return apiGet<ItemMatch[]>(`/inventories/${inventoryId}/item-matches`);
 }
 
-export function confirmInventoryItemmatch(inventoryId: string, match: ItemMatch): Promise<void> {
+export function confirmInventoryItemMatch(inventoryId: string, match: ItemMatch): Promise<void> {
   return apiPost<void>(`/inventories/${inventoryId}/item-matches`, match);
 }
 

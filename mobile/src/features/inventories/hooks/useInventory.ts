@@ -12,7 +12,7 @@ import {
   renameInventoryFolder,
   deleteInventoryFolder,
   reorderInventoryFolders,
-  confirmInventoryItemmatch,
+  confirmInventoryItemMatch,
 } from "@/features/inventories/api";
 
 import type {
@@ -123,7 +123,7 @@ export function useInventory(inventoryId: string | undefined) {
 
   function confirmMatch(match: ItemMatch) {
     return mutate(async (current) => {
-      await confirmInventoryItemmatch(current.id, match);
+      await confirmInventoryItemMatch(current.id, match);
 
       return getInventoryDetail(current.id);
     });

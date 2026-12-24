@@ -117,7 +117,7 @@ def associate_item_match(
     pair = cursor.fetchone()
 
     if pair is None:
-        raise HTTPException(status_code=404, detail="Items not found")
+        raise HTTPException(404, "Items not found")
 
     if pair["list_catalog_id"] == pair["inventory_catalog_id"]:
         return
@@ -134,10 +134,7 @@ def associate_item_match(
     )
 
     if match.model_dump() not in find_item_matches(cursor, inventory_id, list_id):
-        raise HTTPException(
-            status_code=409,
-            detail="Item match is no longer available",
-        )
+        raise HTTPException(409, "Item match is no longer available")
 
     cursor.execute(
         """
@@ -241,7 +238,7 @@ def resolve_item_for_creation(
     )
 
     if cursor.fetchone() is None:
-        raise HTTPException(status_code=409, detail="Item is no longer available")
+        raise HTTPException(409, "Item is no longer available")
 
     suggestions = find_item_suggestions(
         cursor,
@@ -251,7 +248,7 @@ def resolve_item_for_creation(
         catalog_id=catalog_id,
     )
     if not suggestions or suggestions[0]["name"] != name:
-        raise HTTPException(status_code=409, detail="Item suggestion is no longer available")
+        raise HTTPException(409, "Item suggestion is no longer available")
 
     return catalog_id
 

@@ -88,7 +88,7 @@ def get_list_detail(list_id: UUID, user_id: UUID = Depends(get_current_user_id))
             list_record = cursor.fetchone()
 
             if list_record is None:
-                raise HTTPException(status_code=404, detail="List not found")
+                raise HTTPException(404, "List not found")
 
             cursor.execute(
                 """
@@ -192,20 +192,17 @@ def update_list_item(
     changes = data.model_dump(exclude_unset=True)
 
     if not changes:
-        raise HTTPException(status_code=422, detail="No fields to update")
+        raise HTTPException(422, "No fields to update")
 
     if "name" in changes and changes["name"] is None:
-        raise HTTPException(status_code=422, detail="Name cannot be blank")
+        raise HTTPException(422, "Name cannot be blank")
 
     for field in ("checked", "saved_for_later"):
         if field in changes and changes[field] is None:
-            raise HTTPException(status_code=422, detail=f"{field} cannot be null")
+            raise HTTPException(422, f"{field} cannot be null")
 
     if data.checked and data.saved_for_later:
-        raise HTTPException(
-            status_code=422,
-            detail="An item cannot be both checked and saved",
-        )
+        raise HTTPException(422, "An item cannot be both checked and saved")
 
     for field in ("unit", "notes"):
         if field in changes:
@@ -231,7 +228,7 @@ def update_list_item(
             current = cursor.fetchone()
 
             if current is None:
-                raise HTTPException(status_code=404, detail="Item not found")
+                raise HTTPException(404, "Item not found")
 
             current.update(changes)
 
@@ -372,4 +369,4 @@ def delete_list_item(list_id: UUID, item_id: UUID, user_id: UUID = Depends(get_c
             )
 
             if cursor.fetchone() is None:
-                raise HTTPException(status_code=404, detail="Item not found")
+                raise HTTPException(404, "Item not found")

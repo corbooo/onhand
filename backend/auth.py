@@ -15,7 +15,7 @@ def get_current_user_id(
     credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
 ) -> UUID:
     if credentials is None:
-        raise HTTPException(status_code=401, detail="Authentication required")
+        raise HTTPException(401, "Authentication required")
 
     try:
         response = request.app.state.auth_client.get(
@@ -26,21 +26,18 @@ def get_current_user_id(
             },
         )
     except httpx.RequestError:
-        raise HTTPException(status_code=503, detail="Authentication service unavailable")
+        raise HTTPException(503, "Authentication service unavailable")
 
     if response.status_code in (401, 403):
-        raise HTTPException(status_code=401, detail="Invalid or expired token")
+        raise HTTPException(401, "Invalid or expired token")
 
     if response.status_code != 200:
-        raise HTTPException(status_code=503, detail="Authentication service error")
+        raise HTTPException(503, "Authentication service error")
 
     try:
         user_id = UUID(response.json()["id"])
     except (KeyError, TypeError, ValueError):
-        raise HTTPException(
-            status_code=502,
-            detail="Invalid authentication response",
-        )
+        raise HTTPException(502, "Invalid authentication response")
 
     enforce_rate_limit(user_id)
 

@@ -41,7 +41,7 @@ def require_space_access(cursor: Cursor[DictRow], space_id: UUID, user_id: UUID)
     )
 
     if cursor.fetchone() is None:
-        raise HTTPException(status_code=404, detail="Space not found")
+        raise HTTPException(404, "Space not found")
 
 
 def require_shared_space_owner(
@@ -61,10 +61,7 @@ def require_shared_space_owner(
     )
 
     if cursor.fetchone() is None:
-        raise HTTPException(
-            status_code=404,
-            detail="Shared space not found",
-        )
+        raise HTTPException(404, "Shared space not found")
 
 
 def get_accessible_resource_space_id(
@@ -93,10 +90,7 @@ def get_accessible_resource_space_id(
     resource = cursor.fetchone()
 
     if resource is None:
-        raise HTTPException(
-            status_code=404,
-            detail=f"{resource_type.capitalize()} not found",
-        )
+        raise HTTPException(404, f"{resource_type.capitalize()} not found")
 
     return resource["space_id"]
 

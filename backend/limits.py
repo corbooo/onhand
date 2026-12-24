@@ -30,8 +30,8 @@ def enforce_rate_limit(user_id: UUID) -> None:
 
         if count >= REQUEST_LIMIT or (user_id not in request_counts and len(request_counts) >= MAX_TRACKED_USERS):
             raise HTTPException(
-                status_code=429,
-                detail="Too many requests. Please try again shortly.",
+                429,
+                "Too many requests. Please try again shortly.",
                 headers={"Retry-After": str(ceil(WINDOW_SECONDS - (now - window_start)))},
             )
 

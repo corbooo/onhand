@@ -27,10 +27,7 @@ def reorder_collection(
     requested_ids = set(ordered_ids)
 
     if len(ordered_ids) != len(requested_ids):
-        raise HTTPException(
-            status_code=422,
-            detail=f"Duplicate {child_type} IDs",
-        )
+        raise HTTPException(422, f"Duplicate {child_type} IDs")
 
     table = sql.Identifier("public", collection)
     parent = sql.Identifier(parent_column)
@@ -54,8 +51,8 @@ def reorder_collection(
 
             if existing_ids != requested_ids:
                 raise HTTPException(
-                    status_code=409,
-                    detail=(f"{resource_type.capitalize()} {child_type}s have changed. Refresh and try again."),
+                    409,
+                    f"{resource_type.capitalize()} {child_type}s have changed. Refresh and try again.",
                 )
 
             cursor.execute(
