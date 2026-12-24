@@ -216,6 +216,38 @@ class LocalIntegrationTests(unittest.TestCase):
             {**inventory_milk, "name": "Whole milk"},
         )
 
+        rice_path = f"/items/suggestions?resource_type=list&resource_id={list_id}&q=ri"
+        rice = self.request("GET", rice_path, owner)[0]
+
+        self.request(
+            "POST",
+            f"{lp}/items",
+            owner,
+            409,
+            {**rice, "name": "Outdated name"},
+        )
+
+        list_rice = self.request(
+            "POST",
+            f"{lp}/items",
+            owner,
+            200,
+            {**rice, "quantity": 1},
+        )
+
+        self.request(
+            "PATCH",
+            f"{lp}/items/{list_rice['id']}",
+            owner,
+            200,
+            {"name": "Brown rice"},
+        )
+
+        updated_stock = next(item for item in self.request("GET", ip, owner)["items"] if item["id"] == stock["id"])
+
+        self.assertEqual(updated_stock["name"], "Brown rice")
+        self.assertEqual(updated_stock["quantity"], 3)
+
         self.request("DELETE", lp, owner, 204)
 
         self.assertIsNone(self.request("GET", ip, member)["linked_list_id"])

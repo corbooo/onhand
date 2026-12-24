@@ -6,7 +6,7 @@ from psycopg import sql
 
 from auth import get_current_user_id
 from database import get_connection
-from items import create_item, rename_item
+from items import rename_item, resolve_item_for_creation
 from permissions import SPACE_ACCESS_CONDITION, lock_accessible_list, require_space_access
 from reorder import reorder_collection
 from resources import create_resource, delete_resource, rename_resource
@@ -131,7 +131,14 @@ def create_list_item(
     with get_connection() as conn:
         with conn.cursor() as cursor:
             space_id = lock_accessible_list(cursor, list_id, user_id)
-            item_id = create_item(cursor, space_id, data.name)
+            item_id = resolve_item_for_creation(
+                cursor,
+                "list",
+                list_id,
+                space_id=space_id,
+                name=data.name,
+                catalog_id=data.catalog_id,
+            )
 
             cursor.execute(
                 """

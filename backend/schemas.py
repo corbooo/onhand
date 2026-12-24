@@ -116,6 +116,7 @@ class ListDetailResponse(ResourceResponse):
 
 class ListItemCreateRequest(ItemFields):
     name: Name
+    catalog_id: UUID | None = None
 
 
 class ListItemUpdate(ItemFields):
@@ -167,6 +168,7 @@ class InventoryStockFields(ItemFields):
 
 class InventoryItemCreateRequest(InventoryStockFields):
     name: Name
+    catalog_id: UUID | None = None
 
 
 class InventoryItemUpdate(InventoryStockFields):

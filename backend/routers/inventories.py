@@ -6,7 +6,7 @@ from psycopg.rows import DictRow
 
 from auth import get_current_user_id
 from database import get_connection
-from items import associate_item_match, create_item, find_item_matches, rename_item
+from items import associate_item_match, find_item_matches, rename_item, resolve_item_for_creation
 from permissions import SPACE_ACCESS_CONDITION, lock_accessible_inventory, lock_accessible_list, require_space_access
 from reorder import reorder_collection
 from resources import create_resource, delete_resource, rename_resource
@@ -389,7 +389,14 @@ def create_inventory_item(
             space_id = lock_accessible_inventory(cursor, inventory_id, user_id)
             validate_inventory_folder(cursor, inventory_id, data.folder_id)
 
-            item_id = create_item(cursor, space_id, data.name)
+            item_id = item_id = resolve_item_for_creation(
+                cursor,
+                "inventory",
+                inventory_id,
+                space_id=space_id,
+                name=data.name,
+                catalog_id=data.catalog_id,
+            )
 
             cursor.execute(
                 """

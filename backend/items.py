@@ -170,6 +170,8 @@ def find_item_suggestions(
     resource_type: ResourceType,
     resource_id: UUID,
     query: str,
+    *,
+    catalog_id: UUID | None = None,
 ) -> list[DictRow]:
     query = query.strip()
 
@@ -194,6 +196,7 @@ def find_item_suggestions(
             SELECT c.catalog_id, c.name
             FROM named AS c
             WHERE c.name_count = 1
+            AND (%s::uuid IS NULL OR c.catalog_id = %s)
                 AND NOT EXISTS (
                     SELECT 1
                     FROM {target_table} AS t
@@ -208,7 +211,45 @@ def find_item_suggestions(
             target_table=sql.Identifier("public", f"{resource_type}_items"),
             target_column=sql.Identifier(f"{resource_type}_id"),
         ),
-        (resource_id, query, resource_id),
+        (resource_id, query, catalog_id, catalog_id, resource_id),
     )
 
     return cursor.fetchall()
+
+
+def resolve_item_for_creation(
+    cursor: Cursor[DictRow],
+    resource_type: ResourceType,
+    resource_id: UUID,
+    *,
+    space_id: UUID,
+    name: str,
+    catalog_id: UUID | None,
+) -> UUID:
+    if catalog_id is None:
+        return create_item(cursor, space_id, name)
+
+    cursor.execute(
+        """
+        SELECT id
+        FROM public.items
+        WHERE id = %s AND space_id = %s
+        FOR UPDATE;
+        """,
+        (catalog_id, space_id),
+    )
+
+    if cursor.fetchone() is None:
+        raise HTTPException(status_code=409, detail="Item is no longer available")
+
+    suggestions = find_item_suggestions(
+        cursor,
+        resource_type,
+        resource_id,
+        name,
+        catalog_id=catalog_id,
+    )
+    if not suggestions or suggestions[0]["name"] != name:
+        raise HTTPException(status_code=409, detail="Item suggestion is no longer available")
+
+    return catalog_id
