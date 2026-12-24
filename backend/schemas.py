@@ -42,6 +42,11 @@ class ItemFields(BaseModel):
     notes: Notes | None = None
 
 
+class ItemSuggestion(BaseModel):
+    catalog_id: UUID
+    name: str
+
+
 class ResourceNameRequest(BaseModel):
     name: Name
 

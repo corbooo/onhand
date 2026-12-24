@@ -1,9 +1,10 @@
 from uuid import UUID
 
 from fastapi import HTTPException
-from psycopg import Cursor
+from psycopg import Cursor, sql
 from psycopg.rows import DictRow
 
+from permissions import ResourceType
 from schemas import ItemMatch
 
 
@@ -145,3 +146,69 @@ def associate_item_match(
         """,
         (pair["list_catalog_id"], match.inventory_item_id, inventory_id),
     )
+
+
+def linked_catalog_items_sql(resource_type: ResourceType) -> sql.SQL:
+    if resource_type == "list":
+        return sql.SQL("""
+            SELECT ii.item_id
+            FROM public.inventory_items AS ii
+            JOIN public.inventories AS inv ON ii.inventory_id = inv.id
+            WHERE inv.linked_list_id = %s
+        """)
+
+    return sql.SQL("""
+        SELECT li.item_id
+        FROM public.list_items AS li
+        JOIN public.inventories AS inv ON li.list_id = inv.linked_list_id
+        WHERE inv.id = %s
+    """)
+
+
+def find_item_suggestions(
+    cursor: Cursor[DictRow],
+    resource_type: ResourceType,
+    resource_id: UUID,
+    query: str,
+) -> list[DictRow]:
+    query = query.strip()
+
+    if len(query) < 2:
+        return []
+
+    cursor.execute(
+        sql.SQL("""
+            WITH candidates AS (
+                SELECT DISTINCT i.id AS catalog_id, i.name
+                FROM ({linked_items}) AS linked
+                JOIN public.items AS i ON linked.item_id = i.id
+                WHERE starts_with(lower(trim(i.name)), lower(%s))
+            ),
+            named AS (
+                SELECT *,
+                    COUNT(*) OVER (
+                        PARTITION BY lower(trim(name))
+                    ) AS name_count
+                FROM candidates
+            )
+            SELECT c.catalog_id, c.name
+            FROM named AS c
+            WHERE c.name_count = 1
+                AND NOT EXISTS (
+                    SELECT 1
+                    FROM {target_table} AS t
+                    JOIN public.items AS i ON t.item_id = i.id
+                    WHERE t.{target_column} = %s
+                        AND lower(trim(i.name)) = lower(trim(c.name))
+                )
+            ORDER BY lower(c.name), c.catalog_id
+            LIMIT 8;
+        """).format(
+            linked_items=linked_catalog_items_sql(resource_type),
+            target_table=sql.Identifier("public", f"{resource_type}_items"),
+            target_column=sql.Identifier(f"{resource_type}_id"),
+        ),
+        (resource_id, query, resource_id),
+    )
+
+    return cursor.fetchall()

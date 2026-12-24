@@ -126,6 +126,15 @@ class LocalIntegrationTests(unittest.TestCase):
         inventory = self.request("POST", f"{base}/inventories", member, 201, {"name": "Pantry"})
         ip = f"/inventories/{inventory['id']}"
 
+        suggestion_path = f"/items/suggestions?resource_type=inventory&resource_id={inventory['id']}&q=mi"
+
+        self.assertEqual(
+            self.request("GET", suggestion_path, owner),
+            [],
+        )
+
+        self.request("GET", suggestion_path, outsider, 404)
+
         self.request("PATCH", f"{ip}/linked-list", owner, 422, {"linked_list_id": private_list["id"]})
 
         self.assertEqual(
@@ -135,6 +144,14 @@ class LocalIntegrationTests(unittest.TestCase):
         self.request("GET", f"{ip}/item-matches", outsider, 404)
 
         self.request("PATCH", f"{ip}/linked-list", member, 200, {"linked_list_id": list_id})
+
+        suggestions = self.request("GET", suggestion_path, member)
+
+        self.assertEqual(
+            [item["name"] for item in suggestions],
+            ["Milk"],
+        )
+
         self.assertEqual(self.request("GET", lp, owner)["linked_inventories"][0]["id"], inventory["id"])
         folder = self.request("POST", f"{ip}/folders", owner, 201, {"name": "Shelf"})
         self.request("POST", f"{ip}/items", owner, 422, {"name": "Invalid", "low_stock_threshold": 2})

@@ -67,11 +67,13 @@ def require_shared_space_owner(
         )
 
 
-def lock_accessible_resource(
+def get_accessible_resource_space_id(
     cursor: Cursor[DictRow],
     resource_type: ResourceType,
     resource_id: UUID,
     user_id: UUID,
+    *,
+    lock: bool = False,
 ) -> UUID:
     table = sql.Identifier("public", RESOURCE_TABLES[resource_type])
 
@@ -82,9 +84,9 @@ def lock_accessible_resource(
             FROM {table} AS r
             JOIN public.spaces AS s ON r.space_id = s.id
             WHERE r.id = %s AND {access}
-            FOR UPDATE OF r;
+            {lock_clause};
             """
-        ).format(table=table, access=SPACE_ACCESS_CONDITION),
+        ).format(table=table, access=SPACE_ACCESS_CONDITION, lock_clause=sql.SQL("FOR UPDATE OF r" if lock else "")),
         (resource_id, user_id),
     )
 
@@ -97,6 +99,15 @@ def lock_accessible_resource(
         )
 
     return resource["space_id"]
+
+
+def lock_accessible_resource(
+    cursor: Cursor[DictRow],
+    resource_type: ResourceType,
+    resource_id: UUID,
+    user_id: UUID,
+) -> UUID:
+    return get_accessible_resource_space_id(cursor, resource_type, resource_id, user_id, lock=True)
 
 
 def lock_accessible_list(
