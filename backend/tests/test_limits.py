@@ -79,10 +79,12 @@ class StreamingRequestSizeTests(unittest.IsolatedAsyncioTestCase):
         async def downstream(scope, receive, send):
             self.fail("An oversized request must not reach the endpoint")
 
-        chunks = iter([
-            {"type": "http.request", "body": b"a" * 20, "more_body": True},
-            {"type": "http.request", "body": b"b" * 13, "more_body": False},
-        ])
+        chunks = iter(
+            [
+                {"type": "http.request", "body": b"a" * 20, "more_body": True},
+                {"type": "http.request", "body": b"b" * 13, "more_body": False},
+            ]
+        )
         messages = []
 
         async def receive():

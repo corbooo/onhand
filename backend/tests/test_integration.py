@@ -125,7 +125,15 @@ class LocalIntegrationTests(unittest.TestCase):
 
         inventory = self.request("POST", f"{base}/inventories", member, 201, {"name": "Pantry"})
         ip = f"/inventories/{inventory['id']}"
+
         self.request("PATCH", f"{ip}/linked-list", owner, 422, {"linked_list_id": private_list["id"]})
+
+        self.assertEqual(
+            self.request("GET", f"{ip}/item-matches", owner),
+            [],
+        )
+        self.request("GET", f"{ip}/item-matches", outsider, 404)
+
         self.request("PATCH", f"{ip}/linked-list", member, 200, {"linked_list_id": list_id})
         self.assertEqual(self.request("GET", lp, owner)["linked_inventories"][0]["id"], inventory["id"])
         folder = self.request("POST", f"{ip}/folders", owner, 201, {"name": "Shelf"})
@@ -139,8 +147,25 @@ class LocalIntegrationTests(unittest.TestCase):
         )
         self.request("PATCH", f"{ip}/items/{stock['id']}", owner, 422, {"quantity": None})
         self.request("DELETE", f"{ip}/folders/{folder['id']}", member, 204)
+
         self.assertIsNone(self.request("GET", ip, owner)["items"][0]["folder_id"])
+
+        inventory_milk = self.request(
+            "POST",
+            f"{ip}/items",
+            owner,
+            201,
+            {"name": "milk"},
+        )
+
+        matches = self.request("GET", f"{ip}/item-matches", owner)
+
+        self.assertEqual(len(matches), 1)
+        self.assertEqual(matches[0]["list_item_id"], milk["id"])
+        self.assertEqual(matches[0]["inventory_item_id"], inventory_milk["id"])
+
         self.request("DELETE", lp, owner, 204)
+
         self.assertIsNone(self.request("GET", ip, member)["linked_list_id"])
 
         self.request("DELETE", f"{base}/members/{member['id']}", owner, 204)
