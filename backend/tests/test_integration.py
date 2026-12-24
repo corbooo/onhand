@@ -248,6 +248,75 @@ class LocalIntegrationTests(unittest.TestCase):
         self.assertEqual(updated_stock["name"], "Brown rice")
         self.assertEqual(updated_stock["quantity"], 3)
 
+        rice_item_path = f"{lp}/items/{list_rice['id']}"
+        transfer_path = f"{rice_item_path}/transfer"
+        destination = {"inventory_id": inventory["id"]}
+
+        # Unauthorized and unchecked transfers
+        self.request("POST", transfer_path, outsider, 404, destination)
+        self.request("POST", transfer_path, member, 409, destination)
+
+        # Incompatible units
+        self.request(
+            "PATCH",
+            rice_item_path,
+            owner,
+            200,
+            {"checked": True, "unit": "kg"},
+        )
+        self.request("POST", transfer_path, member, 409, destination)
+
+        self.assertEqual(
+            next(item for item in self.request("GET", ip, owner)["items"] if item["id"] == stock["id"]),
+            updated_stock,
+        )
+        self.assertIn(
+            list_rice["id"],
+            [item["id"] for item in self.request("GET", lp, owner)["items"]],
+        )
+
+        # Successful transfer
+        self.request("PATCH", rice_item_path, owner, 200, {"unit": None})
+        self.request("POST", transfer_path, member, 204, destination)
+
+        # Prevent transferring twice
+        self.request("POST", transfer_path, member, 404, destination)
+
+        restocked = next(item for item in self.request("GET", ip, owner)["items"] if item["id"] == stock["id"])
+
+        self.assertEqual(restocked["quantity"], 4)
+        self.assertNotIn(
+            list_rice["id"],
+            [item["id"] for item in self.request("GET", lp, owner)["items"]],
+        )
+
+        bread_path = f"{lp}/items/{bread['id']}"
+
+        self.request(
+            "PATCH",
+            bread_path,
+            owner,
+            200,
+            {
+                "checked": True,
+                "quantity": 2,
+                "unit": "loaves",
+                "notes": "Whole grain",
+            },
+        )
+
+        self.request("POST", f"{bread_path}/transfer", member, 204, destination)
+
+        new_stock = next(item for item in self.request("GET", ip, owner)["items"] if item["name"] == "Bread")
+
+        self.assertEqual(new_stock["quantity"], 2)
+        self.assertEqual(new_stock["unit"], "loaves")
+        self.assertEqual(new_stock["notes"], "Whole grain")
+        self.assertNotIn(
+            bread["id"],
+            [item["id"] for item in self.request("GET", lp, owner)["items"]],
+        )
+
         self.request("DELETE", lp, owner, 204)
 
         self.assertIsNone(self.request("GET", ip, member)["linked_list_id"])

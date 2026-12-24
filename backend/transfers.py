@@ -1,0 +1,98 @@
+from uuid import UUID
+
+from fastapi import HTTPException
+from psycopg import Cursor
+from psycopg.rows import DictRow
+
+from items import insert_inventory_entry
+
+
+def transfer_list_item(
+    cursor: Cursor[DictRow],
+    list_id: UUID,
+    inventory_id: UUID,
+    item_id: UUID,
+    space_id: UUID,
+) -> None:
+    cursor.execute(
+        """
+        SELECT li.item_id AS catalog_id,
+            li.quantity, li.unit, li.notes,
+            li.checked, i.name
+        FROM public.list_items AS li
+        JOIN public.items AS i ON li.item_id = i.id
+        WHERE li.id = %s AND li.list_id = %s
+        FOR UPDATE OF li, i;
+        """,
+        (item_id, list_id),
+    )
+
+    source = cursor.fetchone()
+
+    if source is None:
+        raise HTTPException(404, "Item not found")
+
+    if not source["checked"]:
+        raise HTTPException(409, "Check the item before transferring")
+
+    cursor.execute(
+        """
+        SELECT ii.id, ii.item_id AS catalog_id,
+            ii.quantity, ii.unit
+        FROM public.inventory_items AS ii
+        JOIN public.items AS i ON ii.item_id = i.id
+        WHERE ii.inventory_id = %s
+            AND (
+                ii.item_id = %s
+                OR lower(trim(i.name)) = lower(trim(%s))
+            );
+        """,
+        (inventory_id, source["catalog_id"], source["name"]),
+    )
+
+    candidates = cursor.fetchall()
+
+    matches = [entry for entry in candidates if entry["catalog_id"] == source["catalog_id"]]
+
+    if len(matches) > 1:
+        raise HTTPException(409, "Multiple inventory entries match this item")
+
+    if not matches:
+        if candidates:
+            raise HTTPException(409, "Match the existing inventory item before transferring")
+
+        insert_inventory_entry(
+            cursor,
+            inventory_id,
+            space_id,
+            source["catalog_id"],
+            quantity=source["quantity"],
+            unit=source["unit"],
+            notes=source["notes"],
+        )
+
+    elif source["quantity"] is not None:
+        target = matches[0]
+
+        if target["quantity"] is None:
+            raise HTTPException(409, "Existing inventory quantity is unknown")
+
+        if (target["unit"] or "").casefold() != (source["unit"] or "").casefold():
+            raise HTTPException(409, "Item units do not match")
+
+        cursor.execute(
+            """
+            UPDATE public.inventory_items
+            SET quantity = quantity + %s
+            WHERE id = %s AND inventory_id = %s;
+            """,
+            (source["quantity"], target["id"], inventory_id),
+        )
+
+    cursor.execute(
+        """
+        DELETE FROM public.list_items
+        WHERE id = %s AND list_id = %s;
+        """,
+        (item_id, list_id),
+    )

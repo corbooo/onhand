@@ -6,7 +6,13 @@ from psycopg.rows import DictRow
 
 from auth import get_current_user_id
 from database import get_connection
-from items import associate_item_match, find_item_matches, rename_item, resolve_item_for_creation
+from items import (
+    associate_item_match,
+    find_item_matches,
+    insert_inventory_entry,
+    rename_item,
+    resolve_item_for_creation,
+)
 from permissions import SPACE_ACCESS_CONDITION, lock_accessible_inventory, lock_accessible_list, require_space_access
 from reorder import reorder_collection
 from resources import create_resource, delete_resource, rename_resource
@@ -389,7 +395,7 @@ def create_inventory_item(
             space_id = lock_accessible_inventory(cursor, inventory_id, user_id)
             validate_inventory_folder(cursor, inventory_id, data.folder_id)
 
-            item_id = item_id = resolve_item_for_creation(
+            item_id = resolve_item_for_creation(
                 cursor,
                 "inventory",
                 inventory_id,
@@ -398,44 +404,19 @@ def create_inventory_item(
                 catalog_id=data.catalog_id,
             )
 
-            cursor.execute(
-                """
-                INSERT INTO public.inventory_items (
-                    inventory_id,
-                    space_id,
-                    item_id,
-                    quantity,
-                    unit,
-                    notes,
-                    low_stock_threshold,
-                    folder_id,
-                    position
-                )
-                VALUES (
-                    %s, %s, %s, %s, %s, %s, %s, %s,
-                    (
-                        SELECT COALESCE(MAX(position), -1) + 1
-                        FROM public.inventory_items
-                        WHERE inventory_id = %s
-                    )
-                )
-                RETURNING id, quantity, unit, notes,
-                    low_stock_threshold, folder_id;
-                """,
-                (
-                    inventory_id,
-                    space_id,
-                    item_id,
-                    data.quantity,
-                    unit,
-                    notes,
-                    data.low_stock_threshold,
-                    data.folder_id,
-                    inventory_id,
-                ),
+            entry = insert_inventory_entry(
+                cursor,
+                inventory_id,
+                space_id,
+                item_id,
+                quantity=data.quantity,
+                unit=unit,
+                notes=notes,
+                low_stock_threshold=data.low_stock_threshold,
+                folder_id=data.folder_id,
             )
 
-            return {**cursor.fetchone(), "name": data.name}
+            return {**entry, "name": data.name}
 
 
 @router.patch("/inventories/{inventory_id}/items/reorder", status_code=204)

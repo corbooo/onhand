@@ -1,3 +1,4 @@
+from decimal import Decimal
 from uuid import UUID
 
 from fastapi import HTTPException
@@ -253,3 +254,49 @@ def resolve_item_for_creation(
         raise HTTPException(status_code=409, detail="Item suggestion is no longer available")
 
     return catalog_id
+
+
+def insert_inventory_entry(
+    cursor: Cursor[DictRow],
+    inventory_id: UUID,
+    space_id: UUID,
+    catalog_id: UUID,
+    *,
+    quantity: Decimal | float | None = None,
+    unit: str | None = None,
+    notes: str | None = None,
+    low_stock_threshold: float | None = None,
+    folder_id: UUID | None = None,
+) -> DictRow:
+    cursor.execute(
+        """
+        INSERT INTO public.inventory_items (
+            inventory_id, space_id, item_id,
+            quantity, unit, notes, low_stock_threshold,
+            folder_id, position
+        )
+        VALUES (
+            %s, %s, %s, %s, %s, %s, %s, %s,
+            (
+                SELECT COALESCE(MAX(position), -1) + 1
+                FROM public.inventory_items
+                WHERE inventory_id = %s
+            )
+        )
+        RETURNING id, quantity, unit, notes,
+            low_stock_threshold, folder_id;
+        """,
+        (
+            inventory_id,
+            space_id,
+            catalog_id,
+            quantity,
+            unit,
+            notes,
+            low_stock_threshold,
+            folder_id,
+            inventory_id,
+        ),
+    )
+
+    return cursor.fetchone()

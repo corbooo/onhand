@@ -125,6 +125,10 @@ class ListItemUpdate(ItemFields):
     saved_for_later: bool | None = None
 
 
+class ListItemTransferRequest(BaseModel):
+    inventory_id: UUID
+
+
 # Inventories
 
 

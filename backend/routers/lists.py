@@ -7,7 +7,7 @@ from psycopg import sql
 from auth import get_current_user_id
 from database import get_connection
 from items import rename_item, resolve_item_for_creation
-from permissions import SPACE_ACCESS_CONDITION, lock_accessible_list, require_space_access
+from permissions import SPACE_ACCESS_CONDITION, lock_accessible_inventory, lock_accessible_list, require_space_access
 from reorder import reorder_collection
 from resources import create_resource, delete_resource, rename_resource
 from schemas import (
@@ -15,10 +15,12 @@ from schemas import (
     ListDetailResponse,
     ListItemCreateRequest,
     ListItemResponse,
+    ListItemTransferRequest,
     ListItemUpdate,
     ResourceNameRequest,
     ResourceResponse,
 )
+from transfers import transfer_list_item
 
 router = APIRouter(tags=["Lists"])
 
@@ -321,6 +323,37 @@ def delete_section_items(
 @router.delete("/lists/{list_id}/items/checked", response_model=list[UUID])
 def delete_checked_items(list_id: UUID, user_id: UUID = Depends(get_current_user_id)):
     return delete_section_items(list_id, "checked", user_id)
+
+
+@router.post("/lists/{list_id}/items/{item_id}/transfer", status_code=204)
+def transfer_item_to_inventory(
+    list_id: UUID,
+    item_id: UUID,
+    data: ListItemTransferRequest,
+    user_id: UUID = Depends(get_current_user_id),
+):
+    with get_connection() as conn:
+        with conn.cursor() as cursor:
+            space_id = lock_accessible_list(cursor, list_id, user_id)
+
+            inventory_space_id = lock_accessible_inventory(cursor, data.inventory_id, user_id)
+
+            if space_id != inventory_space_id:
+                raise HTTPException(422, "Inventory must belong to the same Space")
+
+            cursor.execute(
+                """
+                SELECT 1
+                FROM public.inventories
+                WHERE id = %s AND linked_list_id = %s;
+                """,
+                (data.inventory_id, list_id),
+            )
+
+            if cursor.fetchone() is None:
+                raise HTTPException(409, "Inventory is not linked to this list")
+
+            transfer_list_item(cursor, list_id, data.inventory_id, item_id, space_id)
 
 
 @router.delete("/lists/{list_id}/items/{item_id}", status_code=204)
