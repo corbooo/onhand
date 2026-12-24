@@ -17,10 +17,7 @@ class InvitationTests(unittest.TestCase):
         self.assertEqual(len(hash_invitation_code(code)), 32)
 
     def test_different_codes_have_different_hashes(self):
-        self.assertNotEqual(
-            hash_invitation_code("ABCD-EFGH-JKLM-NPQR"),
-            hash_invitation_code("ABCD-EFGH-JKLM-NPQS"),
-        )
+        self.assertNotEqual(hash_invitation_code("ABCD-EFGH-JKLM-NPQR"), hash_invitation_code("ABCD-EFGH-JKLM-NPQS"))
 
     def test_invalid_codes_are_rejected(self):
         for code in ("", "ABCD", "0000-0000-0000-0000", "ABCD EFGH JKLM NPQR"):

@@ -36,16 +36,7 @@ export default function ManageSpaceScreen() {
   const isOwner = space?.is_owner === true;
   const busy = operation !== null;
 
-  const canManage =
-    !!userId &&
-    !!space &&
-    !space.is_personal &&
-    !loading &&
-    !authLoading &&
-    !refreshing &&
-    !error &&
-    !refreshError &&
-    !busy;
+  const canManage = !!userId && !!space && !space.is_personal && !loading && !authLoading && !refreshing && !error && !refreshError && !busy;
 
   function openRename() {
     if (!space || !isOwner || !canManage) return;
@@ -173,9 +164,7 @@ export default function ManageSpaceScreen() {
               isOwner={isOwner}
             />
 
-            {refreshError && (
-              <Text style={sharedStyles.caption}>Showing saved information. Changes are temporarily unavailable.</Text>
-            )}
+            {refreshError && <Text style={sharedStyles.caption}>Showing saved information. Changes are temporarily unavailable.</Text>}
 
             {typeof space.is_owner === "boolean" && (
               <Pressable
@@ -183,11 +172,7 @@ export default function ManageSpaceScreen() {
                 disabled={!canManage}
                 onPress={() => departure.open(space)}
               >
-                {isOwner ? (
-                  <TrashIcon width={22} height={22} color={colors.danger} />
-                ) : (
-                  <LogoutIcon width={22} height={22} color={colors.danger} />
-                )}
+                {isOwner ? <TrashIcon width={22} height={22} color={colors.danger} /> : <LogoutIcon width={22} height={22} color={colors.danger} />}
 
                 <Text style={sharedStyles.dangerText}>{isOwner ? "Delete space" : "Leave space"}</Text>
               </Pressable>
@@ -200,13 +185,8 @@ export default function ManageSpaceScreen() {
 }
 
 const styles = StyleSheet.create({
-  content: {
-    gap: spacing.md,
-  },
-  general: {
-    ...sharedStyles.card,
-    gap: spacing.md,
-  },
+  content: { gap: spacing.md },
+  general: { ...sharedStyles.card, gap: spacing.md },
   dangerAction: {
     ...sharedStyles.outlinedCard,
     ...sharedStyles.row,

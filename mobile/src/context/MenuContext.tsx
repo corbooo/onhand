@@ -2,23 +2,11 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState } f
 import type { ReactNode } from "react";
 import { useFocusEffect } from "expo-router";
 
-export type MenuAction = {
-  id: string;
-  label: string;
-  enabled?: boolean;
-  onPress?: () => void;
-};
+export type MenuAction = { id: string; label: string; enabled?: boolean; onPress?: () => void };
 
-type ActiveMenu = {
-  owner: symbol;
-  actions: MenuAction[];
-};
+type ActiveMenu = { owner: symbol; actions: MenuAction[] };
 
-type MenuContextValue = {
-  actions: MenuAction[];
-  register: (owner: symbol, actions: MenuAction[]) => void;
-  unregister: (owner: symbol) => void;
-};
+type MenuContextValue = { actions: MenuAction[]; register: (owner: symbol, actions: MenuAction[]) => void; unregister: (owner: symbol) => void };
 
 const MenuContext = createContext<MenuContextValue | null>(null);
 
@@ -33,11 +21,7 @@ export function MenuProvider({ children }: { children: ReactNode }) {
     setActive((current) => (current?.owner === owner ? null : current));
   }, []);
 
-  return (
-    <MenuContext.Provider value={{ actions: active?.actions ?? [], register, unregister }}>
-      {children}
-    </MenuContext.Provider>
-  );
+  return <MenuContext.Provider value={{ actions: active?.actions ?? [], register, unregister }}>{children}</MenuContext.Provider>;
 }
 
 export function useMenu() {
@@ -80,9 +64,7 @@ export function useScreenActions(actions: MenuAction[]) {
     [],
   );
 
-  const signature = JSON.stringify(
-    actions.map(({ id, label, enabled, onPress }) => [id, label, enabled !== false && !!onPress]),
-  );
+  const signature = JSON.stringify(actions.map(({ id, label, enabled, onPress }) => [id, label, enabled !== false && !!onPress]));
 
   useFocusEffect(
     useCallback(() => {

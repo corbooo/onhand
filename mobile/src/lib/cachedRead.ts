@@ -4,17 +4,9 @@ import { getErrorMessage } from "@/lib/errors";
 import { createReadRetry } from "@/lib/retry";
 import { supabase } from "@/lib/supabase";
 
-export type CachedReadState<T> = {
-  data: T | null;
-  refreshing: boolean;
-  error: string | null;
-  refreshError: string | null;
-};
+export type CachedReadState<T> = { data: T | null; refreshing: boolean; error: string | null; refreshError: string | null };
 
-export type CachedReadHandle = {
-  stop: () => void;
-  isReading: () => boolean;
-};
+export type CachedReadHandle = { stop: () => void; isReading: () => boolean };
 
 type CachedReadOptions<T> = {
   userId: string;
@@ -27,16 +19,7 @@ type CachedReadOptions<T> = {
   isCurrent?: () => boolean;
 };
 
-export function startCachedRead<T>({
-  userId,
-  cacheKey,
-  cacheRevision,
-  load,
-  isValid,
-  onState,
-  onConfirmed,
-  isCurrent,
-}: CachedReadOptions<T>) {
+export function startCachedRead<T>({ userId, cacheKey, cacheRevision, load, isValid, onState, onConfirmed, isCurrent }: CachedReadOptions<T>) {
   let active = true;
   let reading = false;
 
@@ -47,21 +30,13 @@ export function startCachedRead<T>({
   }
 
   if (!canUpdate()) {
-    return {
-      stop: () => {},
-      isReading: () => false,
-    };
+    return { stop: () => {}, isReading: () => false };
   }
 
   const cached = readCache<T>(userId, cacheKey);
   const cachedData = cached?.data != null && isValid(cached.data) ? cached.data : null;
 
-  onState({
-    data: cachedData,
-    refreshing: true,
-    error: null,
-    refreshError: null,
-  });
+  onState({ data: cachedData, refreshing: true, error: null, refreshError: null });
 
   async function refresh() {
     if (!canUpdate()) return;
@@ -85,12 +60,7 @@ export function startCachedRead<T>({
       if (!canUpdate()) return;
       writeCache(userId, cacheKey, data);
 
-      onState({
-        data,
-        refreshing: false,
-        error: null,
-        refreshError: null,
-      });
+      onState({ data, refreshing: false, error: null, refreshError: null });
     } catch (error) {
       if (!canUpdate()) return;
 

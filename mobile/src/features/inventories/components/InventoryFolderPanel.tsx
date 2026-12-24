@@ -73,31 +73,9 @@ const styles = StyleSheet.create({
     paddingBottom: navigation.height + spacing.lg,
     zIndex: 10,
   },
-  panel: {
-    ...sharedStyles.card,
-    width: "100%",
-    maxWidth: 500,
-    maxHeight: "85%",
-    borderWidth: 1,
-    borderColor: colors.folderBorder,
-    gap: spacing.md,
-  },
-  header: {
-    ...sharedStyles.row,
-    backgroundColor: colors.folderSurface,
-    borderRadius: radius.sm,
-    padding: spacing.sm,
-    gap: spacing.sm,
-  },
-  caption: {
-    color: colors.folderMuted,
-  },
-  content: {
-    flexGrow: 0,
-    flexShrink: 1,
-  },
-  addButton: {
-    ...sharedStyles.primaryButton,
-    backgroundColor: colors.folder,
-  },
+  panel: { ...sharedStyles.card, width: "100%", maxWidth: 500, maxHeight: "85%", borderWidth: 1, borderColor: colors.folderBorder, gap: spacing.md },
+  header: { ...sharedStyles.row, backgroundColor: colors.folderSurface, borderRadius: radius.sm, padding: spacing.sm, gap: spacing.sm },
+  caption: { color: colors.folderMuted },
+  content: { flexGrow: 0, flexShrink: 1 },
+  addButton: { ...sharedStyles.primaryButton, backgroundColor: colors.folder },
 });

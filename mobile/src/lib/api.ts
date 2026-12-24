@@ -19,10 +19,7 @@ export function isConnectionError(error: unknown): boolean {
 }
 
 export function shouldReconcileMutation(error: unknown): boolean {
-  return (
-    error instanceof ApiError &&
-    (error.status === null || error.status >= 500 || [401, 403, 404, 409].includes(error.status))
-  );
+  return error instanceof ApiError && (error.status === null || error.status >= 500 || [401, 403, 404, 409].includes(error.status));
 }
 
 const WRITE_FAILURE_MESSAGE = "The change could not be confirmed. Check the latest data before retrying.";
@@ -43,10 +40,7 @@ async function apiRequest<T>(path: string, method: "GET" | "POST" | "PATCH" | "D
     const response = await fetch(`${API_URL}${path}`, {
       method,
       signal: controller.signal,
-      headers: {
-        Authorization: `Bearer ${data.session.access_token}`,
-        ...(body ? { "Content-Type": "application/json" } : {}),
-      },
+      headers: { Authorization: `Bearer ${data.session.access_token}`, ...(body ? { "Content-Type": "application/json" } : {}) },
       ...(body ? { body: JSON.stringify(body) } : {}),
     }).catch(() => {
       throw new ApiError(isRead ? "Could not connect to the server." : WRITE_FAILURE_MESSAGE, null);
@@ -55,13 +49,7 @@ async function apiRequest<T>(path: string, method: "GET" | "POST" | "PATCH" | "D
     if (!response.ok) {
       const payload: unknown = await response.json().catch(() => null);
 
-      if (
-        response.status < 500 &&
-        typeof payload === "object" &&
-        payload !== null &&
-        "detail" in payload &&
-        typeof payload.detail === "string"
-      ) {
+      if (response.status < 500 && typeof payload === "object" && payload !== null && "detail" in payload && typeof payload.detail === "string") {
         throw new ApiError(payload.detail, response.status);
       }
 

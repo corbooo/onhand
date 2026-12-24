@@ -59,9 +59,7 @@ export default function ListItemRow({
       </Pressable>
 
       <View style={sharedStyles.itemDetails}>
-        <Text style={[sharedStyles.itemTitle, !isActive && styles.secondaryText, checked && styles.checkedText]}>
-          {name}
-        </Text>
+        <Text style={[sharedStyles.itemTitle, !isActive && styles.secondaryText, checked && styles.checkedText]}>{name}</Text>
 
         {!!notes && <Text style={sharedStyles.caption}>{notes}</Text>}
       </View>
@@ -74,23 +72,11 @@ export default function ListItemRow({
           actions={[
             editAction(onEdit),
             ...(isActive
-              ? [
-                  {
-                    label: "Save for later",
-                    icon: <SavedIcon width={20} height={20} color={colors.muted} />,
-                    onPress: onSaveForLater,
-                  },
-                ]
+              ? [{ label: "Save for later", icon: <SavedIcon width={20} height={20} color={colors.muted} />, onPress: onSaveForLater }]
               : []),
             deleteAction(onRemove, "Remove"),
             ...(checked && onTransfer
-              ? [
-                  {
-                    label: "Add to inventory",
-                    icon: <AddToInventoryIcon width={20} height={20} color={colors.inventory} />,
-                    onPress: onTransfer,
-                  },
-                ]
+              ? [{ label: "Add to inventory", icon: <AddToInventoryIcon width={20} height={20} color={colors.inventory} />, onPress: onTransfer }]
               : []),
           ]}
         />
@@ -102,13 +88,8 @@ export default function ListItemRow({
 }
 
 const styles = StyleSheet.create({
-  secondaryText: {
-    color: colors.muted,
-    fontWeight: "400",
-  },
-  checkedText: {
-    textDecorationLine: "line-through",
-  },
+  secondaryText: { color: colors.muted, fontWeight: "400" },
+  checkedText: { textDecorationLine: "line-through" },
   checkCircle: {
     width: 20,
     height: 20,
@@ -118,12 +99,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  checkedCircle: {
-    backgroundColor: colors.background,
-    borderColor: colors.secondary,
-  },
-  secondaryRow: {
-    minHeight: 56,
-    paddingVertical: spacing.xs,
-  },
+  checkedCircle: { backgroundColor: colors.background, borderColor: colors.secondary },
+  secondaryRow: { minHeight: 56, paddingVertical: spacing.xs },
 });

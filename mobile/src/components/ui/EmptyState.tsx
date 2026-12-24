@@ -5,13 +5,7 @@ import { colors } from "@/theme/colors";
 import { sharedStyles } from "@/theme/styles";
 import { radius, spacing } from "@/theme/tokens";
 
-type EmptyStateProps = {
-  icon?: ReactNode;
-  title: string;
-  hint: string;
-  onPress?: () => void;
-  variant?: "card" | "page";
-};
+type EmptyStateProps = { icon?: ReactNode; title: string; hint: string; onPress?: () => void; variant?: "card" | "page" };
 
 export default function EmptyState({ icon, title, hint, onPress, variant = "card" }: EmptyStateProps) {
   return (
@@ -31,18 +25,7 @@ export default function EmptyState({ icon, title, hint, onPress, variant = "card
 }
 
 const styles = StyleSheet.create({
-  container: {
-    alignItems: "center",
-    justifyContent: "center",
-    padding: spacing.lg,
-    gap: spacing.md,
-  },
-  card: {
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  page: {
-    flex: 1,
-  },
+  container: { alignItems: "center", justifyContent: "center", padding: spacing.lg, gap: spacing.md },
+  card: { borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border },
+  page: { flex: 1 },
 });

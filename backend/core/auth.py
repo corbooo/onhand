@@ -10,20 +10,14 @@ from core.limits import enforce_rate_limit
 bearer_scheme = HTTPBearer(auto_error=False)
 
 
-def get_current_user_id(
-    request: Request,
-    credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
-) -> UUID:
+def get_current_user_id(request: Request, credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme)) -> UUID:
     if credentials is None:
         raise HTTPException(401, "Authentication required")
 
     try:
         response = request.app.state.auth_client.get(
             f"{config.SUPABASE_URL}/auth/v1/user",
-            headers={
-                "apikey": config.SUPABASE_PUBLISHABLE_KEY,
-                "Authorization": f"Bearer {credentials.credentials}",
-            },
+            headers={"apikey": config.SUPABASE_PUBLISHABLE_KEY, "Authorization": f"Bearer {credentials.credentials}"},
         )
     except httpx.RequestError:
         raise HTTPException(503, "Authentication service unavailable")

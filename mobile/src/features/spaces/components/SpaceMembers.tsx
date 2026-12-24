@@ -15,12 +15,7 @@ import { liveReadKeys } from "@/hooks/useRealtimeRead";
 import { colors } from "@/theme/colors";
 import { sharedStyles } from "@/theme/styles";
 
-type SpaceMembersProps = {
-  spaceId: string;
-  userId: string;
-  isOwner: boolean;
-  action?: ReactNode;
-};
+type SpaceMembersProps = { spaceId: string; userId: string; isOwner: boolean; action?: ReactNode };
 
 export default function SpaceMembers({ spaceId, userId, isOwner, action }: SpaceMembersProps) {
   const {
@@ -63,11 +58,7 @@ export default function SpaceMembers({ spaceId, userId, isOwner, action }: Space
         <Text style={sharedStyles.itemTitle}>{busy || error ? "Members" : `Members (${members.length})`}</Text>
 
         <View style={sharedStyles.row}>
-          <Pressable
-            style={[sharedStyles.iconTarget, loading && sharedStyles.disabled]}
-            disabled={busy}
-            onPress={refresh}
-          >
+          <Pressable style={[sharedStyles.iconTarget, loading && sharedStyles.disabled]} disabled={busy} onPress={refresh}>
             <RefreshIcon width={18} height={18} color={colors.muted} />
           </Pressable>
 
@@ -112,9 +103,4 @@ export default function SpaceMembers({ spaceId, userId, isOwner, action }: Space
   );
 }
 
-const styles = StyleSheet.create({
-  avatar: {
-    ...sharedStyles.roundIconTarget,
-    backgroundColor: colors.spaceSurface,
-  },
-});
+const styles = StyleSheet.create({ avatar: { ...sharedStyles.roundIconTarget, backgroundColor: colors.spaceSurface } });

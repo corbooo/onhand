@@ -13,11 +13,7 @@ import { colors } from "@/theme/colors";
 import { sharedStyles } from "@/theme/styles";
 import { fontSize, radius, spacing } from "@/theme/tokens";
 
-type InvitationDialogProps = {
-  invitation: SpaceInvitation;
-  spaceName: string;
-  onClose: () => void;
-};
+type InvitationDialogProps = { invitation: SpaceInvitation; spaceName: string; onClose: () => void };
 
 export default function InvitationDialog({ invitation, spaceName, onClose }: InvitationDialogProps) {
   const [copied, setCopied] = useState(false);
@@ -41,9 +37,7 @@ export default function InvitationDialog({ invitation, spaceName, onClose }: Inv
     setError(null);
 
     try {
-      await Share.share({
-        message: `Join "${spaceName}" on onhand using this invitation code:\n\n${invitation.code}`,
-      });
+      await Share.share({ message: `Join "${spaceName}" on onhand using this invitation code:\n\n${invitation.code}` });
     } catch (error) {
       setError(getErrorMessage(error, "Could not share code"));
     }
@@ -82,23 +76,9 @@ export default function InvitationDialog({ invitation, spaceName, onClose }: Inv
 }
 
 const styles = StyleSheet.create({
-  codeCard: {
-    ...sharedStyles.outlinedCard,
-    ...sharedStyles.center,
-    backgroundColor: colors.spaceSurface,
-    borderColor: colors.spaceBorder,
-  },
-  code: {
-    fontSize: fontSize.heading,
-    fontWeight: "700",
-    color: colors.secondary,
-    textAlign: "center",
-    letterSpacing: 1,
-  },
-  inline: {
-    ...sharedStyles.row,
-    gap: spacing.sm,
-  },
+  codeCard: { ...sharedStyles.outlinedCard, ...sharedStyles.center, backgroundColor: colors.spaceSurface, borderColor: colors.spaceBorder },
+  code: { fontSize: fontSize.heading, fontWeight: "700", color: colors.secondary, textAlign: "center", letterSpacing: 1 },
+  inline: { ...sharedStyles.row, gap: spacing.sm },
   action: {
     ...sharedStyles.button,
     ...sharedStyles.row,

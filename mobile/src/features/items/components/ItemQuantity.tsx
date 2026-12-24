@@ -4,10 +4,7 @@ import { formatQuantity } from "@/features/items/utils";
 
 import { sharedStyles } from "@/theme/styles";
 
-type ItemQuantityProps = {
-  quantity: number | null;
-  unit: string | null;
-};
+type ItemQuantityProps = { quantity: number | null; unit: string | null };
 
 export default function ItemQuantity({ quantity, unit }: ItemQuantityProps) {
   const label = formatQuantity(quantity, unit);

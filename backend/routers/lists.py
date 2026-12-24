@@ -48,20 +48,12 @@ def get_space_lists(space_id: UUID, user_id: UUID = Depends(get_current_user_id)
 
 
 @router.post("/spaces/{space_id}/lists", response_model=ResourceResponse, status_code=201)
-def create_space_list(
-    space_id: UUID,
-    data: ResourceNameRequest,
-    user_id: UUID = Depends(get_current_user_id),
-):
+def create_space_list(space_id: UUID, data: ResourceNameRequest, user_id: UUID = Depends(get_current_user_id)):
     return create_resource("list", space_id, user_id, data.name)
 
 
 @router.patch("/lists/{list_id}", response_model=ResourceResponse)
-def rename_list(
-    list_id: UUID,
-    data: ResourceNameRequest,
-    user_id: UUID = Depends(get_current_user_id),
-):
+def rename_list(list_id: UUID, data: ResourceNameRequest, user_id: UUID = Depends(get_current_user_id)):
     return rename_resource("list", list_id, user_id, data.name)
 
 
@@ -115,63 +107,31 @@ def get_list_detail(list_id: UUID, user_id: UUID = Depends(get_current_user_id))
                 (list_id, list_record["space_id"]),
             )
 
-            return {
-                **list_record,
-                "items": items,
-                "linked_inventories": cursor.fetchall(),
-            }
+            return {**list_record, "items": items, "linked_inventories": cursor.fetchall()}
 
 
 @router.post("/lists/{list_id}/items", response_model=ListItemResponse)
-def create_list_item(
-    list_id: UUID,
-    data: ListItemCreateRequest,
-    user_id: UUID = Depends(get_current_user_id),
-):
+def create_list_item(list_id: UUID, data: ListItemCreateRequest, user_id: UUID = Depends(get_current_user_id)):
     unit = (data.unit or "").strip() or None
     notes = (data.notes or "").strip() or None
 
     with get_connection() as conn:
         with conn.cursor() as cursor:
             space_id = lock_accessible_list(cursor, list_id, user_id)
-            item_id = resolve_item_for_creation(
-                cursor,
-                "list",
-                list_id,
-                space_id=space_id,
-                name=data.name,
-                catalog_id=data.catalog_id,
-            )
+            item_id = resolve_item_for_creation(cursor, "list", list_id, space_id=space_id, name=data.name, catalog_id=data.catalog_id)
 
-            entry = insert_list_entry(
-                cursor,
-                list_id,
-                space_id,
-                item_id,
-                quantity=data.quantity,
-                unit=unit,
-                notes=notes,
-            )
+            entry = insert_list_entry(cursor, list_id, space_id, item_id, quantity=data.quantity, unit=unit, notes=notes)
 
             return {**entry, "name": data.name}
 
 
 @router.patch("/lists/{list_id}/items/reorder", status_code=204)
-def reorder_list_items(
-    list_id: UUID,
-    data: ItemReorderRequest,
-    user_id: UUID = Depends(get_current_user_id),
-):
+def reorder_list_items(list_id: UUID, data: ItemReorderRequest, user_id: UUID = Depends(get_current_user_id)):
     reorder_collection("list_items", list_id, user_id, data.item_ids)
 
 
 @router.patch("/lists/{list_id}/items/{item_id}", response_model=ListItemResponse)
-def update_list_item(
-    list_id: UUID,
-    item_id: UUID,
-    data: ListItemUpdate,
-    user_id: UUID = Depends(get_current_user_id),
-):
+def update_list_item(list_id: UUID, item_id: UUID, data: ListItemUpdate, user_id: UUID = Depends(get_current_user_id)):
     changes = data.model_dump(exclude_unset=True)
 
     if not changes:
@@ -236,26 +196,14 @@ def update_list_item(
                 RETURNING id, quantity, unit, notes,
                     checked, saved_for_later;
                 """,
-                (
-                    current["quantity"],
-                    current["unit"],
-                    current["notes"],
-                    current["checked"],
-                    current["saved_for_later"],
-                    item_id,
-                    list_id,
-                ),
+                (current["quantity"], current["unit"], current["notes"], current["checked"], current["saved_for_later"], item_id, list_id),
             )
 
             return {**cursor.fetchone(), "name": current["name"]}
 
 
 @router.patch("/lists/{list_id}/items/sections/{section}", response_model=list[UUID])
-def restore_section_items(
-    list_id: UUID,
-    section: ListItemSection,
-    user_id: UUID = Depends(get_current_user_id),
-):
+def restore_section_items(list_id: UUID, section: ListItemSection, user_id: UUID = Depends(get_current_user_id)):
     with get_connection() as conn:
         with conn.cursor() as cursor:
             lock_accessible_list(cursor, list_id, user_id)
@@ -277,11 +225,7 @@ def restore_section_items(
 
 
 @router.delete("/lists/{list_id}/items/sections/{section}", response_model=list[UUID])
-def delete_section_items(
-    list_id: UUID,
-    section: ListItemSection,
-    user_id: UUID = Depends(get_current_user_id),
-):
+def delete_section_items(list_id: UUID, section: ListItemSection, user_id: UUID = Depends(get_current_user_id)):
     with get_connection() as conn:
         with conn.cursor() as cursor:
             lock_accessible_list(cursor, list_id, user_id)
@@ -306,12 +250,7 @@ def delete_checked_items(list_id: UUID, user_id: UUID = Depends(get_current_user
 
 
 @router.post("/lists/{list_id}/items/{item_id}/transfer", status_code=204)
-def transfer_item_to_inventory(
-    list_id: UUID,
-    item_id: UUID,
-    data: ListItemTransferRequest,
-    user_id: UUID = Depends(get_current_user_id),
-):
+def transfer_item_to_inventory(list_id: UUID, item_id: UUID, data: ListItemTransferRequest, user_id: UUID = Depends(get_current_user_id)):
     with get_connection() as conn:
         with conn.cursor() as cursor:
             space_id = lock_linked_resources(cursor, list_id, data.inventory_id, user_id)
@@ -320,11 +259,7 @@ def transfer_item_to_inventory(
 
 
 @router.post("/lists/{list_id}/items/sections/checked/transfer", status_code=204)
-def transfer_checked_items(
-    list_id: UUID,
-    data: ListItemsTransferRequest,
-    user_id: UUID = Depends(get_current_user_id),
-):
+def transfer_checked_items(list_id: UUID, data: ListItemsTransferRequest, user_id: UUID = Depends(get_current_user_id)):
     if len(data.item_ids) != len(set(data.item_ids)):
         raise HTTPException(422, "Duplicate item IDs")
 

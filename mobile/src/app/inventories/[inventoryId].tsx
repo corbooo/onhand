@@ -40,22 +40,13 @@ import { colors } from "@/theme/colors";
 import { sharedStyles } from "@/theme/styles";
 import { spacing } from "@/theme/tokens";
 
-type ItemEditor = {
-  itemId?: string;
-  draft: InventoryItemDraft;
-  initialDraft: InventoryItemDraft;
-};
+type ItemEditor = { itemId?: string; draft: InventoryItemDraft; initialDraft: InventoryItemDraft };
 
 type FolderDialog = { mode: "create" } | { mode: "rename" | "delete"; folder: InventoryFolder };
 
 const ROOT_DESTINATION = "root";
 
-type RestockDraft = {
-  item: InventoryItem;
-  listId: string;
-  listName: string;
-  quantity: string;
-};
+type RestockDraft = { item: InventoryItem; listId: string; listName: string; quantity: string };
 
 export default function InventoryScreen() {
   const { inventoryId } = useLocalSearchParams<{ inventoryId: string }>();
@@ -93,11 +84,7 @@ export default function InventoryScreen() {
   const [moveError, setMoveError] = useState<string | null>(null);
 
   const [reorderError, setReorderError] = useState<string | null>(null);
-  const removal = useConfirmation<InventoryItem>(
-    busy || !inventory,
-    (item) => deleteItem(item.id),
-    "Could not remove item",
-  );
+  const removal = useConfirmation<InventoryItem>(busy || !inventory, (item) => deleteItem(item.id), "Could not remove item");
 
   const [folderDialog, setFolderDialog] = useState<FolderDialog | null>(null);
   const [folderName, setFolderName] = useState("");
@@ -120,10 +107,7 @@ export default function InventoryScreen() {
 
   const moveOptions = [
     { id: ROOT_DESTINATION, label: "Inventory root" },
-    ...(inventory?.folders ?? []).map((folder) => ({
-      id: folder.id,
-      label: folder.name,
-    })),
+    ...(inventory?.folders ?? []).map((folder) => ({ id: folder.id, label: folder.name })),
   ].filter((option) => option.id !== (movingItem?.folder_id ?? ROOT_DESTINATION));
 
   const totalItems = inventory?.items.length ?? 0;
@@ -165,11 +149,7 @@ export default function InventoryScreen() {
     const draft = item ? toInventoryDraft(item) : EMPTY_DRAFT;
 
     setFormError(null);
-    setEditor({
-      itemId: item?.id,
-      draft,
-      initialDraft: draft,
-    });
+    setEditor({ itemId: item?.id, draft, initialDraft: draft });
   }
 
   function openMoveDialog(item: InventoryItem) {
@@ -187,9 +167,7 @@ export default function InventoryScreen() {
     const folderId = destinationId === ROOT_DESTINATION ? null : destinationId;
 
     try {
-      await updateItem(item.id, {
-        folder_id: folderId,
-      });
+      await updateItem(item.id, { folder_id: folderId });
 
       setMovingItem(null);
     } catch (error) {
@@ -245,13 +223,7 @@ export default function InventoryScreen() {
         setEditor(null);
         await request;
       } else {
-        const request = persistItem(
-          {
-            ...input,
-            folder_id: currentFolderId,
-          },
-          editor.draft.catalogId,
-        );
+        const request = persistItem({ ...input, folder_id: currentFolderId }, editor.draft.catalogId);
 
         setEditor(null);
         await request;
@@ -278,12 +250,7 @@ export default function InventoryScreen() {
     if (busy || !linkedListId) return;
 
     setRestockError(null);
-    setRestockDraft({
-      item,
-      listId: linkedListId,
-      listName: link.linkedListName,
-      quantity: "",
-    });
+    setRestockDraft({ item, listId: linkedListId, listName: link.linkedListName, quantity: "" });
   }
 
   async function confirmRestock() {
@@ -303,28 +270,9 @@ export default function InventoryScreen() {
   useScreenActions(
     inventory && userId && !loading && !error && !activeFolder
       ? [
-          {
-            id: "add-item",
-            label: "Add Item",
-            enabled: !busy,
-            onPress: () => openItemEditor(),
-          },
-          {
-            id: "create-folder",
-            label: "New Folder",
-            enabled: !busy,
-            onPress: () => openFolderDialog({ mode: "create" }),
-          },
-          ...(matchKey
-            ? [
-                {
-                  id: "match-items",
-                  label: "Match Items",
-                  enabled: !busy,
-                  onPress: () => setMatchDialogKey(matchKey),
-                },
-              ]
-            : []),
+          { id: "add-item", label: "Add Item", enabled: !busy, onPress: () => openItemEditor() },
+          { id: "create-folder", label: "New Folder", enabled: !busy, onPress: () => openFolderDialog({ mode: "create" }) },
+          ...(matchKey ? [{ id: "match-items", label: "Match Items", enabled: !busy, onPress: () => setMatchDialogKey(matchKey) }] : []),
           {
             id: linkedListId ? "unlink-list" : "link-list",
             label: linkedListId ? "Unlink List" : "Link List",
@@ -366,10 +314,7 @@ export default function InventoryScreen() {
     );
   }
 
-  const dialogState = {
-    busy: mutating,
-    disabled: busy || !inventory,
-  };
+  const dialogState = { busy: mutating, disabled: busy || !inventory };
 
   return (
     <SafeAreaView style={sharedStyles.screen}>
@@ -379,15 +324,7 @@ export default function InventoryScreen() {
         label={inventory?.space_name}
         title={inventory?.name}
         summary={stockSummary}
-        connection={
-          userId
-            ? {
-                refreshing,
-                refreshError,
-                ready: !!inventory && !loading && !error,
-              }
-            : undefined
-        }
+        connection={userId ? { refreshing, refreshError, ready: !!inventory && !loading && !error } : undefined}
         animatedStyle={compactHeaderStyle}
       />
 
@@ -396,11 +333,7 @@ export default function InventoryScreen() {
           visible
           title={editor.itemId ? "Edit item" : "Add item"}
           draft={editor.draft}
-          suggestionScope={
-            !editor.itemId && inventory && linkedListId
-              ? { resourceType: "inventory", resourceId: inventory.id }
-              : undefined
-          }
+          suggestionScope={!editor.itemId && inventory && linkedListId ? { resourceType: "inventory", resourceId: inventory.id } : undefined}
           confirmLabel={editor.itemId ? "Save" : "Add"}
           {...dialogState}
           error={formError}
@@ -449,11 +382,7 @@ export default function InventoryScreen() {
       <MessageDialog
         visible={folderDialog?.mode === "delete"}
         title="Delete folder?"
-        message={
-          folderDialog?.mode === "delete"
-            ? `Delete "${folderDialog.folder.name}"? Its items will be kept in the inventory.`
-            : ""
-        }
+        message={folderDialog?.mode === "delete" ? `Delete "${folderDialog.folder.name}"? Its items will be kept in the inventory.` : ""}
         confirmLabel="Delete"
         destructive
         {...dialogState}
@@ -463,12 +392,7 @@ export default function InventoryScreen() {
       />
 
       {inventory && matchKey && matchDialogKey === matchKey && (
-        <InventoryMatchDialog
-          inventoryId={inventory.id}
-          busy={busy}
-          onConfirm={confirmMatch}
-          onClose={() => setMatchDialogKey(null)}
-        />
+        <InventoryMatchDialog inventoryId={inventory.id} busy={busy} onConfirm={confirmMatch} onClose={() => setMatchDialogKey(null)} />
       )}
 
       <SelectionDialog
@@ -488,9 +412,7 @@ export default function InventoryScreen() {
         visible={link.dialog === "unlink"}
         title={linkedListId ? "Unlink List?" : "No list linked"}
         message={
-          linkedListId
-            ? "Remove the connection? Both resources and their items will be preserved."
-            : "This inventory is not linked to a list."
+          linkedListId ? "Remove the connection? Both resources and their items will be preserved." : "This inventory is not linked to a list."
         }
         confirmLabel={linkedListId ? "Unlink" : "OK"}
         destructive={!!linkedListId}
@@ -541,37 +463,22 @@ export default function InventoryScreen() {
           />
 
           <View style={sharedStyles.resourceSection}>
-            <InventorySummary
-              totalItems={totalItems}
-              folderCount={inventory.folders.length}
-              lowStockCount={lowStockCount}
-            />
+            <InventorySummary totalItems={totalItems} folderCount={inventory.folders.length} lowStockCount={lowStockCount} />
 
             {linkedListId && (
               <LinkedResourceCard
                 label="Linked list"
                 name={link.linkedListName}
-                onPress={() =>
-                  router.replace({
-                    pathname: "/lists/[listId]",
-                    params: { listId: linkedListId },
-                  })
-                }
+                onPress={() => router.replace({ pathname: "/lists/[listId]", params: { listId: linkedListId } })}
               />
             )}
           </View>
 
-          {!activeFolder && reorderError && (
-            <Text style={[sharedStyles.errorText, { marginBottom: spacing.md }]}>{reorderError}</Text>
-          )}
+          {!activeFolder && reorderError && <Text style={[sharedStyles.errorText, { marginBottom: spacing.md }]}>{reorderError}</Text>}
 
           {inventory.folders.length > 0 && (
             <View style={sharedStyles.resourceSection}>
-              <SectionHeading
-                title="Folders"
-                count={inventory.folders.length}
-                reorderable={inventory.folders.length > 1 && !busy && !activeFolder}
-              />
+              <SectionHeading title="Folders" count={inventory.folders.length} reorderable={inventory.folders.length > 1 && !busy && !activeFolder} />
 
               <SortableGroup
                 data={inventory.folders}
@@ -579,12 +486,7 @@ export default function InventoryScreen() {
                 gap={spacing.sm}
                 scrollRef={scrollRef}
                 disabled={busy || !!activeFolder}
-                onReorder={(folders) =>
-                  handleReorder(
-                    () => reorderFolders(folders.map((folder) => folder.id)),
-                    "Could not save folder order.",
-                  )
-                }
+                onReorder={(folders) => handleReorder(() => reorderFolders(folders.map((folder) => folder.id)), "Could not save folder order.")}
                 renderItem={(folder) => (
                   <FolderCard
                     name={folder.name}
@@ -606,11 +508,7 @@ export default function InventoryScreen() {
 
           {rootItems.length > 0 && (
             <View style={sharedStyles.resourceSection}>
-              <SectionHeading
-                title="All Items"
-                count={rootItems.length}
-                reorderable={rootItems.length > 1 && !busy && !activeFolder}
-              />
+              <SectionHeading title="All Items" count={rootItems.length} reorderable={rootItems.length > 1 && !busy && !activeFolder} />
 
               {renderItems(rootItems, scrollRef, null)}
             </View>

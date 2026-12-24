@@ -1,10 +1,7 @@
 import Dialog, { type FormDialogProps } from "@/components/dialogs/Dialog";
 import FormInput from "@/components/ui/FormInput";
 
-type NameDialogProps = FormDialogProps & {
-  value: string;
-  onChangeText: (value: string) => void;
-};
+type NameDialogProps = FormDialogProps & { value: string; onChangeText: (value: string) => void };
 
 export default function NameDialog({ value, onChangeText, ...dialog }: NameDialogProps) {
   const canSubmit = !!value.trim() && !dialog.busy && !dialog.disabled;

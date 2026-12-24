@@ -59,13 +59,6 @@ export default function SortableGroup<T extends { id: string }>({
 }
 
 const styles = StyleSheet.create({
-  draggableItem: {
-    backgroundColor: colors.surface,
-    borderRadius: radius.lg,
-  },
-  dropIndicator: {
-    backgroundColor: colors.selection,
-    borderColor: colors.secondary,
-    borderRadius: radius.lg,
-  },
+  draggableItem: { backgroundColor: colors.surface, borderRadius: radius.lg },
+  dropIndicator: { backgroundColor: colors.selection, borderColor: colors.secondary, borderRadius: radius.lg },
 });

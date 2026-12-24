@@ -22,13 +22,7 @@ export default function ItemNameField({ name, catalogId, scope, editable, onChan
 
   return (
     <>
-      <FormInput
-        label="Item name"
-        value={name}
-        onChangeText={(value) => onChange(value)}
-        editable={editable}
-        autoFocus
-      />
+      <FormInput label="Item name" value={name} onChangeText={(value) => onChange(value)} editable={editable} autoFocus />
 
       {catalogId && (
         <View style={sharedStyles.rowBetween}>

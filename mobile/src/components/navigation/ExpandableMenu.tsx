@@ -9,10 +9,7 @@ import { colors } from "@/theme/colors";
 import { sharedStyles } from "@/theme/styles";
 import { navigation, spacing } from "@/theme/tokens";
 
-type ExpandableMenuProps = {
-  onAdd: () => void;
-  addEnabled: boolean;
-};
+type ExpandableMenuProps = { onAdd: () => void; addEnabled: boolean };
 
 const BUTTON_SIZE = navigation.buttonSize;
 const ADD_WIDTH = 88;
@@ -33,31 +30,18 @@ export default function ExpandableMenu({ onAdd, addEnabled }: ExpandableMenuProp
   const [expanded, setExpanded] = useState(false);
 
   const current = destinations.find((destination) => destination.path === pathname);
-  const showAdd =
-    /^\/spaces\/[^/]+$/.test(pathname) || pathname.startsWith("/lists/") || pathname.startsWith("/inventories/");
+  const showAdd = /^\/spaces\/[^/]+$/.test(pathname) || pathname.startsWith("/lists/") || pathname.startsWith("/inventories/");
 
-  const navigationWidth = progress.interpolate({
-    inputRange: [0, 1],
-    outputRange: [current ? BUTTON_SIZE : 0, destinations.length * BUTTON_SIZE],
-  });
+  const navigationWidth = progress.interpolate({ inputRange: [0, 1], outputRange: [current ? BUTTON_SIZE : 0, destinations.length * BUTTON_SIZE] });
 
-  const inactiveOpacity = progress.interpolate({
-    inputRange: [0, 0.3, 1],
-    outputRange: [0, 0, 1],
-  });
+  const inactiveOpacity = progress.interpolate({ inputRange: [0, 0.3, 1], outputRange: [0, 0, 1] });
 
   useEffect(() => {
     setExpanded(false);
   }, [pathname]);
 
   useEffect(() => {
-    const animation = Animated.spring(progress, {
-      toValue: expanded ? 1 : 0,
-      stiffness: 220,
-      damping: 24,
-      mass: 1,
-      useNativeDriver: false,
-    });
+    const animation = Animated.spring(progress, { toValue: expanded ? 1 : 0, stiffness: 220, damping: 24, mass: 1, useNativeDriver: false });
 
     animation.start();
 
@@ -69,10 +53,7 @@ export default function ExpandableMenu({ onAdd, addEnabled }: ExpandableMenuProp
   }
 
   return (
-    <View
-      pointerEvents="box-none"
-      style={[styles.container, { bottom: Math.max(insets.bottom, navigation.bottomMargin) }]}
-    >
+    <View pointerEvents="box-none" style={[styles.container, { bottom: Math.max(insets.bottom, navigation.bottomMargin) }]}>
       <View style={styles.dock}>
         <View style={styles.menu}>
           <Animated.View style={[styles.navigation, { width: navigationWidth }]}>
@@ -80,21 +61,13 @@ export default function ExpandableMenu({ onAdd, addEnabled }: ExpandableMenuProp
               const Icon = destination.Icon;
               const active = current?.id === destination.id;
 
-              const translateX = active
-                ? progress.interpolate({
-                    inputRange: [0, 1],
-                    outputRange: [0, index * BUTTON_SIZE],
-                  })
-                : index * BUTTON_SIZE;
+              const translateX = active ? progress.interpolate({ inputRange: [0, 1], outputRange: [0, index * BUTTON_SIZE] }) : index * BUTTON_SIZE;
 
               return (
                 <Animated.View
                   key={destination.id}
                   pointerEvents={expanded || active ? "auto" : "none"}
-                  style={[
-                    styles.navigationItem,
-                    { opacity: active ? 1 : inactiveOpacity, transform: [{ translateX }] },
-                  ]}
+                  style={[styles.navigationItem, { opacity: active ? 1 : inactiveOpacity, transform: [{ translateX }] }]}
                 >
                   <Pressable
                     style={styles.button}
@@ -139,12 +112,7 @@ export default function ExpandableMenu({ onAdd, addEnabled }: ExpandableMenuProp
 }
 
 const styles = StyleSheet.create({
-  container: {
-    position: "absolute",
-    left: 0,
-    right: 0,
-    alignItems: "center",
-  },
+  container: { position: "absolute", left: 0, right: 0, alignItems: "center" },
   menu: {
     ...sharedStyles.row,
     ...sharedStyles.outline,
@@ -153,26 +121,10 @@ const styles = StyleSheet.create({
     borderRadius: navigation.height / 2,
     overflow: "hidden",
   },
-  navigation: {
-    height: BUTTON_SIZE,
-    overflow: "hidden",
-  },
-  navigationItem: {
-    position: "absolute",
-    left: 0,
-    top: 0,
-    width: BUTTON_SIZE,
-    height: BUTTON_SIZE,
-  },
-  button: {
-    ...sharedStyles.center,
-    width: BUTTON_SIZE,
-    height: BUTTON_SIZE,
-  },
-  dock: {
-    ...sharedStyles.row,
-    gap: spacing.sm,
-  },
+  navigation: { height: BUTTON_SIZE, overflow: "hidden" },
+  navigationItem: { position: "absolute", left: 0, top: 0, width: BUTTON_SIZE, height: BUTTON_SIZE },
+  button: { ...sharedStyles.center, width: BUTTON_SIZE, height: BUTTON_SIZE },
+  dock: { ...sharedStyles.row, gap: spacing.sm },
   addBubble: {
     ...sharedStyles.center,
     width: ADD_WIDTH,

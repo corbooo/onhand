@@ -8,25 +8,10 @@ import { colors } from "@/theme/colors";
 import { sharedStyles } from "@/theme/styles";
 import { fontSize, layout, radius, spacing } from "@/theme/tokens";
 
-export type DropdownAction = {
-  label: string;
-  onPress: () => void;
-  icon?: ReactNode;
-  color?: string;
-  destructive?: boolean;
-};
-type DropdownMenuProps = {
-  trigger?: ReactNode;
-  actions: DropdownAction[];
-  disabled?: boolean;
-};
+export type DropdownAction = { label: string; onPress: () => void; icon?: ReactNode; color?: string; destructive?: boolean };
+type DropdownMenuProps = { trigger?: ReactNode; actions: DropdownAction[]; disabled?: boolean };
 
-type Anchor = {
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-};
+type Anchor = { x: number; y: number; width: number; height: number };
 
 const MENU_WIDTH = 240;
 const ACTION_HEIGHT = layout.touchTarget;
@@ -49,9 +34,7 @@ export default function DropdownMenu({
   const menuWidth = Math.min(MENU_WIDTH, width - SCREEN_MARGIN * 2);
   const menuHeight = actions.length * ACTION_HEIGHT + MENU_PADDING * 2 + 2;
 
-  const left = anchor
-    ? Math.max(SCREEN_MARGIN, Math.min(anchor.x + anchor.width - menuWidth, width - menuWidth - SCREEN_MARGIN))
-    : 0;
+  const left = anchor ? Math.max(SCREEN_MARGIN, Math.min(anchor.x + anchor.width - menuWidth, width - menuWidth - SCREEN_MARGIN)) : 0;
 
   const top = anchor
     ? anchor.y + anchor.height + MENU_GAP + menuHeight <= height - SCREEN_MARGIN
@@ -89,13 +72,7 @@ export default function DropdownMenu({
         {trigger}
       </Pressable>
 
-      <Modal
-        visible={anchor !== null}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setAnchor(null)}
-        onDismiss={handleDismiss}
-      >
+      <Modal visible={anchor !== null} transparent animationType="fade" onRequestClose={() => setAnchor(null)} onDismiss={handleDismiss}>
         <View style={styles.overlay}>
           <Pressable style={StyleSheet.absoluteFill} onPress={() => setAnchor(null)} />
 
@@ -110,12 +87,7 @@ export default function DropdownMenu({
                 >
                   {action.icon}
 
-                  <Text
-                    style={[
-                      styles.actionText,
-                      { color: action.destructive ? colors.danger : (action.color ?? colors.text) },
-                    ]}
-                  >
+                  <Text style={[styles.actionText, { color: action.destructive ? colors.danger : (action.color ?? colors.text) }]}>
                     {action.label}
                   </Text>
                 </Pressable>
@@ -129,9 +101,7 @@ export default function DropdownMenu({
 }
 
 const styles = StyleSheet.create({
-  overlay: {
-    flex: 1,
-  },
+  overlay: { flex: 1 },
   menu: {
     position: "absolute",
     backgroundColor: colors.surface,
@@ -141,19 +111,7 @@ const styles = StyleSheet.create({
     padding: MENU_PADDING,
     elevation: 8,
   },
-  action: {
-    ...sharedStyles.row,
-    height: ACTION_HEIGHT,
-    gap: spacing.md,
-    paddingHorizontal: spacing.sm,
-    borderRadius: radius.sm,
-  },
-  actionText: {
-    flex: 1,
-    fontSize: fontSize.body,
-    fontWeight: "500",
-  },
-  pressed: {
-    backgroundColor: colors.border,
-  },
+  action: { ...sharedStyles.row, height: ACTION_HEIGHT, gap: spacing.md, paddingHorizontal: spacing.sm, borderRadius: radius.sm },
+  actionText: { flex: 1, fontSize: fontSize.body, fontWeight: "500" },
+  pressed: { backgroundColor: colors.border },
 });

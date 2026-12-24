@@ -37,10 +37,7 @@ class LocalIntegrationTests(unittest.TestCase):
     def create_user(cls):
         email = f"onhand-test-{uuid4().hex}@example.com"
         response = httpx.post(
-            f"{cls.auth_url}/signup",
-            headers={"apikey": cls.auth_key},
-            json={"email": email, "password": secrets.token_urlsafe(24)},
-            timeout=10,
+            f"{cls.auth_url}/signup", headers={"apikey": cls.auth_key}, json={"email": email, "password": secrets.token_urlsafe(24)}, timeout=10
         )
         if response.status_code not in (200, 201):
             raise RuntimeError(f"Local test signup failed: HTTP {response.status_code}")
@@ -91,13 +88,7 @@ class LocalIntegrationTests(unittest.TestCase):
         shopping_list = self.request("POST", f"{base}/lists", self.member, 201, {"name": "Groceries"})
         inventory = self.request("POST", f"{base}/inventories", self.member, 201, {"name": "Pantry"})
         if linked:
-            self.request(
-                "PATCH",
-                f"/inventories/{inventory['id']}/linked-list",
-                self.member,
-                200,
-                {"linked_list_id": shopping_list["id"]},
-            )
+            self.request("PATCH", f"/inventories/{inventory['id']}/linked-list", self.member, 200, {"linked_list_id": shopping_list["id"]})
         return shopping_list["id"], inventory["id"]
 
     def items_by_id(self, path, user=None):
@@ -186,13 +177,7 @@ class LocalIntegrationTests(unittest.TestCase):
         ip = f"/inventories/{inventory['id']}"
         folder = self.request("POST", f"{ip}/folders", owner, 201, {"name": "Shelf"})
         self.request("POST", f"{ip}/items", owner, 422, {"name": "Invalid", "low_stock_threshold": 2})
-        stock = self.request(
-            "POST",
-            f"{ip}/items",
-            member,
-            201,
-            {"name": "Rice", "quantity": 3, "low_stock_threshold": 1, "folder_id": folder["id"]},
-        )
+        stock = self.request("POST", f"{ip}/items", member, 201, {"name": "Rice", "quantity": 3, "low_stock_threshold": 1, "folder_id": folder["id"]})
         self.request("PATCH", f"{ip}/items/{stock['id']}", owner, 422, {"quantity": None})
         self.request("DELETE", f"{ip}/folders/{folder['id']}", member, 204)
         self.assertIsNone(self.items_by_id(ip)[stock["id"]]["folder_id"])
@@ -311,18 +296,7 @@ class LocalIntegrationTests(unittest.TestCase):
         list_id, inventory_id = self.create_list_and_inventory(linked=True)
         lp, ip = f"/lists/{list_id}", f"/inventories/{inventory_id}"
 
-        stock = self.request(
-            "POST",
-            f"{ip}/items",
-            owner,
-            201,
-            {
-                "name": "Milk",
-                "quantity": 1,
-                "unit": "cartons",
-                "low_stock_threshold": 2,
-            },
-        )
+        stock = self.request("POST", f"{ip}/items", owner, 201, {"name": "Milk", "quantity": 1, "unit": "cartons", "low_stock_threshold": 2})
 
         path = f"{ip}/items/{stock['id']}/restock"
         payload = {"list_id": list_id, "quantity": 2}
@@ -331,14 +305,7 @@ class LocalIntegrationTests(unittest.TestCase):
         item = self.request("POST", path, member, 201, payload)
         self.request("POST", path, member, 409, payload)
 
-        self.assert_fields(
-            item,
-            name="Milk",
-            quantity=2,
-            unit="cartons",
-            checked=False,
-            saved_for_later=False,
-        )
+        self.assert_fields(item, name="Milk", quantity=2, unit="cartons", checked=False, saved_for_later=False)
 
         self.assertEqual(self.items_by_id(ip)[stock["id"]], stock)
         self.assertEqual(set(self.items_by_id(lp)), {item["id"]})
@@ -347,13 +314,7 @@ class LocalIntegrationTests(unittest.TestCase):
 
         self.request("PATCH", item_path, member, 200, {"checked": True})
 
-        self.request(
-            "POST",
-            f"{item_path}/transfer",
-            member,
-            204,
-            {"inventory_id": inventory_id},
-        )
+        self.request("POST", f"{item_path}/transfer", member, 204, {"inventory_id": inventory_id})
 
         self.assert_fields(self.items_by_id(ip)[stock["id"]], quantity=3)
         self.assertEqual(self.items_by_id(lp), {})
@@ -365,58 +326,22 @@ class LocalIntegrationTests(unittest.TestCase):
 
         milk = self.request("POST", f"{lp}/items", owner, 200, {"name": "Milk"})
 
-        suggestion = self.request(
-            "GET",
-            f"/items/suggestions?resource_type=inventory&resource_id={inventory_id}&q=mi",
-            owner,
-        )[0]
+        suggestion = self.request("GET", f"/items/suggestions?resource_type=inventory&resource_id={inventory_id}&q=mi", owner)[0]
 
-        stock = self.request(
-            "POST",
-            f"{ip}/items",
-            owner,
-            201,
-            {
-                **suggestion,
-                "quantity": 3,
-                "unit": "cartons",
-                "notes": "Keep refrigerated",
-            },
-        )
+        stock = self.request("POST", f"{ip}/items", owner, 201, {**suggestion, "quantity": 3, "unit": "cartons", "notes": "Keep refrigerated"})
 
-        self.request(
-            "PATCH",
-            f"{ip}/linked-list",
-            owner,
-            200,
-            {"linked_list_id": None},
-        )
+        self.request("PATCH", f"{ip}/linked-list", owner, 200, {"linked_list_id": None})
 
         self.assertEqual(self.items_by_id(ip)[stock["id"]], stock)
         self.assertEqual(self.items_by_id(lp)[milk["id"]], milk)
 
-        self.request(
-            "PATCH",
-            f"{lp}/items/{milk['id']}",
-            owner,
-            200,
-            {"name": "Whole milk"},
-        )
+        self.request("PATCH", f"{lp}/items/{milk['id']}", owner, 200, {"name": "Whole milk"})
 
         self.assertEqual(self.items_by_id(ip)[stock["id"]], stock)
 
-        self.request(
-            "PATCH",
-            f"{ip}/items/{stock['id']}",
-            owner,
-            200,
-            {"name": "Skim milk"},
-        )
+        self.request("PATCH", f"{ip}/items/{stock['id']}", owner, 200, {"name": "Skim milk"})
 
-        self.assert_fields(
-            self.items_by_id(lp)[milk["id"]],
-            name="Whole milk",
-        )
+        self.assert_fields(self.items_by_id(lp)[milk["id"]], name="Whole milk")
 
         stock_path = f"{ip}/items/{stock['id']}"
         milk_path = f"{lp}/items/{milk['id']}"
@@ -434,35 +359,17 @@ class LocalIntegrationTests(unittest.TestCase):
         self.request("PATCH", link_path, owner, 200, {"linked_list_id": list_id})
         self.request("PATCH", milk_path, owner, 200, {"name": "Milk 2%"})
 
-        self.assertEqual(
-            self.items_by_id(ip)[stock["id"]],
-            {**stock, "name": "Milk 2%"},
-        )
+        self.assertEqual(self.items_by_id(ip)[stock["id"]], {**stock, "name": "Milk 2%"})
 
         space_id = self.request("GET", lp, owner)["space_id"]
 
-        new_list = self.request(
-            "POST",
-            f"/spaces/{space_id}/lists",
-            owner,
-            201,
-            {"name": "New shopping list"},
-        )
+        new_list = self.request("POST", f"/spaces/{space_id}/lists", owner, 201, {"name": "New shopping list"})
 
-        self.request(
-            "PATCH",
-            link_path,
-            owner,
-            200,
-            {"linked_list_id": new_list["id"]},
-        )
+        self.request("PATCH", link_path, owner, 200, {"linked_list_id": new_list["id"]})
 
         self.request("PATCH", milk_path, owner, 200, {"name": "Skim milk"})
 
-        self.assertEqual(
-            self.items_by_id(ip)[stock["id"]],
-            {**stock, "name": "Milk 2%"},
-        )
+        self.assertEqual(self.items_by_id(ip)[stock["id"]], {**stock, "name": "Milk 2%"})
 
     def test_delete_linked_list(self):
         owner = self.owner
@@ -471,54 +378,26 @@ class LocalIntegrationTests(unittest.TestCase):
 
         space_id = self.request("GET", lp, owner)["space_id"]
 
-        other = self.request(
-            "POST",
-            f"/spaces/{space_id}/inventories",
-            owner,
-            201,
-            {"name": "Fridge"},
-        )
+        other = self.request("POST", f"/spaces/{space_id}/inventories", owner, 201, {"name": "Fridge"})
 
         other_ip = f"/inventories/{other['id']}"
 
-        self.request(
-            "PATCH",
-            f"{other_ip}/linked-list",
-            owner,
-            200,
-            {"linked_list_id": list_id},
-        )
+        self.request("PATCH", f"{other_ip}/linked-list", owner, 200, {"linked_list_id": list_id})
 
         milk = self.request("POST", f"{lp}/items", owner, 200, {"name": "Milk"})
 
         stocks = []
 
         for current_id, quantity in ((inventory_id, 3), (other["id"], 5)):
-            suggestion = self.request(
-                "GET",
-                f"/items/suggestions?resource_type=inventory&resource_id={current_id}&q=mi",
-                owner,
-            )[0]
+            suggestion = self.request("GET", f"/items/suggestions?resource_type=inventory&resource_id={current_id}&q=mi", owner)[0]
 
-            stock = self.request(
-                "POST",
-                f"/inventories/{current_id}/items",
-                owner,
-                201,
-                {**suggestion, "quantity": quantity, "unit": "cartons"},
-            )
+            stock = self.request("POST", f"/inventories/{current_id}/items", owner, 201, {**suggestion, "quantity": quantity, "unit": "cartons"})
 
             stocks.append(stock)
 
         first, second = stocks
 
-        self.request(
-            "PATCH",
-            f"{lp}/items/{milk['id']}",
-            owner,
-            200,
-            {"name": "Whole milk"},
-        )
+        self.request("PATCH", f"{lp}/items/{milk['id']}", owner, 200, {"name": "Whole milk"})
 
         self.assert_fields(self.items_by_id(ip)[first["id"]], name="Whole milk")
         self.assert_fields(self.items_by_id(other_ip)[second["id"]], name="Whole milk")
@@ -529,21 +408,8 @@ class LocalIntegrationTests(unittest.TestCase):
             detail = self.request("GET", path, owner)
 
             self.assertIsNone(detail["linked_list_id"])
-            self.assertEqual(
-                detail["items"],
-                [{**stock, "name": "Whole milk"}],
-            )
+            self.assertEqual(detail["items"], [{**stock, "name": "Whole milk"}])
 
-        self.request(
-            "PATCH",
-            f"{ip}/items/{first['id']}",
-            owner,
-            200,
-            {"name": "Skim milk"},
-        )
+        self.request("PATCH", f"{ip}/items/{first['id']}", owner, 200, {"name": "Skim milk"})
 
-        self.assert_fields(
-            self.items_by_id(other_ip)[second["id"]],
-            name="Whole milk",
-            quantity=5,
-        )
+        self.assert_fields(self.items_by_id(other_ip)[second["id"]], name="Whole milk", quantity=5)

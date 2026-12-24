@@ -30,9 +30,7 @@ import { radius, spacing } from "@/theme/tokens";
 
 type SortOrder = "default" | "asc" | "desc";
 type ResourceFilter = "all" | ResourceType;
-type ResourceEditor = { name: string } & (
-  { mode: "create"; type: ResourceType } | { mode: "rename"; resource: SpaceResource }
-);
+type ResourceEditor = { name: string } & ({ mode: "create"; type: ResourceType } | { mode: "rename"; resource: SpaceResource });
 
 const RESOURCE_FILTERS = [
   { value: "all", label: "All" },
@@ -44,8 +42,7 @@ export default function SpaceDetailScreen() {
   const { spaceId } = useLocalSearchParams<{ spaceId: string }>();
   const { spaces, userId, authLoading } = useSpaces();
   const { handleScroll, handleHeaderLayout, compactHeaderStyle } = useCollapsibleTopBar();
-  const { resources, loading, refreshing, error, refreshError, busy, mutating, saveResource, removeResource } =
-    useSpaceResources(spaceId);
+  const { resources, loading, refreshing, error, refreshError, busy, mutating, saveResource, removeResource } = useSpaceResources(spaceId);
 
   const [editor, setEditor] = useState<ResourceEditor | null>(null);
   const [nameError, setNameError] = useState<string | null>(null);
@@ -61,25 +58,18 @@ export default function SpaceDetailScreen() {
   const sortedResources =
     sortOrder === "default"
       ? resources
-      : [...resources].sort((a, b) =>
-          sortOrder === "asc" ? a.name.localeCompare(b.name) : b.name.localeCompare(a.name),
-        );
+      : [...resources].sort((a, b) => (sortOrder === "asc" ? a.name.localeCompare(b.name) : b.name.localeCompare(a.name)));
 
   const listCount = resources.filter((resource) => resource.type === "list").length;
   const inventoryCount = resources.length - listCount;
-  const visibleResources =
-    filter === "all" ? sortedResources : sortedResources.filter((resource) => resource.type === filter);
+  const visibleResources = filter === "all" ? sortedResources : sortedResources.filter((resource) => resource.type === filter);
   const canCreate = !!userId && !!spaceId && !authLoading && !loading && !error && !busy;
 
   function openResourceEditor(target: ResourceType | SpaceResource) {
     if (busy) return;
 
     setNameError(null);
-    setEditor(
-      typeof target === "string"
-        ? { mode: "create", type: target, name: "" }
-        : { mode: "rename", resource: target, name: target.name },
-    );
+    setEditor(typeof target === "string" ? { mode: "create", type: target, name: "" } : { mode: "rename", resource: target, name: target.name });
   }
 
   async function saveEditor() {
@@ -102,18 +92,8 @@ export default function SpaceDetailScreen() {
   }
 
   useScreenActions([
-    {
-      id: "create-list",
-      label: "New List",
-      enabled: canCreate,
-      onPress: () => openResourceEditor("list"),
-    },
-    {
-      id: "create-inventory",
-      label: "New Inventory",
-      enabled: canCreate,
-      onPress: () => openResourceEditor("inventory"),
-    },
+    { id: "create-list", label: "New List", enabled: canCreate, onPress: () => openResourceEditor("list") },
+    { id: "create-inventory", label: "New Inventory", enabled: canCreate, onPress: () => openResourceEditor("inventory") },
     { id: "create-folder", label: "New Folder", enabled: false },
   ]);
 
@@ -128,13 +108,7 @@ export default function SpaceDetailScreen() {
         animatedStyle={compactHeaderStyle}
         trailing={
           userId && space && !space.is_personal ? (
-            <Link
-              href={{
-                pathname: "/spaces/[spaceId]/manage",
-                params: { spaceId },
-              }}
-              asChild
-            >
+            <Link href={{ pathname: "/spaces/[spaceId]/manage", params: { spaceId } }} asChild>
               <Pressable style={styles.manageButton}>
                 <SettingsIcon width={24} height={24} color={colors.secondary} />
               </Pressable>
@@ -233,11 +207,7 @@ export default function SpaceDetailScreen() {
                   const selected = filter === value;
 
                   return (
-                    <Pressable
-                      key={value}
-                      onPress={() => setFilter(value)}
-                      style={[styles.filter, selected && styles.selectedFilter]}
-                    >
+                    <Pressable key={value} onPress={() => setFilter(value)} style={[styles.filter, selected && styles.selectedFilter]}>
                       <Text style={[sharedStyles.caption, selected && styles.selectedFilterText]}>{label}</Text>
                     </Pressable>
                   );
@@ -246,17 +216,9 @@ export default function SpaceDetailScreen() {
 
               {visibleResources.length === 0 ? (
                 <EmptyState
-                  title={
-                    filter === "list"
-                      ? "No lists yet"
-                      : filter === "inventory"
-                        ? "No inventories yet"
-                        : "Nothing here yet"
-                  }
+                  title={filter === "list" ? "No lists yet" : filter === "inventory" ? "No inventories yet" : "Nothing here yet"}
                   hint={filter === "inventory" ? "Create your first inventory" : "Create your first list"}
-                  onPress={
-                    canCreate ? () => openResourceEditor(filter === "inventory" ? "inventory" : "list") : undefined
-                  }
+                  onPress={canCreate ? () => openResourceEditor(filter === "inventory" ? "inventory" : "list") : undefined}
                 />
               ) : (
                 visibleResources.map((resource) => (
@@ -278,11 +240,7 @@ export default function SpaceDetailScreen() {
 }
 
 const styles = StyleSheet.create({
-  summary: {
-    ...sharedStyles.row,
-    gap: spacing.sm,
-    marginBottom: spacing.lg,
-  },
+  summary: { ...sharedStyles.row, gap: spacing.sm, marginBottom: spacing.lg },
   manageButton: {
     ...sharedStyles.iconTarget,
     ...sharedStyles.outline,
@@ -290,12 +248,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.spaceSurface,
     borderColor: colors.spaceBorder,
   },
-  filters: {
-    ...sharedStyles.row,
-    gap: spacing.sm,
-    marginBottom: spacing.sm,
-    flexWrap: "wrap",
-  },
+  filters: { ...sharedStyles.row, gap: spacing.sm, marginBottom: spacing.sm, flexWrap: "wrap" },
   filter: {
     ...sharedStyles.outline,
     backgroundColor: colors.surface,
@@ -305,12 +258,6 @@ const styles = StyleSheet.create({
     minHeight: 36,
     justifyContent: "center",
   },
-  selectedFilter: {
-    backgroundColor: colors.selection,
-    borderColor: colors.borderCool,
-  },
-  selectedFilterText: {
-    color: colors.secondary,
-    fontWeight: "600",
-  },
+  selectedFilter: { backgroundColor: colors.selection, borderColor: colors.borderCool },
+  selectedFilterText: { color: colors.secondary, fontWeight: "600" },
 });

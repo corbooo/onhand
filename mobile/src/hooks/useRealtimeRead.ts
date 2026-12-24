@@ -37,11 +37,7 @@ function matchesChange(readKey: string, change: RealtimeEvent) {
   );
 }
 
-export function useRealtimeRead(
-  readKey: string | null,
-  startRead: () => CachedReadHandle | undefined,
-  canRefresh?: () => boolean,
-) {
+export function useRealtimeRead(readKey: string | null, startRead: () => CachedReadHandle | undefined, canRefresh?: () => boolean) {
   const { subscribe } = useRealtime();
   const currentRead = useRef<CachedReadHandle | undefined>(undefined);
   const refreshRequest = useRef<(() => void) | null>(null);

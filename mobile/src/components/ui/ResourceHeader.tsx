@@ -6,13 +6,7 @@ import { colors } from "@/theme/colors";
 import { sharedStyles } from "@/theme/styles";
 import { radius } from "@/theme/tokens";
 
-type ResourceHeaderProps = {
-  icon: ReactNode;
-  spaceName: string;
-  title: string;
-  summary?: ReactNode;
-  onLayout?: (event: LayoutChangeEvent) => void;
-};
+type ResourceHeaderProps = { icon: ReactNode; spaceName: string; title: string; summary?: ReactNode; onLayout?: (event: LayoutChangeEvent) => void };
 
 export default function ResourceHeader({ icon, spaceName, title, summary, onLayout }: ResourceHeaderProps) {
   return (
@@ -30,10 +24,4 @@ export default function ResourceHeader({ icon, spaceName, title, summary, onLayo
   );
 }
 
-const styles = StyleSheet.create({
-  icon: {
-    ...sharedStyles.iconTarget,
-    backgroundColor: colors.surface,
-    borderRadius: radius.sm,
-  },
-});
+const styles = StyleSheet.create({ icon: { ...sharedStyles.iconTarget, backgroundColor: colors.surface, borderRadius: radius.sm } });

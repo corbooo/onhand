@@ -23,31 +23,19 @@ type ResourceChange = {
   linkedListIds?: string[];
 };
 
-type SpaceChange = {
-  type: "space";
-  spaceId: string;
-  operation: ChangeOperation;
-};
+type SpaceChange = { type: "space"; spaceId: string; operation: ChangeOperation };
 
-type InvitationChange = {
-  type: "invitations";
-  spaceId: string;
-  operation: ChangeOperation;
-};
+type InvitationChange = { type: "invitations"; spaceId: string; operation: ChangeOperation };
 
 export type RealtimeChange = ResourceChange | SpaceChange | InvitationChange;
 
-type ResyncEvent = {
-  type: "resync";
-};
+type ResyncEvent = { type: "resync" };
 
 export type RealtimeEvent = RealtimeChange | ResyncEvent;
 
 type ChangeListener = (change: RealtimeEvent) => void;
 
-type RealtimeContextValue = {
-  subscribe: (listener: ChangeListener) => () => void;
-};
+type RealtimeContextValue = { subscribe: (listener: ChangeListener) => () => void };
 
 const RealtimeContext = createContext<RealtimeContextValue | null>(null);
 
@@ -56,10 +44,7 @@ function isRealtimeChange(value: unknown): value is RealtimeChange {
 
   const change = value as Partial<RealtimeChange>;
 
-  if (
-    typeof change.spaceId !== "string" ||
-    (change.operation !== "INSERT" && change.operation !== "UPDATE" && change.operation !== "DELETE")
-  ) {
+  if (typeof change.spaceId !== "string" || (change.operation !== "INSERT" && change.operation !== "UPDATE" && change.operation !== "DELETE")) {
     return false;
   }
 
@@ -71,8 +56,7 @@ function isRealtimeChange(value: unknown): value is RealtimeChange {
     (change.type === "list" || change.type === "inventory") &&
     typeof change.resourceId === "string" &&
     (change.summaryChanged === undefined || typeof change.summaryChanged === "boolean") &&
-    (change.linkedListIds === undefined ||
-      (Array.isArray(change.linkedListIds) && change.linkedListIds.every((id) => typeof id === "string")))
+    (change.linkedListIds === undefined || (Array.isArray(change.linkedListIds) && change.linkedListIds.every((id) => typeof id === "string")))
   );
 }
 
@@ -143,9 +127,7 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
       if (!active) return;
 
       channel = supabase
-        .channel(`onhand:user:${userId}`, {
-          config: { private: true },
-        })
+        .channel(`onhand:user:${userId}`, { config: { private: true } })
         .on("broadcast", { event: "changed" }, ({ payload }) => {
           if (!active || !isRealtimeChange(payload)) return;
 

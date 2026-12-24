@@ -1,15 +1,5 @@
 import { useState } from "react";
-import {
-  Image,
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from "react-native";
+import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import * as Linking from "expo-linking";
@@ -85,20 +75,12 @@ export default function SignInScreen() {
   async function handleGoogleSignIn() {
     if (loading) return;
 
-    const redirectTo = Linking.createURL("auth/callback", {
-      scheme: "onhand",
-    });
+    const redirectTo = Linking.createURL("auth/callback", { scheme: "onhand" });
 
     setLoading(true);
 
     try {
-      const { data, error } = await supabase.auth.signInWithOAuth({
-        provider: "google",
-        options: {
-          redirectTo,
-          skipBrowserRedirect: true,
-        },
-      });
+      const { data, error } = await supabase.auth.signInWithOAuth({ provider: "google", options: { redirectTo, skipBrowserRedirect: true } });
 
       if (error) throw error;
       if (!data.url) throw new Error("Missing Google sign-in URL");
@@ -129,30 +111,17 @@ export default function SignInScreen() {
         <BackIcon width={20} height={20} color={colors.muted} />
       </Pressable>
 
-      <MessageDialog
-        visible={message !== null}
-        title={message?.title ?? ""}
-        message={message?.message ?? ""}
-        onClose={() => setMessage(null)}
-      />
+      <MessageDialog visible={message !== null} title={message?.title ?? ""} message={message?.message ?? ""} onClose={() => setMessage(null)} />
 
       <KeyboardAvoidingView style={sharedStyles.flexOne} behavior={Platform.OS === "ios" ? "padding" : undefined}>
-        <ScrollView
-          contentContainerStyle={styles.content}
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}
-        >
+        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
           <View style={styles.form}>
             <View style={styles.hero}>
               <OnHandWordmark width="100%" height={76} />
 
-              <Text style={[sharedStyles.title, sharedStyles.centeredText]}>
-                {isSignUp ? "Make it yours." : "Welcome back."}
-              </Text>
+              <Text style={[sharedStyles.title, sharedStyles.centeredText]}>{isSignUp ? "Make it yours." : "Welcome back."}</Text>
               <Text style={[sharedStyles.paragraph, sharedStyles.centeredText]}>
-                {isSignUp
-                  ? "A little more organized. A little more you."
-                  : "Everything you need, right where you left it."}
+                {isSignUp ? "A little more organized. A little more you." : "Everything you need, right where you left it."}
               </Text>
             </View>
 
@@ -181,14 +150,8 @@ export default function SignInScreen() {
               onSubmitEditing={handleSubmit}
             />
 
-            <Pressable
-              style={[sharedStyles.primaryButton, loading && sharedStyles.disabled]}
-              onPress={handleSubmit}
-              disabled={loading}
-            >
-              <Text style={sharedStyles.primaryButtonText}>
-                {loading ? "Please wait..." : isSignUp ? "Create account" : "Sign in"}
-              </Text>
+            <Pressable style={[sharedStyles.primaryButton, loading && sharedStyles.disabled]} onPress={handleSubmit} disabled={loading}>
+              <Text style={sharedStyles.primaryButtonText}>{loading ? "Please wait..." : isSignUp ? "Create account" : "Sign in"}</Text>
             </Pressable>
 
             <View style={styles.separator}>
@@ -197,20 +160,12 @@ export default function SignInScreen() {
               <View style={styles.separatorLine} />
             </View>
 
-            <Pressable
-              style={[styles.googleButton, loading && sharedStyles.disabled]}
-              onPress={handleGoogleSignIn}
-              disabled={loading}
-            >
+            <Pressable style={[styles.googleButton, loading && sharedStyles.disabled]} onPress={handleGoogleSignIn} disabled={loading}>
               <Image source={require("@/assets/images/google.png")} style={styles.googleIcon} resizeMode="contain" />
               <Text style={sharedStyles.itemTitle}>Continue with Google</Text>
             </Pressable>
 
-            <Pressable
-              style={styles.switchButton}
-              disabled={loading}
-              onPress={() => setIsSignUp((current) => !current)}
-            >
+            <Pressable style={styles.switchButton} disabled={loading} onPress={() => setIsSignUp((current) => !current)}>
               <Text style={[sharedStyles.subtitle, sharedStyles.centeredText]}>
                 {isSignUp ? "Already have an account? " : "Don't have an account? "}
                 <Text style={sharedStyles.actionText}>{isSignUp ? "Sign in" : "Sign up"}</Text>
@@ -224,32 +179,11 @@ export default function SignInScreen() {
 }
 
 const styles = StyleSheet.create({
-  content: {
-    flexGrow: 1,
-    justifyContent: "center",
-    alignItems: "center",
-    paddingVertical: spacing.lg,
-  },
-  form: {
-    width: "100%",
-    maxWidth: 400,
-    gap: spacing.md,
-  },
-  hero: {
-    alignItems: "center",
-    gap: spacing.sm,
-    marginBottom: spacing.md,
-  },
-  separator: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.md,
-  },
-  separatorLine: {
-    flex: 1,
-    height: 1,
-    backgroundColor: colors.border,
-  },
+  content: { flexGrow: 1, justifyContent: "center", alignItems: "center", paddingVertical: spacing.lg },
+  form: { width: "100%", maxWidth: 400, gap: spacing.md },
+  hero: { alignItems: "center", gap: spacing.sm, marginBottom: spacing.md },
+  separator: { flexDirection: "row", alignItems: "center", gap: spacing.md },
+  separatorLine: { flex: 1, height: 1, backgroundColor: colors.border },
   googleButton: {
     ...sharedStyles.button,
     ...sharedStyles.row,
@@ -258,11 +192,6 @@ const styles = StyleSheet.create({
     gap: spacing.md,
     backgroundColor: colors.surface,
   },
-  googleIcon: {
-    width: 20,
-    height: 20,
-  },
-  switchButton: {
-    paddingVertical: spacing.sm,
-  },
+  googleIcon: { width: 20, height: 20 },
+  switchButton: { paddingVertical: spacing.sm },
 });

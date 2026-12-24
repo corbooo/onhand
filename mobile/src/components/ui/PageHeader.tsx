@@ -5,13 +5,7 @@ import type { LayoutChangeEvent } from "react-native";
 import { colors } from "@/theme/colors";
 import { sharedStyles } from "@/theme/styles";
 
-type PageHeaderProps = {
-  title: string;
-  icon: ReactNode;
-  subtitle?: string;
-  titleColor?: string;
-  onLayout?: (event: LayoutChangeEvent) => void;
-};
+type PageHeaderProps = { title: string; icon: ReactNode; subtitle?: string; titleColor?: string; onLayout?: (event: LayoutChangeEvent) => void };
 
 export default function PageHeader({ title, icon, subtitle, titleColor = colors.text, onLayout }: PageHeaderProps) {
   return (

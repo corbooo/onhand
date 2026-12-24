@@ -1,13 +1,7 @@
 import type { ReactNode } from "react";
 import type { LayoutChangeEvent } from "react-native";
 import { StyleSheet, Text, View } from "react-native";
-import Animated, {
-  Extrapolation,
-  interpolate,
-  useAnimatedScrollHandler,
-  useAnimatedStyle,
-  useSharedValue,
-} from "react-native-reanimated";
+import Animated, { Extrapolation, interpolate, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue } from "react-native-reanimated";
 
 import ConnectionIndicator from "@/components/ui/ConnectionIndicator";
 import type { ConnectionIndicatorProps } from "@/components/ui/ConnectionIndicator";
@@ -34,12 +28,7 @@ export function useCollapsibleTopBar() {
   const compactHeaderStyle = useAnimatedStyle(() => ({
     opacity:
       headerBottom.value > 0
-        ? interpolate(
-            scrollY.value,
-            [Math.max(0, headerBottom.value - 48), headerBottom.value],
-            [0, 1],
-            Extrapolation.CLAMP,
-          )
+        ? interpolate(scrollY.value, [Math.max(0, headerBottom.value - 48), headerBottom.value], [0, 1], Extrapolation.CLAMP)
         : 0,
   }));
 
@@ -57,16 +46,7 @@ type CollapsibleTopBarProps = {
   animatedStyle: ReturnType<typeof useCollapsibleTopBar>["compactHeaderStyle"];
 };
 
-export default function CollapsibleTopBar({
-  icon,
-  title,
-  label,
-  summary,
-  connection,
-  leading,
-  trailing,
-  animatedStyle,
-}: CollapsibleTopBarProps) {
+export default function CollapsibleTopBar({ icon, title, label, summary, connection, leading, trailing, animatedStyle }: CollapsibleTopBarProps) {
   return (
     <View style={[styles.topBar, !leading && styles.tabBar]}>
       {leading}
@@ -102,30 +82,9 @@ export default function CollapsibleTopBar({
 }
 
 const styles = StyleSheet.create({
-  topBar: {
-    ...sharedStyles.row,
-    gap: spacing.sm,
-    minHeight: 64,
-  },
-  tabBar: {
-    minHeight: layout.touchTarget,
-  },
-  content: {
-    ...sharedStyles.row,
-    flex: 1,
-    minWidth: 0,
-    gap: spacing.md,
-  },
-  icon: {
-    ...sharedStyles.center,
-    ...sharedStyles.outline,
-    width: 44,
-    height: 44,
-    backgroundColor: colors.surface,
-    borderRadius: radius.sm,
-  },
-  details: {
-    ...sharedStyles.itemDetails,
-    gap: 2,
-  },
+  topBar: { ...sharedStyles.row, gap: spacing.sm, minHeight: 64 },
+  tabBar: { minHeight: layout.touchTarget },
+  content: { ...sharedStyles.row, flex: 1, minWidth: 0, gap: spacing.md },
+  icon: { ...sharedStyles.center, ...sharedStyles.outline, width: 44, height: 44, backgroundColor: colors.surface, borderRadius: radius.sm },
+  details: { ...sharedStyles.itemDetails, gap: 2 },
 });

@@ -23,12 +23,7 @@ import { sharedStyles } from "@/theme/styles";
 import { fontSize, layout, spacing } from "@/theme/tokens";
 
 const features = [
-  {
-    Icon: ListIcon,
-    color: colors.primary,
-    title: "Plan with purpose",
-    description: "Create lists for whatever life has in store.",
-  },
+  { Icon: ListIcon, color: colors.primary, title: "Plan with purpose", description: "Create lists for whatever life has in store." },
   {
     Icon: InventoryIcon,
     color: colors.inventory,
@@ -75,11 +70,7 @@ export default function SettingsScreen() {
 
   return (
     <SafeAreaView style={[sharedStyles.screen, sharedStyles.topLevelScreen]}>
-      <CollapsibleTopBar
-        title="Settings"
-        icon={<SettingsIcon width={26} height={26} color={colors.text} />}
-        animatedStyle={compactHeaderStyle}
-      />
+      <CollapsibleTopBar title="Settings" icon={<SettingsIcon width={26} height={26} color={colors.text} />} animatedStyle={compactHeaderStyle} />
 
       <MessageDialog
         visible={signOutOpen}
@@ -121,9 +112,7 @@ export default function SettingsScreen() {
 
               <View style={sharedStyles.itemDetails}>
                 <Text style={sharedStyles.itemTitle}>{session ? "Personal account" : "Not signed in"}</Text>
-                <Text style={sharedStyles.subtitle}>
-                  {session ? (session.user.email ?? "Signed in") : "Sign in to access your workspace"}
-                </Text>
+                <Text style={sharedStyles.subtitle}>{session ? (session.user.email ?? "Signed in") : "Sign in to access your workspace"}</Text>
               </View>
             </View>
 
@@ -160,8 +149,8 @@ export default function SettingsScreen() {
           </View>
 
           <Text style={sharedStyles.paragraph}>
-            Your lists, inventories, and everyday essentials - together in one connected workspace. Onhand is built to
-            help you spend less time organizing the little things.
+            Your lists, inventories, and everyday essentials - together in one connected workspace. Onhand is built to help you spend less time
+            organizing the little things.
           </Text>
 
           <View style={sharedStyles.separator} />
@@ -180,18 +169,14 @@ export default function SettingsScreen() {
         <View style={styles.footer}>
           <CMLogo width={44} height={44} />
 
-          <Text style={[sharedStyles.caption, sharedStyles.centeredText]}>
-            Designed and developed by Corbin Moseman
-          </Text>
+          <Text style={[sharedStyles.caption, sharedStyles.centeredText]}>Designed and developed by Corbin Moseman</Text>
 
           <Text style={sharedStyles.caption}>
             Version {appVersion}
             {buildVersion && ` · Build ${buildVersion}`}
           </Text>
 
-          <Text style={[sharedStyles.caption, sharedStyles.centeredText]}>
-            © {new Date().getFullYear()} Corbin Moseman
-          </Text>
+          <Text style={[sharedStyles.caption, sharedStyles.centeredText]}>© {new Date().getFullYear()} Corbin Moseman</Text>
         </View>
       </Animated.ScrollView>
     </SafeAreaView>
@@ -199,41 +184,12 @@ export default function SettingsScreen() {
 }
 
 const styles = StyleSheet.create({
-  content: {
-    flexGrow: 1,
-    gap: spacing.md,
-  },
-  sectionLabel: {
-    marginTop: spacing.md,
-  },
-  card: {
-    gap: spacing.md,
-  },
-  accountIcon: {
-    ...sharedStyles.roundIconTarget,
-    ...sharedStyles.outline,
-    borderColor: colors.borderCool,
-  },
-  action: {
-    minHeight: layout.touchTarget,
-  },
-  brand: {
-    width: "100%",
-    maxWidth: 220,
-    alignSelf: "center",
-    alignItems: "center",
-    gap: spacing.sm,
-  },
-  tagline: {
-    color: colors.text,
-    fontSize: fontSize.body,
-    fontWeight: "600",
-    textAlign: "center",
-  },
-  footer: {
-    marginTop: "auto",
-    paddingTop: spacing.lg,
-    alignItems: "center",
-    gap: spacing.sm,
-  },
+  content: { flexGrow: 1, gap: spacing.md },
+  sectionLabel: { marginTop: spacing.md },
+  card: { gap: spacing.md },
+  accountIcon: { ...sharedStyles.roundIconTarget, ...sharedStyles.outline, borderColor: colors.borderCool },
+  action: { minHeight: layout.touchTarget },
+  brand: { width: "100%", maxWidth: 220, alignSelf: "center", alignItems: "center", gap: spacing.sm },
+  tagline: { color: colors.text, fontSize: fontSize.body, fontWeight: "600", textAlign: "center" },
+  footer: { marginTop: "auto", paddingTop: spacing.lg, alignItems: "center", gap: spacing.sm },
 });

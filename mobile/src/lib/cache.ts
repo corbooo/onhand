@@ -1,9 +1,6 @@
 import "expo-sqlite/localStorage/install";
 
-type CacheEntry<T> = {
-  data: T;
-  updatedAt: number;
-};
+type CacheEntry<T> = { data: T; updatedAt: number };
 
 const CACHE_PREFIX = "onhand:cache:v2";
 
@@ -47,10 +44,7 @@ function getCacheKey(userId: string, key: string) {
 }
 
 export function writeCache<T>(userId: string, key: string, data: T) {
-  const entry: CacheEntry<T> = {
-    data,
-    updatedAt: Date.now(),
-  };
+  const entry: CacheEntry<T> = { data, updatedAt: Date.now() };
 
   try {
     localStorage.setItem(getCacheKey(userId, key), JSON.stringify(entry));
@@ -165,8 +159,7 @@ export function invalidateSpaceCache(userId: string, spaceId: string) {
 }
 
 export function reconcileSpaceCache(userId: string, spaces: { id: string }[]) {
-  if (!spaces.every((space) => typeof space?.id === "string" && space.id.length > 0))
-    throw new Error("Invalid spaces response");
+  if (!spaces.every((space) => typeof space?.id === "string" && space.id.length > 0)) throw new Error("Invalid spaces response");
 
   const accessibleIds = new Set(spaces.map((space) => space.id));
 

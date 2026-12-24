@@ -20,9 +20,7 @@ import { cacheKeys, readCache, removeCache, writeCache, getCacheRevision } from 
 import { startCachedRead, type CachedReadState } from "@/lib/cachedRead";
 import { supabase } from "@/lib/supabase";
 
-type ResourcesResult = CachedReadState<SpaceResource[]> & {
-  scope: string;
-};
+type ResourcesResult = CachedReadState<SpaceResource[]> & { scope: string };
 
 function syncResourceCache(userId: string, resource: SpaceResource, name: string | null) {
   removeCache(userId, cacheKeys.resource(resource.type, resource.id));
@@ -35,9 +33,7 @@ function syncResourceCache(userId: string, resource: SpaceResource, name: string
   if (!cached.data.some(matches)) return;
 
   const updated =
-    name === null
-      ? cached.data.filter((item) => !matches(item))
-      : cached.data.map((item) => (matches(item) ? { ...item, name } : item));
+    name === null ? cached.data.filter((item) => !matches(item)) : cached.data.map((item) => (matches(item) ? { ...item, name } : item));
 
   writeCache(userId, cacheKeys.recentResources, updated);
 }
@@ -101,10 +97,7 @@ export function useSpaceResources(spaceId: string | undefined) {
     useCallback(() => !mutationLock.current, []),
   );
 
-  async function mutateResources(
-    change: (current: SpaceResource[]) => Promise<SpaceResource[]>,
-    onConfirmed?: (userId: string) => void,
-  ) {
+  async function mutateResources(change: (current: SpaceResource[]) => Promise<SpaceResource[]>, onConfirmed?: (userId: string) => void) {
     if (!scope || !userId || !data || loading || error || busy || mutationLock.current || recoveryRequired.current)
       throw new Error("Space is not ready");
 
@@ -123,13 +116,7 @@ export function useSpaceResources(spaceId: string | undefined) {
 
       if (requestScope.current !== version || !isCacheCurrent()) return;
 
-      setResult({
-        scope,
-        data: updated,
-        refreshing: false,
-        error: null,
-        refreshError: null,
-      });
+      setResult({ scope, data: updated, refreshing: false, error: null, refreshError: null });
 
       try {
         const { data: auth, error } = await supabase.auth.getSession();
@@ -194,15 +181,5 @@ export function useSpaceResources(spaceId: string | undefined) {
     );
   }
 
-  return {
-    resources: data ?? [],
-    loading,
-    refreshing,
-    error,
-    refreshError,
-    busy,
-    mutating,
-    saveResource,
-    removeResource,
-  };
+  return { resources: data ?? [], loading, refreshing, error, refreshError, busy, mutating, saveResource, removeResource };
 }

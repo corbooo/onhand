@@ -57,17 +57,7 @@ export default function FolderCard({
 }
 
 const styles = StyleSheet.create({
-  card: {
-    paddingVertical: spacing.sm,
-    gap: spacing.xs,
-    backgroundColor: colors.folderSurface,
-    borderColor: colors.folderBorder,
-  },
-  name: {
-    ...sharedStyles.itemTitle,
-    fontSize: fontSize.heading,
-  },
-  caption: {
-    color: colors.folderMuted,
-  },
+  card: { paddingVertical: spacing.sm, gap: spacing.xs, backgroundColor: colors.folderSurface, borderColor: colors.folderBorder },
+  name: { ...sharedStyles.itemTitle, fontSize: fontSize.heading },
+  caption: { color: colors.folderMuted },
 });

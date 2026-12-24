@@ -8,11 +8,7 @@ import { colors } from "@/theme/colors";
 import { sharedStyles } from "@/theme/styles";
 import { spacing } from "@/theme/tokens";
 
-type InventorySummaryProps = {
-  totalItems: number;
-  folderCount: number;
-  lowStockCount: number;
-};
+type InventorySummaryProps = { totalItems: number; folderCount: number; lowStockCount: number };
 
 export default function InventorySummary({ totalItems, folderCount, lowStockCount }: InventorySummaryProps) {
   const hasLowStock = lowStockCount > 0;
@@ -46,9 +42,4 @@ export default function InventorySummary({ totalItems, folderCount, lowStockCoun
   );
 }
 
-const styles = StyleSheet.create({
-  summary: {
-    gap: spacing.sm,
-    alignItems: "stretch",
-  },
-});
+const styles = StyleSheet.create({ summary: { gap: spacing.sm, alignItems: "stretch" } });

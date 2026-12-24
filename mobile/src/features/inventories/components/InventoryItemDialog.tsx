@@ -16,13 +16,7 @@ export default function InventoryItemDialog({ draft, suggestionScope, onChange, 
 
   return (
     <Dialog {...dialog} confirmDisabled={!draft.name.trim()}>
-      <ItemFields
-        draft={draft}
-        suggestionScope={suggestionScope}
-        editable={editable}
-        onChange={onChange}
-        defaultExpanded={!!draft.lowStockThreshold}
-      >
+      <ItemFields draft={draft} suggestionScope={suggestionScope} editable={editable} onChange={onChange} defaultExpanded={!!draft.lowStockThreshold}>
         <FormInput
           label="Low-stock threshold"
           value={draft.lowStockThreshold}

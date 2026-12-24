@@ -7,15 +7,9 @@ import type { Session } from "@supabase/supabase-js";
 import { clearUserCache } from "@/lib/cache";
 import { supabase } from "@/lib/supabase";
 
-type AuthState = {
-  session: Session | null;
-  loading: boolean;
-};
+type AuthState = { session: Session | null; loading: boolean };
 
-const AuthContext = createContext<AuthState>({
-  session: null,
-  loading: true,
-});
+const AuthContext = createContext<AuthState>({ session: null, loading: true });
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);

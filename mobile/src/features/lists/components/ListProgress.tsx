@@ -4,10 +4,7 @@ import { colors } from "@/theme/colors";
 import { sharedStyles } from "@/theme/styles";
 import { fontSize, spacing } from "@/theme/tokens";
 
-type ListProgressProps = {
-  remaining: number;
-  checked: number;
-};
+type ListProgressProps = { remaining: number; checked: number };
 
 export default function ListProgress({ remaining, checked }: ListProgressProps) {
   const total = remaining + checked;
@@ -37,26 +34,9 @@ export default function ListProgress({ remaining, checked }: ListProgressProps) 
 }
 
 const styles = StyleSheet.create({
-  card: {
-    gap: spacing.md,
-  },
-  remaining: {
-    fontSize: fontSize.display,
-    color: colors.primary,
-  },
-  checked: {
-    alignItems: "flex-end",
-    gap: spacing.xs,
-  },
-  track: {
-    height: 5,
-    backgroundColor: colors.border,
-    borderRadius: 3,
-    overflow: "hidden",
-  },
-  fill: {
-    height: "100%",
-    backgroundColor: colors.secondary,
-    borderRadius: 3,
-  },
+  card: { gap: spacing.md },
+  remaining: { fontSize: fontSize.display, color: colors.primary },
+  checked: { alignItems: "flex-end", gap: spacing.xs },
+  track: { height: 5, backgroundColor: colors.border, borderRadius: 3, overflow: "hidden" },
+  fill: { height: "100%", backgroundColor: colors.secondary, borderRadius: 3 },
 });

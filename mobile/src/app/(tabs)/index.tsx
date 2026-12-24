@@ -99,9 +99,7 @@ export default function HomeScreen() {
 
                 <View style={styles.workspaceColumn}>
                   <Link href="/(tabs)/spaces" asChild>
-                    <Pressable
-                      style={StyleSheet.flatten([sharedStyles.card, sharedStyles.workspaceTile, styles.allSpaces])}
-                    >
+                    <Pressable style={StyleSheet.flatten([sharedStyles.card, sharedStyles.workspaceTile, styles.allSpaces])}>
                       <View style={sharedStyles.rowBetween}>
                         <SpacesIcon width={32} height={32} color={colors.secondary} />
                         <ForwardIcon width={16} height={16} color={colors.muted} />
@@ -129,12 +127,7 @@ export default function HomeScreen() {
                   <EmptyState
                     title="Nothing to show yet"
                     hint="Create a list or inventory in your space"
-                    onPress={() =>
-                      router.push({
-                        pathname: "/spaces/[spaceId]",
-                        params: { spaceId: personalSpace.id },
-                      })
-                    }
+                    onPress={() => router.push({ pathname: "/spaces/[spaceId]", params: { spaceId: personalSpace.id } })}
                   />
                 ) : (
                   resources.map((resource) => (
@@ -154,13 +147,7 @@ export default function HomeScreen() {
               <Text style={styles.footerDescription}>Plan what you need. Organize what you have.</Text>
 
               {personalSpace && (
-                <Link
-                  href={{
-                    pathname: "/spaces/[spaceId]",
-                    params: { spaceId: personalSpace.id },
-                  }}
-                  style={sharedStyles.actionText}
-                >
+                <Link href={{ pathname: "/spaces/[spaceId]", params: { spaceId: personalSpace.id } }} style={sharedStyles.actionText}>
                   Start Organizing
                 </Link>
               )}
@@ -173,50 +160,15 @@ export default function HomeScreen() {
 }
 
 const styles = StyleSheet.create({
-  header: {
-    alignItems: "center",
-    marginTop: spacing.lg,
-    marginBottom: spacing.lg,
-    gap: spacing.sm,
-  },
-  brand: {
-    width: "90%",
-    maxWidth: 320,
-  },
-  tagline: {
-    ...sharedStyles.sectionTitle,
-    textAlign: "center",
-  },
-  accent: {
-    color: colors.primary,
-  },
-  account: {
-    ...sharedStyles.roundIconTarget,
-    ...sharedStyles.outline,
-    backgroundColor: colors.surface,
-  },
-  workspaceGrid: {
-    flexDirection: "row",
-    alignItems: "stretch",
-    gap: spacing.sm,
-  },
-  workspaceColumn: {
-    flex: 1,
-    minWidth: 0,
-  },
-  allSpaces: {
-    borderColor: colors.border,
-  },
-  tileDetails: {
-    gap: spacing.xs,
-  },
-  footer: {
-    alignItems: "center",
-    gap: spacing.sm,
-    paddingVertical: spacing.lg,
-  },
-  footerDescription: {
-    ...sharedStyles.subtitle,
-    textAlign: "center",
-  },
+  header: { alignItems: "center", marginTop: spacing.lg, marginBottom: spacing.lg, gap: spacing.sm },
+  brand: { width: "90%", maxWidth: 320 },
+  tagline: { ...sharedStyles.sectionTitle, textAlign: "center" },
+  accent: { color: colors.primary },
+  account: { ...sharedStyles.roundIconTarget, ...sharedStyles.outline, backgroundColor: colors.surface },
+  workspaceGrid: { flexDirection: "row", alignItems: "stretch", gap: spacing.sm },
+  workspaceColumn: { flex: 1, minWidth: 0 },
+  allSpaces: { borderColor: colors.border },
+  tileDetails: { gap: spacing.xs },
+  footer: { alignItems: "center", gap: spacing.sm, paddingVertical: spacing.lg },
+  footerDescription: { ...sharedStyles.subtitle, textAlign: "center" },
 });

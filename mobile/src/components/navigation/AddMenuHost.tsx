@@ -68,23 +68,14 @@ export default function AddMenuHost({ children }: { children: ReactNode }) {
       {open && (
         <View style={StyleSheet.absoluteFill}>
           <Animated.View entering={FadeIn.duration(180)} pointerEvents="none" style={StyleSheet.absoluteFill}>
-            <BlurView
-              blurTarget={blurTarget}
-              blurMethod="dimezisBlurViewSdk31Plus"
-              intensity={10}
-              tint="dark"
-              style={StyleSheet.absoluteFill}
-            />
+            <BlurView blurTarget={blurTarget} blurMethod="dimezisBlurViewSdk31Plus" intensity={10} tint="dark" style={StyleSheet.absoluteFill} />
 
             <View style={styles.overlay} />
           </Animated.View>
 
           <Pressable style={StyleSheet.absoluteFill} onPress={closeMenu} />
 
-          <Animated.View
-            entering={FadeInDown.duration(200)}
-            style={[styles.position, { bottom: dockBottom + navigation.height + spacing.lg }]}
-          >
+          <Animated.View entering={FadeInDown.duration(200)} style={[styles.position, { bottom: dockBottom + navigation.height + spacing.lg }]}>
             <AddMenu actions={actions} onSelect={selectAction} />
           </Animated.View>
         </View>
@@ -94,14 +85,6 @@ export default function AddMenuHost({ children }: { children: ReactNode }) {
 }
 
 const styles = StyleSheet.create({
-  overlay: {
-    ...StyleSheet.absoluteFill,
-    backgroundColor: colors.overlay,
-  },
-  position: {
-    position: "absolute",
-    left: 0,
-    right: 0,
-    alignItems: "center",
-  },
+  overlay: { ...StyleSheet.absoluteFill, backgroundColor: colors.overlay },
+  position: { position: "absolute", left: 0, right: 0, alignItems: "center" },
 });

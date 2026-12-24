@@ -64,23 +64,10 @@ export default function InventoryItemRow({
           actions={[
             editAction(onEdit),
             ...(onRestock
-              ? [
-                  {
-                    label: "Add to list",
-                    icon: <AddToListIcon width={20} height={20} color={colors.primary} />,
-                    onPress: onRestock,
-                  },
-                ]
+              ? [{ label: "Add to list", icon: <AddToListIcon width={20} height={20} color={colors.primary} />, onPress: onRestock }]
               : []),
             ...(onMove
-              ? [
-                  {
-                    label: "Move to...",
-                    icon: <MoveIcon width={20} height={20} color={colors.folder} />,
-                    color: colors.folder,
-                    onPress: onMove,
-                  },
-                ]
+              ? [{ label: "Move to...", icon: <MoveIcon width={20} height={20} color={colors.folder} />, color: colors.folder, onPress: onMove }]
               : []),
             ...(onRemoveFromFolder
               ? [
@@ -103,18 +90,7 @@ export default function InventoryItemRow({
 }
 
 const styles = StyleSheet.create({
-  stockDetails: {
-    ...sharedStyles.row,
-    flexWrap: "wrap",
-    gap: spacing.sm,
-  },
-  stockBadge: {
-    backgroundColor: colors.dangerSurface,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: spacing.xs,
-    borderRadius: radius.sm,
-  },
-  lowStock: {
-    color: colors.danger,
-  },
+  stockDetails: { ...sharedStyles.row, flexWrap: "wrap", gap: spacing.sm },
+  stockBadge: { backgroundColor: colors.dangerSurface, paddingHorizontal: spacing.sm, paddingVertical: spacing.xs, borderRadius: radius.sm },
+  lowStock: { color: colors.danger },
 });

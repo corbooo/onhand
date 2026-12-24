@@ -9,11 +9,7 @@ import { getErrorMessage } from "@/lib/errors";
 
 type LinkMode = "link" | "unlink";
 
-export function useInventoryLink(
-  inventory: InventoryDetail | null,
-  busy: boolean,
-  persistLink: (listId: string | null) => Promise<void>,
-) {
+export function useInventoryLink(inventory: InventoryDetail | null, busy: boolean, persistLink: (listId: string | null) => Promise<void>) {
   const [dialog, setDialog] = useState<LinkMode | null>(null);
   const [error, setError] = useState<string | null>(null);
 

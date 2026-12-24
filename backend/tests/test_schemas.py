@@ -2,11 +2,7 @@ import unittest
 
 from pydantic import ValidationError
 
-from schemas import (
-    InventoryItemCreateRequest,
-    InventoryItemUpdate,
-    ResourceNameRequest,
-)
+from schemas import InventoryItemCreateRequest, InventoryItemUpdate, ResourceNameRequest
 
 
 class SchemaTests(unittest.TestCase):
@@ -26,18 +22,12 @@ class SchemaTests(unittest.TestCase):
     def test_partial_update_preserves_omitted_fields(self):
         update = InventoryItemUpdate(name="Milk")
 
-        self.assertEqual(
-            update.model_dump(exclude_unset=True),
-            {"name": "Milk"},
-        )
+        self.assertEqual(update.model_dump(exclude_unset=True), {"name": "Milk"})
 
     def test_explicit_null_is_preserved(self):
         update = InventoryItemUpdate(quantity=None)
 
-        self.assertEqual(
-            update.model_dump(exclude_unset=True),
-            {"quantity": None},
-        )
+        self.assertEqual(update.model_dump(exclude_unset=True), {"quantity": None})
 
 
 if __name__ == "__main__":

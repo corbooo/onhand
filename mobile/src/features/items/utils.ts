@@ -1,19 +1,9 @@
 import { Item, ItemDraft, ItemInput } from "@/features/items/types";
 
-export const EMPTY_ITEM_DRAFT: ItemDraft = {
-  name: "",
-  quantity: "",
-  unit: "",
-  notes: "",
-};
+export const EMPTY_ITEM_DRAFT: ItemDraft = { name: "", quantity: "", unit: "", notes: "" };
 
 export function toItemDraft(item: Item): ItemDraft {
-  return {
-    name: item.name,
-    quantity: item.quantity?.toString() ?? "",
-    unit: item.unit ?? "",
-    notes: item.notes ?? "",
-  };
+  return { name: item.name, quantity: item.quantity?.toString() ?? "", unit: item.unit ?? "", notes: item.notes ?? "" };
 }
 
 export function parseQuantity(value: string): number | null {
@@ -31,12 +21,7 @@ export function parseItemDraft(draft: ItemDraft): ItemInput {
 
   if (!name) throw new Error("Item name cannot be blank");
 
-  return {
-    name,
-    quantity: parseQuantity(draft.quantity),
-    unit: draft.unit.trim() || null,
-    notes: draft.notes.trim() || null,
-  };
+  return { name, quantity: parseQuantity(draft.quantity), unit: draft.unit.trim() || null, notes: draft.notes.trim() || null };
 }
 
 export function formatQuantity(quantity: number | null, name: string | null): string {

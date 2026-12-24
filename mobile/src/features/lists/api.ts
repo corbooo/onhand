@@ -27,14 +27,9 @@ export function deleteListSection(listId: string, section: ListItemSection): Pro
 }
 
 export function reorderListItems(listId: string, itemIds: string[]): Promise<void> {
-  return apiPatch<void>(`/lists/${listId}/items/reorder`, {
-    item_ids: itemIds,
-  });
+  return apiPatch<void>(`/lists/${listId}/items/reorder`, { item_ids: itemIds });
 }
 
 export function transferListItems(listId: string, itemIds: string[], inventoryId: string): Promise<void> {
-  return apiPost<void>(`/lists/${listId}/items/sections/checked/transfer`, {
-    item_ids: itemIds,
-    inventory_id: inventoryId,
-  });
+  return apiPost<void>(`/lists/${listId}/items/sections/checked/transfer`, { item_ids: itemIds, inventory_id: inventoryId });
 }

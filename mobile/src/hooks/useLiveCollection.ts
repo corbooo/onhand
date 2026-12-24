@@ -3,12 +3,7 @@ import { useCallback, useRef, useState } from "react";
 import { useRealtimeRead } from "@/hooks/useRealtimeRead";
 import { getErrorMessage } from "@/lib/errors";
 
-type CollectionResult<T> = {
-  key: string;
-  data: T[];
-  loading: boolean;
-  error: string | null;
-};
+type CollectionResult<T> = { key: string; data: T[]; loading: boolean; error: string | null };
 
 export function useLiveCollection<T>(readKey: string | null, load: () => Promise<T[]>) {
   const [result, setResult] = useState<CollectionResult<T> | null>(null);
@@ -36,33 +31,18 @@ export function useLiveCollection<T>(readKey: string | null, load: () => Promise
       let active = true;
       let reading = true;
 
-      setResult({
-        key: readKey,
-        data: [],
-        loading: true,
-        error: null,
-      });
+      setResult({ key: readKey, data: [], loading: true, error: null });
 
       load()
         .then((data) => {
           if (!active) return;
 
-          setResult({
-            key: readKey,
-            data,
-            loading: false,
-            error: null,
-          });
+          setResult({ key: readKey, data, loading: false, error: null });
         })
         .catch((error) => {
           if (!active) return;
 
-          setResult({
-            key: readKey,
-            data: [],
-            loading: false,
-            error: getErrorMessage(error, "Could not load data"),
-          });
+          setResult({ key: readKey, data: [], loading: false, error: getErrorMessage(error, "Could not load data") });
         })
         .finally(() => {
           reading = false;
@@ -93,13 +73,5 @@ export function useLiveCollection<T>(readKey: string | null, load: () => Promise
     }
   }
 
-  return {
-    data,
-    loading,
-    error,
-    busy,
-    mutating,
-    refresh,
-    mutate,
-  };
+  return { data, loading, error, busy, mutating, refresh, mutate };
 }

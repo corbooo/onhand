@@ -9,13 +9,7 @@ export default function LoadingIndicator() {
 
   useEffect(() => {
     const animation = Animated.loop(
-      Animated.timing(progress, {
-        toValue: 1,
-        duration: 1200,
-        easing: Easing.linear,
-        useNativeDriver: Platform.OS !== "web",
-        isInteraction: false,
-      }),
+      Animated.timing(progress, { toValue: 1, duration: 1200, easing: Easing.linear, useNativeDriver: Platform.OS !== "web", isInteraction: false }),
     );
 
     animation.start();
@@ -28,32 +22,15 @@ export default function LoadingIndicator() {
       {[colors.primary, colors.secondary, colors.primary].map((color, index) => {
         const start = index * 0.15;
 
-        const translateY = progress.interpolate({
-          inputRange: [start, start + 0.25, start + 0.5],
-          outputRange: [0, -9, 0],
-          extrapolate: "clamp",
-        });
+        const translateY = progress.interpolate({ inputRange: [start, start + 0.25, start + 0.5], outputRange: [0, -9, 0], extrapolate: "clamp" });
 
-        return (
-          <Animated.View key={index} style={[styles.dot, { backgroundColor: color, transform: [{ translateY }] }]} />
-        );
+        return <Animated.View key={index} style={[styles.dot, { backgroundColor: color, transform: [{ translateY }] }]} />;
       })}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    minHeight: layout.touchTarget,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: spacing.sm,
-  },
-  dot: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
-  },
+  container: { flex: 1, minHeight: layout.touchTarget, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.sm },
+  dot: { width: 10, height: 10, borderRadius: 5 },
 });

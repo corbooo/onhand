@@ -27,15 +27,7 @@ export function useList(listId: string | undefined) {
   } = useResourceDetail<ListItem, ListDetail>(listId, getListDetail, "list");
 
   function createItem(input: ListItemInput, catalogId?: string) {
-    return insertItem(
-      {
-        id: "pending",
-        ...input,
-        checked: false,
-        saved_for_later: false,
-      },
-      (current) => createListItem(current.id, input, catalogId),
-    );
+    return insertItem({ id: "pending", ...input, checked: false, saved_for_later: false }, (current) => createListItem(current.id, input, catalogId));
   }
 
   function updateItem(itemId: string, changes: ListItemChanges) {
@@ -61,10 +53,7 @@ export function useList(listId: string | undefined) {
 
       const transferred = new Set(itemIds);
 
-      return {
-        ...current,
-        items: current.items.filter((item) => !transferred.has(item.id)),
-      };
+      return { ...current, items: current.items.filter((item) => !transferred.has(item.id)) };
     });
   }
 
@@ -75,17 +64,10 @@ export function useList(listId: string | undefined) {
 
         return {
           ...current,
-          items: current.items.map((item) =>
-            restored.has(item.id) ? { ...item, checked: false, saved_for_later: false } : item,
-          ),
+          items: current.items.map((item) => (restored.has(item.id) ? { ...item, checked: false, saved_for_later: false } : item)),
         };
       },
-      (current) => ({
-        ...current,
-        items: current.items.map((item) =>
-          item[section] ? { ...item, checked: false, saved_for_later: false } : item,
-        ),
-      }),
+      (current) => ({ ...current, items: current.items.map((item) => (item[section] ? { ...item, checked: false, saved_for_later: false } : item)) }),
     );
   }
 
@@ -94,15 +76,9 @@ export function useList(listId: string | undefined) {
       async (current) => {
         const deleted = new Set(await deleteListSection(current.id, section));
 
-        return {
-          ...current,
-          items: current.items.filter((item) => !deleted.has(item.id)),
-        };
+        return { ...current, items: current.items.filter((item) => !deleted.has(item.id)) };
       },
-      (current) => ({
-        ...current,
-        items: current.items.filter((item) => !item[section]),
-      }),
+      (current) => ({ ...current, items: current.items.filter((item) => !item[section]) }),
     );
   }
 
@@ -110,17 +86,5 @@ export function useList(listId: string | undefined) {
     return reorderResourceItems(activeIds, reorderListItems, (item) => !item.checked && !item.saved_for_later);
   }
 
-  return {
-    list,
-    ...state,
-    blocking,
-    pendingItemIds,
-    createItem,
-    updateItem,
-    deleteItem,
-    transferItems,
-    restoreSection,
-    deleteSection,
-    reorderItems,
-  };
+  return { list, ...state, blocking, pendingItemIds, createItem, updateItem, deleteItem, transferItems, restoreSection, deleteSection, reorderItems };
 }

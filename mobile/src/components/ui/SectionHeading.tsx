@@ -7,12 +7,7 @@ import { colors } from "@/theme/colors";
 import { sharedStyles } from "@/theme/styles";
 import { spacing } from "@/theme/tokens";
 
-type SectionHeadingProps = {
-  title: string;
-  count?: number;
-  reorderable?: boolean;
-  action?: ReactNode;
-};
+type SectionHeadingProps = { title: string; count?: number; reorderable?: boolean; action?: ReactNode };
 
 export default function SectionHeading({ title, count, reorderable = false, action }: SectionHeadingProps) {
   return (

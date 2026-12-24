@@ -11,9 +11,7 @@ import { startCachedRead, type CachedReadState } from "@/lib/cachedRead";
 import { reorderSubset } from "@/lib/reorder";
 import { supabase } from "@/lib/supabase";
 
-type ResourceResult<T> = CachedReadState<T> & {
-  scope: string;
-};
+type ResourceResult<T> = CachedReadState<T> & { scope: string };
 
 export function useResourceDetail<Item extends { id: string }, T extends { id: string; items: Item[] }>(
   resourceId: string | undefined,
@@ -139,13 +137,7 @@ export function useResourceDetail<Item extends { id: string }, T extends { id: s
     setBlocking(true);
 
     const showData = (updated: T) => {
-      setResult({
-        scope,
-        data: updated,
-        error: null,
-        refreshing: false,
-        refreshError: null,
-      });
+      setResult({ scope, data: updated, error: null, refreshing: false, refreshError: null });
     };
 
     try {
@@ -178,24 +170,15 @@ export function useResourceDetail<Item extends { id: string }, T extends { id: s
       async (current) => {
         const item = await create(current);
 
-        return {
-          ...current,
-          items: [...current.items, item],
-        };
+        return { ...current, items: [...current.items, item] };
       },
-      (current) => ({
-        ...current,
-        items: [...current.items, temporaryItem],
-      }),
+      (current) => ({ ...current, items: [...current.items, temporaryItem] }),
     );
   }
 
   function removeResourceItem(itemId: string, remove: (current: T) => Promise<void>) {
     function withoutItem(current: T): T {
-      return {
-        ...current,
-        items: current.items.filter((item) => item.id !== itemId),
-      };
+      return { ...current, items: current.items.filter((item) => item.id !== itemId) };
     }
 
     return mutate(async (current) => {
@@ -210,10 +193,7 @@ export function useResourceDetail<Item extends { id: string }, T extends { id: s
     matches?: (item: Item) => boolean,
   ) {
     function reorder(current: T): T {
-      return {
-        ...current,
-        items: reorderSubset(current.items, orderedIds, matches),
-      };
+      return { ...current, items: reorderSubset(current.items, orderedIds, matches) };
     }
 
     return mutate(async (current) => {
@@ -244,20 +224,14 @@ export function useResourceDetail<Item extends { id: string }, T extends { id: s
     requestVersion.current++;
 
     function withItem(current: T, replacement: Item): T {
-      return {
-        ...current,
-        items: current.items.map((item) => (item.id === itemId ? replacement : item)),
-      };
+      return { ...current, items: current.items.map((item) => (item.id === itemId ? replacement : item)) };
     }
 
     function replaceItem(replacement: Item) {
       setResult((previous) => {
         if (previous?.scope !== scope || !previous.data) return previous;
 
-        return {
-          ...previous,
-          data: withItem(previous.data, replacement),
-        };
+        return { ...previous, data: withItem(previous.data, replacement) };
       });
     }
 
@@ -291,15 +265,7 @@ export function useResourceDetail<Item extends { id: string }, T extends { id: s
 
   return {
     data,
-    state: {
-      loading,
-      refreshing,
-      error,
-      refreshError,
-      userId,
-      mutating,
-      busy: mutating || readOnly,
-    },
+    state: { loading, refreshing, error, refreshError, userId, mutating, busy: mutating || readOnly },
     blocking: blocking || readOnly,
     pendingItemIds,
     mutate,

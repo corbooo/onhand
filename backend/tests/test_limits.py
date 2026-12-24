@@ -80,10 +80,7 @@ class StreamingRequestSizeTests(unittest.IsolatedAsyncioTestCase):
             self.fail("An oversized request must not reach the endpoint")
 
         chunks = iter(
-            [
-                {"type": "http.request", "body": b"a" * 20, "more_body": True},
-                {"type": "http.request", "body": b"b" * 13, "more_body": False},
-            ]
+            [{"type": "http.request", "body": b"a" * 20, "more_body": True}, {"type": "http.request", "body": b"b" * 13, "more_body": False}]
         )
         messages = []
 

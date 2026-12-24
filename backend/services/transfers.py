@@ -8,12 +8,7 @@ from core.permissions import lock_accessible_inventory, lock_accessible_list
 from services.items import insert_inventory_entry, insert_list_entry
 
 
-def lock_linked_resources(
-    cursor: Cursor[DictRow],
-    list_id: UUID,
-    inventory_id: UUID,
-    user_id: UUID,
-) -> UUID:
+def lock_linked_resources(cursor: Cursor[DictRow], list_id: UUID, inventory_id: UUID, user_id: UUID) -> UUID:
     space_id = lock_accessible_list(cursor, list_id, user_id)
     inventory_space_id = lock_accessible_inventory(cursor, inventory_id, user_id)
 
@@ -35,13 +30,7 @@ def lock_linked_resources(
     return space_id
 
 
-def transfer_list_item(
-    cursor: Cursor[DictRow],
-    list_id: UUID,
-    inventory_id: UUID,
-    item_id: UUID,
-    space_id: UUID,
-) -> None:
+def transfer_list_item(cursor: Cursor[DictRow], list_id: UUID, inventory_id: UUID, item_id: UUID, space_id: UUID) -> None:
     cursor.execute(
         """
         SELECT li.item_id AS catalog_id,
@@ -92,13 +81,7 @@ def transfer_list_item(
             raise HTTPException(409, f"{name}: Match the existing inventory item before transferring")
 
         insert_inventory_entry(
-            cursor,
-            inventory_id,
-            space_id,
-            source["catalog_id"],
-            quantity=source["quantity"],
-            unit=source["unit"],
-            notes=source["notes"],
+            cursor, inventory_id, space_id, source["catalog_id"], quantity=source["quantity"], unit=source["unit"], notes=source["notes"]
         )
 
     elif source["quantity"] is not None:
@@ -129,12 +112,7 @@ def transfer_list_item(
 
 
 def restock_inventory_item(
-    cursor: Cursor[DictRow],
-    inventory_id: UUID,
-    list_id: UUID,
-    item_id: UUID,
-    space_id: UUID,
-    quantity: float | None,
+    cursor: Cursor[DictRow], inventory_id: UUID, list_id: UUID, item_id: UUID, space_id: UUID, quantity: float | None
 ) -> DictRow:
     cursor.execute(
         """
@@ -169,13 +147,6 @@ def restock_inventory_item(
     if cursor.fetchone() is not None:
         raise HTTPException(409, f"{source['name']}: Item already exists in the linked list")
 
-    entry = insert_list_entry(
-        cursor,
-        list_id,
-        space_id,
-        source["catalog_id"],
-        quantity=quantity,
-        unit=source["unit"],
-    )
+    entry = insert_list_entry(cursor, list_id, space_id, source["catalog_id"], quantity=quantity, unit=source["unit"])
 
     return {**entry, "name": source["name"]}

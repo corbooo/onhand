@@ -11,10 +11,7 @@ export default function SpaceBackButton({ spaceId }: { spaceId?: string }) {
 
   function goBack() {
     if (spaceId) {
-      router.dismissTo({
-        pathname: "/spaces/[spaceId]",
-        params: { spaceId },
-      });
+      router.dismissTo({ pathname: "/spaces/[spaceId]", params: { spaceId } });
     } else if (router.canGoBack()) {
       router.back();
     } else {

@@ -13,13 +13,7 @@ type InventoryRestockDialogProps = FormDialogProps & {
   onChangeQuantity: (value: string) => void;
 };
 
-export default function InventoryRestockDialog({
-  item,
-  listName,
-  quantity,
-  onChangeQuantity,
-  ...dialog
-}: InventoryRestockDialogProps) {
+export default function InventoryRestockDialog({ item, listName, quantity, onChangeQuantity, ...dialog }: InventoryRestockDialogProps) {
   return (
     <Dialog {...dialog}>
       <Text style={sharedStyles.paragraph}>

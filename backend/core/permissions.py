@@ -7,10 +7,7 @@ from psycopg.rows import DictRow
 
 ResourceType = Literal["list", "inventory"]
 
-RESOURCE_TABLES = {
-    "list": "lists",
-    "inventory": "inventories",
-}
+RESOURCE_TABLES = {"list": "lists", "inventory": "inventories"}
 
 SPACE_ACCESS_CONDITION = sql.SQL(
     """
@@ -44,11 +41,7 @@ def require_space_access(cursor: Cursor[DictRow], space_id: UUID, user_id: UUID)
         raise HTTPException(404, "Space not found")
 
 
-def require_shared_space_owner(
-    cursor: Cursor[DictRow],
-    space_id: UUID,
-    user_id: UUID,
-) -> None:
+def require_shared_space_owner(cursor: Cursor[DictRow], space_id: UUID, user_id: UUID) -> None:
     cursor.execute(
         """
         SELECT id
@@ -65,12 +58,7 @@ def require_shared_space_owner(
 
 
 def get_accessible_resource_space_id(
-    cursor: Cursor[DictRow],
-    resource_type: ResourceType,
-    resource_id: UUID,
-    user_id: UUID,
-    *,
-    lock: bool = False,
+    cursor: Cursor[DictRow], resource_type: ResourceType, resource_id: UUID, user_id: UUID, *, lock: bool = False
 ) -> UUID:
     table = sql.Identifier("public", RESOURCE_TABLES[resource_type])
 
@@ -95,26 +83,13 @@ def get_accessible_resource_space_id(
     return resource["space_id"]
 
 
-def lock_accessible_resource(
-    cursor: Cursor[DictRow],
-    resource_type: ResourceType,
-    resource_id: UUID,
-    user_id: UUID,
-) -> UUID:
+def lock_accessible_resource(cursor: Cursor[DictRow], resource_type: ResourceType, resource_id: UUID, user_id: UUID) -> UUID:
     return get_accessible_resource_space_id(cursor, resource_type, resource_id, user_id, lock=True)
 
 
-def lock_accessible_list(
-    cursor: Cursor[DictRow],
-    list_id: UUID,
-    user_id: UUID,
-) -> UUID:
+def lock_accessible_list(cursor: Cursor[DictRow], list_id: UUID, user_id: UUID) -> UUID:
     return lock_accessible_resource(cursor, "list", list_id, user_id)
 
 
-def lock_accessible_inventory(
-    cursor: Cursor[DictRow],
-    inventory_id: UUID,
-    user_id: UUID,
-) -> UUID:
+def lock_accessible_inventory(cursor: Cursor[DictRow], inventory_id: UUID, user_id: UUID) -> UUID:
     return lock_accessible_resource(cursor, "inventory", inventory_id, user_id)

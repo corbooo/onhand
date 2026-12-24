@@ -6,12 +6,7 @@ from psycopg.rows import DictRow
 
 from core.auth import get_current_user_id
 from core.database import get_connection
-from core.permissions import (
-    SPACE_ACCESS_CONDITION,
-    lock_accessible_inventory,
-    lock_accessible_list,
-    require_space_access,
-)
+from core.permissions import SPACE_ACCESS_CONDITION, lock_accessible_inventory, lock_accessible_list, require_space_access
 from schemas import (
     FolderReorderRequest,
     InventoryDetailResponse,
@@ -79,28 +74,17 @@ def get_space_inventories(space_id: UUID, user_id: UUID = Depends(get_current_us
 
 
 @router.post("/spaces/{space_id}/inventories", response_model=ResourceResponse, status_code=201)
-def create_space_inventory(
-    space_id: UUID,
-    data: ResourceNameRequest,
-    user_id: UUID = Depends(get_current_user_id),
-):
+def create_space_inventory(space_id: UUID, data: ResourceNameRequest, user_id: UUID = Depends(get_current_user_id)):
     return create_resource("inventory", space_id, user_id, data.name)
 
 
 @router.patch("/inventories/{inventory_id}", response_model=ResourceResponse)
-def rename_inventory(
-    inventory_id: UUID,
-    data: ResourceNameRequest,
-    user_id: UUID = Depends(get_current_user_id),
-):
+def rename_inventory(inventory_id: UUID, data: ResourceNameRequest, user_id: UUID = Depends(get_current_user_id)):
     return rename_resource("inventory", inventory_id, user_id, data.name)
 
 
 @router.delete("/inventories/{inventory_id}", status_code=204)
-def delete_inventory(
-    inventory_id: UUID,
-    user_id: UUID = Depends(get_current_user_id),
-):
+def delete_inventory(inventory_id: UUID, user_id: UUID = Depends(get_current_user_id)):
     delete_resource("inventory", inventory_id, user_id)
 
 
@@ -150,19 +134,11 @@ def get_inventory_detail(inventory_id: UUID, user_id: UUID = Depends(get_current
                 (inventory_id,),
             )
 
-            return {
-                **inventory,
-                "folders": cursor.fetchall(),
-                "items": items,
-            }
+            return {**inventory, "folders": cursor.fetchall(), "items": items}
 
 
 @router.patch("/inventories/{inventory_id}/linked-list", response_model=InventoryLinkUpdate)
-def set_linked_inventory(
-    inventory_id: UUID,
-    data: InventoryLinkUpdate,
-    user_id: UUID = Depends(get_current_user_id),
-):
+def set_linked_inventory(inventory_id: UUID, data: InventoryLinkUpdate, user_id: UUID = Depends(get_current_user_id)):
     with get_connection() as conn:
         with conn.cursor() as cursor:
             previous_list_id = get_linked_list_id(cursor, inventory_id, user_id)
@@ -202,11 +178,7 @@ def set_linked_inventory(
             return cursor.fetchone()
 
 
-def get_linked_list_id(
-    cursor: Cursor[DictRow],
-    inventory_id: UUID,
-    user_id: UUID,
-) -> UUID | None:
+def get_linked_list_id(cursor: Cursor[DictRow], inventory_id: UUID, user_id: UUID) -> UUID | None:
     cursor.execute(
         sql.SQL(
             """
@@ -227,14 +199,8 @@ def get_linked_list_id(
     return inventory["linked_list_id"]
 
 
-@router.get(
-    "/inventories/{inventory_id}/item-matches",
-    response_model=list[ItemMatch],
-)
-def get_inventory_item_matches(
-    inventory_id: UUID,
-    user_id: UUID = Depends(get_current_user_id),
-):
+@router.get("/inventories/{inventory_id}/item-matches", response_model=list[ItemMatch])
+def get_inventory_item_matches(inventory_id: UUID, user_id: UUID = Depends(get_current_user_id)):
     with get_connection() as conn:
         with conn.cursor() as cursor:
             list_id = get_linked_list_id(cursor, inventory_id, user_id)
@@ -245,15 +211,8 @@ def get_inventory_item_matches(
             return find_item_matches(cursor, inventory_id, list_id)
 
 
-@router.post(
-    "/inventories/{inventory_id}/item-matches",
-    status_code=204,
-)
-def confirm_item_match(
-    inventory_id: UUID,
-    data: ItemMatch,
-    user_id: UUID = Depends(get_current_user_id),
-):
+@router.post("/inventories/{inventory_id}/item-matches", status_code=204)
+def confirm_item_match(inventory_id: UUID, data: ItemMatch, user_id: UUID = Depends(get_current_user_id)):
     with get_connection() as conn:
         with conn.cursor() as cursor:
             list_id = get_linked_list_id(cursor, inventory_id, user_id)
@@ -270,16 +229,8 @@ def confirm_item_match(
             associate_item_match(cursor, inventory_id, list_id, data)
 
 
-@router.post(
-    "/inventories/{inventory_id}/folders",
-    response_model=InventoryFolderResponse,
-    status_code=201,
-)
-def create_inventory_folder(
-    inventory_id: UUID,
-    data: ResourceNameRequest,
-    user_id: UUID = Depends(get_current_user_id),
-):
+@router.post("/inventories/{inventory_id}/folders", response_model=InventoryFolderResponse, status_code=201)
+def create_inventory_folder(inventory_id: UUID, data: ResourceNameRequest, user_id: UUID = Depends(get_current_user_id)):
     with get_connection() as conn:
         with conn.cursor() as cursor:
             lock_accessible_inventory(cursor, inventory_id, user_id)
@@ -305,24 +256,12 @@ def create_inventory_folder(
 
 
 @router.patch("/inventories/{inventory_id}/folders/reorder", status_code=204)
-def reorder_inventory_folders(
-    inventory_id: UUID,
-    data: FolderReorderRequest,
-    user_id: UUID = Depends(get_current_user_id),
-):
+def reorder_inventory_folders(inventory_id: UUID, data: FolderReorderRequest, user_id: UUID = Depends(get_current_user_id)):
     reorder_collection("inventory_folders", inventory_id, user_id, data.folder_ids)
 
 
-@router.patch(
-    "/inventories/{inventory_id}/folders/{folder_id}",
-    response_model=InventoryFolderResponse,
-)
-def rename_inventory_folder(
-    inventory_id: UUID,
-    folder_id: UUID,
-    data: ResourceNameRequest,
-    user_id: UUID = Depends(get_current_user_id),
-):
+@router.patch("/inventories/{inventory_id}/folders/{folder_id}", response_model=InventoryFolderResponse)
+def rename_inventory_folder(inventory_id: UUID, folder_id: UUID, data: ResourceNameRequest, user_id: UUID = Depends(get_current_user_id)):
     with get_connection() as conn:
         with conn.cursor() as cursor:
             lock_accessible_inventory(cursor, inventory_id, user_id)
@@ -345,15 +284,8 @@ def rename_inventory_folder(
             return folder
 
 
-@router.delete(
-    "/inventories/{inventory_id}/folders/{folder_id}",
-    status_code=204,
-)
-def delete_inventory_folder(
-    inventory_id: UUID,
-    folder_id: UUID,
-    user_id: UUID = Depends(get_current_user_id),
-):
+@router.delete("/inventories/{inventory_id}/folders/{folder_id}", status_code=204)
+def delete_inventory_folder(inventory_id: UUID, folder_id: UUID, user_id: UUID = Depends(get_current_user_id)):
     with get_connection() as conn:
         with conn.cursor() as cursor:
             lock_accessible_inventory(cursor, inventory_id, user_id)
@@ -376,16 +308,8 @@ def validate_low_stock_threshold(quantity: float | None, threshold: float | None
         raise HTTPException(422, "A low-stock threshold requires a quantity")
 
 
-@router.post(
-    "/inventories/{inventory_id}/items",
-    response_model=InventoryItemResponse,
-    status_code=201,
-)
-def create_inventory_item(
-    inventory_id: UUID,
-    data: InventoryItemCreateRequest,
-    user_id: UUID = Depends(get_current_user_id),
-):
+@router.post("/inventories/{inventory_id}/items", response_model=InventoryItemResponse, status_code=201)
+def create_inventory_item(inventory_id: UUID, data: InventoryItemCreateRequest, user_id: UUID = Depends(get_current_user_id)):
     unit = (data.unit or "").strip() or None
     notes = (data.notes or "").strip() or None
 
@@ -396,14 +320,7 @@ def create_inventory_item(
             space_id = lock_accessible_inventory(cursor, inventory_id, user_id)
             validate_inventory_folder(cursor, inventory_id, data.folder_id)
 
-            item_id = resolve_item_for_creation(
-                cursor,
-                "inventory",
-                inventory_id,
-                space_id=space_id,
-                name=data.name,
-                catalog_id=data.catalog_id,
-            )
+            item_id = resolve_item_for_creation(cursor, "inventory", inventory_id, space_id=space_id, name=data.name, catalog_id=data.catalog_id)
 
             entry = insert_inventory_entry(
                 cursor,
@@ -421,24 +338,12 @@ def create_inventory_item(
 
 
 @router.patch("/inventories/{inventory_id}/items/reorder", status_code=204)
-def reorder_inventory_items(
-    inventory_id: UUID,
-    data: ItemReorderRequest,
-    user_id: UUID = Depends(get_current_user_id),
-):
+def reorder_inventory_items(inventory_id: UUID, data: ItemReorderRequest, user_id: UUID = Depends(get_current_user_id)):
     reorder_collection("inventory_items", inventory_id, user_id, data.item_ids)
 
 
-@router.patch(
-    "/inventories/{inventory_id}/items/{item_id}",
-    response_model=InventoryItemResponse,
-)
-def update_inventory_item(
-    inventory_id: UUID,
-    item_id: UUID,
-    data: InventoryItemUpdate,
-    user_id: UUID = Depends(get_current_user_id),
-):
+@router.patch("/inventories/{inventory_id}/items/{item_id}", response_model=InventoryItemResponse)
+def update_inventory_item(inventory_id: UUID, item_id: UUID, data: InventoryItemUpdate, user_id: UUID = Depends(get_current_user_id)):
     changes = data.model_dump(exclude_unset=True)
 
     if not changes:
@@ -497,43 +402,19 @@ def update_inventory_item(
                 RETURNING id, quantity, unit, notes,
                     low_stock_threshold, folder_id;
                 """,
-                (
-                    current["quantity"],
-                    current["unit"],
-                    current["notes"],
-                    current["low_stock_threshold"],
-                    current["folder_id"],
-                    item_id,
-                    inventory_id,
-                ),
+                (current["quantity"], current["unit"], current["notes"], current["low_stock_threshold"], current["folder_id"], item_id, inventory_id),
             )
 
             return {**cursor.fetchone(), "name": current["name"]}
 
 
-@router.post(
-    "/inventories/{inventory_id}/items/{item_id}/restock",
-    response_model=ListItemResponse,
-    status_code=201,
-)
-def restock_item(
-    inventory_id: UUID,
-    item_id: UUID,
-    data: InventoryItemRestockRequest,
-    user_id: UUID = Depends(get_current_user_id),
-):
+@router.post("/inventories/{inventory_id}/items/{item_id}/restock", response_model=ListItemResponse, status_code=201)
+def restock_item(inventory_id: UUID, item_id: UUID, data: InventoryItemRestockRequest, user_id: UUID = Depends(get_current_user_id)):
     with get_connection() as conn:
         with conn.cursor() as cursor:
             space_id = lock_linked_resources(cursor, data.list_id, inventory_id, user_id)
 
-            return restock_inventory_item(
-                cursor,
-                inventory_id,
-                data.list_id,
-                item_id,
-                space_id,
-                data.quantity,
-            )
+            return restock_inventory_item(cursor, inventory_id, data.list_id, item_id, space_id, data.quantity)
 
 
 @router.delete("/inventories/{inventory_id}/items/{item_id}", status_code=204)

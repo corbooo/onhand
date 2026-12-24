@@ -5,14 +5,7 @@ import { colors } from "@/theme/colors";
 import { sharedStyles } from "@/theme/styles";
 import { spacing } from "@/theme/tokens";
 
-type StatCardProps = {
-  label: string;
-  value: number;
-  icon: ReactNode;
-  color?: string;
-  backgroundColor?: string;
-  borderColor?: string;
-};
+type StatCardProps = { label: string; value: number; icon: ReactNode; color?: string; backgroundColor?: string; borderColor?: string };
 
 export default function StatCard({
   label,
@@ -34,15 +27,6 @@ export default function StatCard({
 }
 
 const styles = StyleSheet.create({
-  card: {
-    flex: 1,
-    paddingVertical: spacing.sm,
-    gap: spacing.xs,
-  },
-  value: {
-    ...sharedStyles.title,
-    flex: 1,
-    textAlign: "center",
-    fontVariant: ["tabular-nums"],
-  },
+  card: { flex: 1, paddingVertical: spacing.sm, gap: spacing.xs },
+  value: { ...sharedStyles.title, flex: 1, textAlign: "center", fontVariant: ["tabular-nums"] },
 });

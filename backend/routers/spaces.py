@@ -42,10 +42,7 @@ def get_spaces(user_id: UUID = Depends(get_current_user_id)):
 
 
 @router.post("/spaces", response_model=SpaceResponse, status_code=201)
-def create_space(
-    data: ResourceNameRequest,
-    user_id: UUID = Depends(get_current_user_id),
-):
+def create_space(data: ResourceNameRequest, user_id: UUID = Depends(get_current_user_id)):
     with get_connection() as conn:
         with conn.cursor() as cursor:
             cursor.execute(
@@ -61,11 +58,7 @@ def create_space(
 
 
 @router.patch("/spaces/{space_id}", response_model=SpaceResponse)
-def rename_space(
-    space_id: UUID,
-    data: ResourceNameRequest,
-    user_id: UUID = Depends(get_current_user_id),
-):
+def rename_space(space_id: UUID, data: ResourceNameRequest, user_id: UUID = Depends(get_current_user_id)):
     with get_connection() as conn:
         with conn.cursor() as cursor:
             cursor.execute(
@@ -89,10 +82,7 @@ def rename_space(
 
 
 @router.delete("/spaces/{space_id}", status_code=204)
-def delete_space(
-    space_id: UUID,
-    user_id: UUID = Depends(get_current_user_id),
-):
+def delete_space(space_id: UUID, user_id: UUID = Depends(get_current_user_id)):
     with get_connection() as conn:
         with conn.cursor() as cursor:
             cursor.execute(
@@ -110,15 +100,8 @@ def delete_space(
                 raise HTTPException(404, "Shared space not found")
 
 
-@router.post(
-    "/spaces/{space_id}/invitations",
-    response_model=SpaceInvitationResponse,
-    status_code=201,
-)
-def create_space_invitation(
-    space_id: UUID,
-    user_id: UUID = Depends(get_current_user_id),
-):
+@router.post("/spaces/{space_id}/invitations", response_model=SpaceInvitationResponse, status_code=201)
+def create_space_invitation(space_id: UUID, user_id: UUID = Depends(get_current_user_id)):
     code = generate_invitation_code()
     code_hash = hash_invitation_code(code)
 
@@ -146,10 +129,7 @@ def create_space_invitation(
 
 
 @router.post("/spaces/join", response_model=SpaceResponse)
-def join_space(
-    data: SpaceJoinRequest,
-    user_id: UUID = Depends(get_current_user_id),
-):
+def join_space(data: SpaceJoinRequest, user_id: UUID = Depends(get_current_user_id)):
     try:
         code_hash = hash_invitation_code(data.code)
     except ValueError:
@@ -197,14 +177,8 @@ def join_space(
             return {**space, "is_owner": False}
 
 
-@router.get(
-    "/spaces/{space_id}/invitations",
-    response_model=list[SpaceInvitationSummary],
-)
-def get_space_invitations(
-    space_id: UUID,
-    user_id: UUID = Depends(get_current_user_id),
-):
+@router.get("/spaces/{space_id}/invitations", response_model=list[SpaceInvitationSummary])
+def get_space_invitations(space_id: UUID, user_id: UUID = Depends(get_current_user_id)):
     with get_connection() as conn:
         with conn.cursor() as cursor:
             require_shared_space_owner(cursor, space_id, user_id)
@@ -225,15 +199,8 @@ def get_space_invitations(
             return cursor.fetchall()
 
 
-@router.delete(
-    "/spaces/{space_id}/invitations/{invitation_id}",
-    status_code=204,
-)
-def revoke_space_invitation(
-    space_id: UUID,
-    invitation_id: UUID,
-    user_id: UUID = Depends(get_current_user_id),
-):
+@router.delete("/spaces/{space_id}/invitations/{invitation_id}", status_code=204)
+def revoke_space_invitation(space_id: UUID, invitation_id: UUID, user_id: UUID = Depends(get_current_user_id)):
     with get_connection() as conn:
         with conn.cursor() as cursor:
             cursor.execute(
@@ -258,14 +225,8 @@ def revoke_space_invitation(
                 raise HTTPException(404, "Active invitation not found")
 
 
-@router.get(
-    "/spaces/{space_id}/members",
-    response_model=list[SpaceMemberResponse],
-)
-def get_space_members(
-    space_id: UUID,
-    user_id: UUID = Depends(get_current_user_id),
-):
+@router.get("/spaces/{space_id}/members", response_model=list[SpaceMemberResponse])
+def get_space_members(space_id: UUID, user_id: UUID = Depends(get_current_user_id)):
     with get_connection() as conn:
         with conn.cursor() as cursor:
             cursor.execute(
@@ -311,15 +272,8 @@ def get_space_members(
             return members
 
 
-@router.delete(
-    "/spaces/{space_id}/members/{member_id}",
-    status_code=204,
-)
-def remove_space_member(
-    space_id: UUID,
-    member_id: UUID,
-    user_id: UUID = Depends(get_current_user_id),
-):
+@router.delete("/spaces/{space_id}/members/{member_id}", status_code=204)
+def remove_space_member(space_id: UUID, member_id: UUID, user_id: UUID = Depends(get_current_user_id)):
     with get_connection() as conn:
         with conn.cursor() as cursor:
             cursor.execute(
@@ -344,14 +298,8 @@ def remove_space_member(
                 raise HTTPException(404, "Space member not found")
 
 
-@router.get(
-    "/spaces/{space_id}/resources",
-    response_model=list[SpaceResourceResponse],
-)
-def get_space_resources(
-    space_id: UUID,
-    user_id: UUID = Depends(get_current_user_id),
-):
+@router.get("/spaces/{space_id}/resources", response_model=list[SpaceResourceResponse])
+def get_space_resources(space_id: UUID, user_id: UUID = Depends(get_current_user_id)):
     with get_connection() as conn:
         with conn.cursor() as cursor:
             require_space_access(cursor, space_id, user_id)

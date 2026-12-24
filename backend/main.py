@@ -20,17 +20,7 @@ logger = logging.getLogger("uvicorn.error")
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    with (
-        pool,
-        httpx.Client(
-            timeout=5,
-            limits=httpx.Limits(
-                max_connections=10,
-                max_keepalive_connections=5,
-                keepalive_expiry=60,
-            ),
-        ) as client,
-    ):
+    with pool, httpx.Client(timeout=5, limits=httpx.Limits(max_connections=10, max_keepalive_connections=5, keepalive_expiry=60)) as client:
         app.state.auth_client = client
         yield
 
@@ -40,10 +30,7 @@ app = FastAPI(title="onhand API", lifespan=lifespan)
 app.add_middleware(RequestSizeLimit)
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "http://localhost:8081",
-        "http://127.0.0.1:8081",
-    ],
+    allow_origins=["http://localhost:8081", "http://127.0.0.1:8081"],
     allow_methods=["GET", "POST", "PATCH", "DELETE"],
     allow_headers=["Authorization", "Content-Type"],
 )
@@ -66,14 +53,7 @@ async def log_request(request: Request, call_next):
 
         level = logging.ERROR if status_code >= 500 else logging.WARNING if status_code >= 400 else logging.INFO
 
-        logger.log(
-            level,
-            "%s %s | %s | %.1f ms",
-            request.method,
-            path,
-            status_code,
-            elapsed,
-        )
+        logger.log(level, "%s %s | %s | %.1f ms", request.method, path, status_code, elapsed)
 
 
 @app.exception_handler(PoolTimeout)
@@ -81,10 +61,7 @@ async def log_request(request: Request, call_next):
 async def handle_database_error(request: Request, exc: Exception):
     logger.error("Database operation failed: %s", type(exc).__name__)
 
-    return JSONResponse(
-        status_code=503,
-        content={"detail": "Database temporarily unavailable"},
-    )
+    return JSONResponse(status_code=503, content={"detail": "Database temporarily unavailable"})
 
 
 app.include_router(inventories.router)
@@ -105,18 +82,9 @@ def readiness():
     except (Error, PoolTimeout) as exc:
         logger.warning("Database readiness check failed: %s", type(exc).__name__)
 
-        return JSONResponse(
-            status_code=503,
-            content={
-                "status": "unavailable",
-                "database": "disconnected",
-            },
-        )
+        return JSONResponse(status_code=503, content={"status": "unavailable", "database": "disconnected"})
 
-    return {
-        "status": "ok",
-        "database": "connected",
-    }
+    return {"status": "ok", "database": "connected"}
 
 
 @app.get("/me", tags=["System"])

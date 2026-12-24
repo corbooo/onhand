@@ -30,9 +30,7 @@ def enforce_rate_limit(user_id: UUID) -> None:
 
         if count >= REQUEST_LIMIT or (user_id not in request_counts and len(request_counts) >= MAX_TRACKED_USERS):
             raise HTTPException(
-                429,
-                "Too many requests. Please try again shortly.",
-                headers={"Retry-After": str(ceil(WINDOW_SECONDS - (now - window_start)))},
+                429, "Too many requests. Please try again shortly.", headers={"Retry-After": str(ceil(WINDOW_SECONDS - (now - window_start)))}
             )
 
         request_counts[user_id] = count + 1
@@ -45,12 +43,7 @@ class RequestSizeLimit:
     def __init__(self, app: ASGIApp):
         self.app = app
 
-    async def __call__(
-        self,
-        scope: Scope,
-        receive: Receive,
-        send: Send,
-    ) -> None:
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] != "http":
             await self.app(scope, receive, send)
             return
@@ -66,10 +59,7 @@ class RequestSizeLimit:
             chunk = message.get("body", b"")
 
             if len(body) + len(chunk) > MAX_BODY_BYTES:
-                response = JSONResponse(
-                    status_code=413,
-                    content={"detail": "Request body is too large"},
-                )
+                response = JSONResponse(status_code=413, content={"detail": "Request body is too large"})
 
                 await response(scope, receive, send)
                 return
@@ -89,10 +79,6 @@ class RequestSizeLimit:
 
             delivered = True
 
-            return {
-                "type": "http.request",
-                "body": bytes(body),
-                "more_body": False,
-            }
+            return {"type": "http.request", "body": bytes(body), "more_body": False}
 
         await self.app(scope, receive_body, send)

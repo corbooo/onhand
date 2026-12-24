@@ -4,28 +4,13 @@ import type { ResourceType, ResourceSummary, SpaceResource, RecentResource } fro
 
 export type { ResourceType, SpaceResource, RecentResource } from "@/types/resources";
 
-export type Space = {
-  id: string;
-  name: string;
-  is_personal: boolean;
-  is_owner: boolean;
-};
+export type Space = { id: string; name: string; is_personal: boolean; is_owner: boolean };
 
-export type SpaceMember = {
-  user_id: string;
-  display_name: string;
-  is_owner: boolean;
-};
+export type SpaceMember = { user_id: string; display_name: string; is_owner: boolean };
 
-export type SpaceInvitationSummary = {
-  id: string;
-  created_at: string;
-  expires_at: string;
-};
+export type SpaceInvitationSummary = { id: string; created_at: string; expires_at: string };
 
-export type SpaceInvitation = SpaceInvitationSummary & {
-  code: string;
-};
+export type SpaceInvitation = SpaceInvitationSummary & { code: string };
 
 export function getRecentResources(): Promise<RecentResource[]> {
   return apiGet<RecentResource[]>("/spaces/recent-resources");
@@ -75,15 +60,10 @@ export function getSpaceResources(spaceId: string): Promise<SpaceResource[]> {
   return apiGet<SpaceResource[]>(`/spaces/${spaceId}/resources`);
 }
 
-const resourcePaths = {
-  list: "lists",
-  inventory: "inventories",
-} as const;
+const resourcePaths = { list: "lists", inventory: "inventories" } as const;
 
 export async function createSpaceResource(spaceId: string, type: ResourceType, name: string): Promise<SpaceResource> {
-  const resource = await apiPost<ResourceSummary>(`/spaces/${spaceId}/${resourcePaths[type]}`, {
-    name,
-  });
+  const resource = await apiPost<ResourceSummary>(`/spaces/${spaceId}/${resourcePaths[type]}`, { name });
 
   return { ...resource, type };
 }

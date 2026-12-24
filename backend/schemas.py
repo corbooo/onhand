@@ -14,26 +14,13 @@ def normalize_name(value: str) -> str:
     return name
 
 
-Name = Annotated[
-    str,
-    Field(min_length=1, max_length=100),
-    AfterValidator(normalize_name),
-]
+Name = Annotated[str, Field(min_length=1, max_length=100), AfterValidator(normalize_name)]
 
-Quantity = Annotated[
-    float,
-    Field(ge=0, allow_inf_nan=False),
-]
+Quantity = Annotated[float, Field(ge=0, allow_inf_nan=False)]
 
-Unit = Annotated[
-    str,
-    Field(max_length=50),
-]
+Unit = Annotated[str, Field(max_length=50)]
 
-Notes = Annotated[
-    str,
-    Field(max_length=500),
-]
+Notes = Annotated[str, Field(max_length=500)]
 
 
 class ItemFields(BaseModel):

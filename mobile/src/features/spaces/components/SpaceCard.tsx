@@ -9,11 +9,7 @@ import { colors } from "@/theme/colors";
 import { sharedStyles } from "@/theme/styles";
 import { radius, spacing } from "@/theme/tokens";
 
-type SpaceCardProps = {
-  space: Space;
-  featured?: boolean;
-  expanded?: boolean;
-};
+type SpaceCardProps = { space: Space; featured?: boolean; expanded?: boolean };
 
 export default function SpaceCard({ space, featured = false, expanded = false }: SpaceCardProps) {
   const Icon = space.is_personal ? PersonalIcon : SharedIcon;
@@ -36,19 +32,14 @@ export default function SpaceCard({ space, featured = false, expanded = false }:
 
   const details = (
     <View style={featured ? styles.details : sharedStyles.itemDetails}>
-      <Text
-        style={expanded ? sharedStyles.title : featured ? sharedStyles.sectionTitle : sharedStyles.itemTitle}
-        numberOfLines={2}
-      >
+      <Text style={expanded ? sharedStyles.title : featured ? sharedStyles.sectionTitle : sharedStyles.itemTitle} numberOfLines={2}>
         {name}
       </Text>
 
       <View style={styles.description}>
         {!space.is_personal && space.is_owner === true && <OwnerIcon width={14} height={14} color={colors.primary} />}
 
-        <Text style={[expanded ? sharedStyles.subtitle : sharedStyles.caption, featured && styles.featuredCaption]}>
-          {description}
-        </Text>
+        <Text style={[expanded ? sharedStyles.subtitle : sharedStyles.caption, featured && styles.featuredCaption]}>{description}</Text>
       </View>
     </View>
   );
@@ -84,30 +75,11 @@ export default function SpaceCard({ space, featured = false, expanded = false }:
 }
 
 const styles = StyleSheet.create({
-  featured: {
-    backgroundColor: colors.spaceSurface,
-    borderColor: colors.spaceBorder,
-  },
-  expanded: {
-    minHeight: 160,
-  },
-  featuredCaption: {
-    color: colors.spaceMuted,
-  },
-  compact: {
-    ...sharedStyles.row,
-    gap: spacing.md,
-  },
-  icon: {
-    ...sharedStyles.iconTarget,
-    borderRadius: radius.sm,
-    backgroundColor: colors.spaceSurface,
-  },
-  description: {
-    ...sharedStyles.row,
-    gap: spacing.xs,
-  },
-  details: {
-    gap: spacing.xs,
-  },
+  featured: { backgroundColor: colors.spaceSurface, borderColor: colors.spaceBorder },
+  expanded: { minHeight: 160 },
+  featuredCaption: { color: colors.spaceMuted },
+  compact: { ...sharedStyles.row, gap: spacing.md },
+  icon: { ...sharedStyles.iconTarget, borderRadius: radius.sm, backgroundColor: colors.spaceSurface },
+  description: { ...sharedStyles.row, gap: spacing.xs },
+  details: { gap: spacing.xs },
 });

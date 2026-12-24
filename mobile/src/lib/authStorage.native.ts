@@ -22,9 +22,7 @@ async function save(key: string, value: string) {
   const storageKey = PREFIX + key;
   const existingKey = await SecureStore.getItemAsync(storageKey);
 
-  const encryptionKey = existingKey
-    ? await AESEncryptionKey.import(existingKey, "hex")
-    : await AESEncryptionKey.generate();
+  const encryptionKey = existingKey ? await AESEncryptionKey.import(existingKey, "hex") : await AESEncryptionKey.generate();
 
   if (!existingKey) {
     await SecureStore.setItemAsync(storageKey, await encryptionKey.encoded("hex"), {

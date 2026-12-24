@@ -16,12 +16,7 @@ COLLECTIONS: dict[Collection, tuple[ResourceType, str, str]] = {
 }
 
 
-def reorder_collection(
-    collection: Collection,
-    resource_id: UUID,
-    user_id: UUID,
-    ordered_ids: list[UUID],
-) -> None:
+def reorder_collection(collection: Collection, resource_id: UUID, user_id: UUID, ordered_ids: list[UUID]) -> None:
     resource_type, parent_column, child_type = COLLECTIONS[collection]
 
     requested_ids = set(ordered_ids)
@@ -50,10 +45,7 @@ def reorder_collection(
             existing_ids = {row["id"] for row in cursor.fetchall()}
 
             if existing_ids != requested_ids:
-                raise HTTPException(
-                    409,
-                    f"{resource_type.capitalize()} {child_type}s have changed. Refresh and try again.",
-                )
+                raise HTTPException(409, f"{resource_type.capitalize()} {child_type}s have changed. Refresh and try again.")
 
             cursor.execute(
                 sql.SQL(

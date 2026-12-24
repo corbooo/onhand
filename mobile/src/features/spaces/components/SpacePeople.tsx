@@ -26,12 +26,7 @@ import { colors } from "@/theme/colors";
 import { sharedStyles } from "@/theme/styles";
 import { spacing } from "@/theme/tokens";
 
-type SpacePeopleProps = {
-  spaceId: string;
-  spaceName: string;
-  userId: string;
-  isOwner: boolean;
-};
+type SpacePeopleProps = { spaceId: string; spaceName: string; userId: string; isOwner: boolean };
 
 export default function SpacePeople({ spaceId, spaceName, userId, isOwner }: SpacePeopleProps) {
   const [generated, setGenerated] = useState<SpaceInvitation | null>(null);
@@ -72,11 +67,7 @@ export default function SpacePeople({ spaceId, spaceName, userId, isOwner }: Spa
   const revocation = useConfirmation(!canManage, revoke, "Could not revoke invitation");
 
   const inviteButton = isOwner ? (
-    <Pressable
-      style={[styles.inviteButton, !canManage && sharedStyles.disabled]}
-      disabled={!canManage}
-      onPress={generate}
-    >
+    <Pressable style={[styles.inviteButton, !canManage && sharedStyles.disabled]} disabled={!canManage} onPress={generate}>
       <InviteIcon width={20} height={20} color={colors.secondary} />
       <Text style={sharedStyles.actionText}>Invite</Text>
     </Pressable>
@@ -88,14 +79,7 @@ export default function SpacePeople({ spaceId, spaceName, userId, isOwner }: Spa
 
       {isOwner && (
         <View style={sharedStyles.sectionCard}>
-          {generated && (
-            <InvitationDialog
-              key={generated.id}
-              invitation={generated}
-              spaceName={spaceName}
-              onClose={() => setGenerated(null)}
-            />
-          )}
+          {generated && <InvitationDialog key={generated.id} invitation={generated} spaceName={spaceName} onClose={() => setGenerated(null)} />}
 
           <MessageDialog
             visible={revocation.target !== null}
@@ -114,18 +98,10 @@ export default function SpacePeople({ spaceId, spaceName, userId, isOwner }: Spa
 
           <View style={sharedStyles.rowBetween}>
             <Text style={sharedStyles.caption}>
-              {loading
-                ? "Loading invitations..."
-                : loadError
-                  ? "Invitations unavailable"
-                  : `${invitations.length} active`}
+              {loading ? "Loading invitations..." : loadError ? "Invitations unavailable" : `${invitations.length} active`}
             </Text>
 
-            <Pressable
-              style={[sharedStyles.iconTarget, busy && sharedStyles.disabled]}
-              disabled={busy}
-              onPress={refresh}
-            >
+            <Pressable style={[sharedStyles.iconTarget, busy && sharedStyles.disabled]} disabled={busy} onPress={refresh}>
               <RefreshIcon width={18} height={18} color={colors.muted} />
             </Pressable>
           </View>
@@ -171,15 +147,6 @@ export default function SpacePeople({ spaceId, spaceName, userId, isOwner }: Spa
 }
 
 const styles = StyleSheet.create({
-  inviteButton: {
-    ...sharedStyles.button,
-    ...sharedStyles.row,
-    gap: spacing.sm,
-    backgroundColor: colors.spaceSurface,
-  },
-  empty: {
-    ...sharedStyles.center,
-    padding: spacing.md,
-    gap: spacing.sm,
-  },
+  inviteButton: { ...sharedStyles.button, ...sharedStyles.row, gap: spacing.sm, backgroundColor: colors.spaceSurface },
+  empty: { ...sharedStyles.center, padding: spacing.md, gap: spacing.sm },
 });

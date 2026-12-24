@@ -16,19 +16,11 @@ export function getInventoryDetail(inventoryId: string): Promise<InventoryDetail
   return apiGet<InventoryDetail>(`/inventories/${inventoryId}`);
 }
 
-export function createInventoryItem(
-  inventoryId: string,
-  data: InventoryItemInput,
-  catalogId?: string,
-): Promise<InventoryItem> {
+export function createInventoryItem(inventoryId: string, data: InventoryItemInput, catalogId?: string): Promise<InventoryItem> {
   return apiPost<InventoryItem>(`/inventories/${inventoryId}/items`, { ...data, catalog_id: catalogId });
 }
 
-export function updateInventoryItem(
-  inventoryId: string,
-  itemId: string,
-  changes: InventoryItemChanges,
-): Promise<InventoryItem> {
+export function updateInventoryItem(inventoryId: string, itemId: string, changes: InventoryItemChanges): Promise<InventoryItem> {
   return apiPatch<InventoryItem>(`/inventories/${inventoryId}/items/${itemId}`, changes);
 }
 
@@ -37,15 +29,11 @@ export function deleteInventoryItem(inventoryId: string, itemId: string): Promis
 }
 
 export function reorderInventoryItems(inventoryId: string, itemIds: string[]): Promise<void> {
-  return apiPatch<void>(`/inventories/${inventoryId}/items/reorder`, {
-    item_ids: itemIds,
-  });
+  return apiPatch<void>(`/inventories/${inventoryId}/items/reorder`, { item_ids: itemIds });
 }
 
 export function setInventoryLinkedList(inventoryId: string, linkedListId: string | null): Promise<InventoryLinkResult> {
-  return apiPatch<InventoryLinkResult>(`/inventories/${inventoryId}/linked-list`, {
-    linked_list_id: linkedListId,
-  });
+  return apiPatch<InventoryLinkResult>(`/inventories/${inventoryId}/linked-list`, { linked_list_id: linkedListId });
 }
 
 export function getInventoryItemMatches(inventoryId: string): Promise<ItemMatch[]> {
@@ -72,11 +60,6 @@ export function reorderInventoryFolders(inventoryId: string, folderIds: string[]
   return apiPatch<void>(`/inventories/${inventoryId}/folders/reorder`, { folder_ids: folderIds });
 }
 
-export function restockInventoryItem(
-  inventoryId: string,
-  itemId: string,
-  listId: string,
-  quantity: number | null,
-): Promise<ListItem> {
+export function restockInventoryItem(inventoryId: string, itemId: string, listId: string, quantity: number | null): Promise<ListItem> {
   return apiPost<ListItem>(`/inventories/${inventoryId}/items/${itemId}/restock`, { list_id: listId, quantity });
 }

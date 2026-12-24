@@ -6,11 +6,7 @@ import { colors } from "@/theme/colors";
 import { sharedStyles } from "@/theme/styles";
 import { layout, spacing } from "@/theme/tokens";
 
-type LinkedResourceCardProps = {
-  label: string;
-  name: string;
-  onPress?: () => void;
-};
+type LinkedResourceCardProps = { label: string; name: string; onPress?: () => void };
 
 export default function LinkedResourceCard({ label, name, onPress }: LinkedResourceCardProps) {
   return (
@@ -29,13 +25,6 @@ export default function LinkedResourceCard({ label, name, onPress }: LinkedResou
 }
 
 const styles = StyleSheet.create({
-  card: {
-    gap: spacing.sm,
-    paddingVertical: spacing.sm,
-    minHeight: layout.touchTarget,
-  },
-  name: {
-    flex: 1,
-    textAlign: "right",
-  },
+  card: { gap: spacing.sm, paddingVertical: spacing.sm, minHeight: layout.touchTarget },
+  name: { flex: 1, textAlign: "right" },
 });

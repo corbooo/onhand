@@ -57,10 +57,7 @@ export default function SpacesScreen() {
 
       setMode(null);
 
-      router.push({
-        pathname: "/spaces/[spaceId]",
-        params: { spaceId: space.id },
-      });
+      router.push({ pathname: "/spaces/[spaceId]", params: { spaceId: space.id } });
     } catch (error) {
       setDialogError(getErrorMessage(error, "Could not save space"));
     } finally {
@@ -69,18 +66,8 @@ export default function SpacesScreen() {
   }
 
   useScreenActions([
-    {
-      id: "create-space",
-      label: "New Space",
-      enabled: canSubmit,
-      onPress: () => openEditor("create"),
-    },
-    {
-      id: "join-space",
-      label: "Join Space",
-      enabled: canSubmit,
-      onPress: () => openEditor("join"),
-    },
+    { id: "create-space", label: "New Space", enabled: canSubmit, onPress: () => openEditor("create") },
+    { id: "join-space", label: "Join Space", enabled: canSubmit, onPress: () => openEditor("join") },
   ]);
 
   return (
@@ -208,9 +195,7 @@ export default function SpacesScreen() {
 }
 
 const styles = StyleSheet.create({
-  page: {
-    flexGrow: 1,
-  },
+  page: { flexGrow: 1 },
   joinButton: {
     ...sharedStyles.button,
     ...sharedStyles.row,
@@ -219,9 +204,5 @@ const styles = StyleSheet.create({
     borderColor: colors.spaceBorder,
     backgroundColor: colors.spaceSurface,
   },
-  createButton: {
-    ...sharedStyles.iconTarget,
-    borderRadius: radius.sm,
-    backgroundColor: colors.primary,
-  },
+  createButton: { ...sharedStyles.iconTarget, borderRadius: radius.sm, backgroundColor: colors.primary },
 });

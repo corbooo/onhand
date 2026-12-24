@@ -17,12 +17,7 @@ export default function RootLayout() {
         <RealtimeProvider>
           <MenuProvider>
             <AddMenuHost>
-              <Stack
-                screenOptions={{
-                  headerShown: false,
-                  contentStyle: { backgroundColor: colors.background },
-                }}
-              />
+              <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }} />
             </AddMenuHost>
           </MenuProvider>
         </RealtimeProvider>

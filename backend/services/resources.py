@@ -4,21 +4,11 @@ from fastapi import HTTPException
 from psycopg import sql
 
 from core.database import get_connection
-from core.permissions import (
-    RESOURCE_TABLES,
-    SPACE_ACCESS_CONDITION,
-    ResourceType,
-    lock_accessible_resource,
-)
+from core.permissions import RESOURCE_TABLES, SPACE_ACCESS_CONDITION, ResourceType, lock_accessible_resource
 from services.items import detach_inventory_catalog
 
 
-def create_resource(
-    resource_type: ResourceType,
-    space_id: UUID,
-    user_id: UUID,
-    name: str,
-):
+def create_resource(resource_type: ResourceType, space_id: UUID, user_id: UUID, name: str):
     table = sql.Identifier("public", RESOURCE_TABLES[resource_type])
 
     with get_connection() as conn:
@@ -44,12 +34,7 @@ def create_resource(
             return resource
 
 
-def rename_resource(
-    resource_type: ResourceType,
-    resource_id: UUID,
-    user_id: UUID,
-    name: str,
-):
+def rename_resource(resource_type: ResourceType, resource_id: UUID, user_id: UUID, name: str):
     table = sql.Identifier("public", RESOURCE_TABLES[resource_type])
 
     with get_connection() as conn:
@@ -77,11 +62,7 @@ def rename_resource(
             return resource
 
 
-def delete_resource(
-    resource_type: ResourceType,
-    resource_id: UUID,
-    user_id: UUID,
-) -> None:
+def delete_resource(resource_type: ResourceType, resource_id: UUID, user_id: UUID) -> None:
     table = sql.Identifier("public", RESOURCE_TABLES[resource_type])
 
     with get_connection() as conn:

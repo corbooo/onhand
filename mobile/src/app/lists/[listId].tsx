@@ -35,16 +35,9 @@ import { colors } from "@/theme/colors";
 import { sharedStyles } from "@/theme/styles";
 import { radius, spacing } from "@/theme/tokens";
 
-type ItemEditor = {
-  itemId?: string;
-  draft: ItemDraft;
-  initialDraft: ItemDraft;
-};
+type ItemEditor = { itemId?: string; draft: ItemDraft; initialDraft: ItemDraft };
 
-type SectionAction = {
-  section: ListItemSection;
-  action: "restore" | "remove";
-};
+type SectionAction = { section: ListItemSection; action: "restore" | "remove" };
 
 export default function ListScreen() {
   const { listId } = useLocalSearchParams<{ listId: string }>();
@@ -101,11 +94,7 @@ export default function ListScreen() {
     const draft = item ? toItemDraft(item) : EMPTY_ITEM_DRAFT;
 
     setFormError(null);
-    setEditor({
-      itemId: item?.id,
-      draft,
-      initialDraft: draft,
-    });
+    setEditor({ itemId: item?.id, draft, initialDraft: draft });
   }
 
   async function saveItem() {
@@ -202,9 +191,7 @@ export default function ListScreen() {
         toggleDisabled={blocking || pendingItemIds.has(item.id)}
         disabled={busy}
         savedForLater={item.saved_for_later}
-        onToggle={() =>
-          handleItemChange(item.id, item.saved_for_later ? { saved_for_later: false } : { checked: !item.checked })
-        }
+        onToggle={() => handleItemChange(item.id, item.saved_for_later ? { saved_for_later: false } : { checked: !item.checked })}
         onSaveForLater={() => handleItemChange(item.id, { saved_for_later: true })}
         onEdit={() => openItemEditor(item)}
         onRemove={() => removal.open(item)}
@@ -224,13 +211,7 @@ export default function ListScreen() {
         title={`${saved ? "Saved for later" : "Checked"} (${items.length})`}
         defaultExpanded={!saved}
         headerStyle={saved ? undefined : styles.checkedHeader}
-        icon={
-          saved ? (
-            <SavedIcon width={18} height={18} color={colors.muted} />
-          ) : (
-            <CheckmarkIcon width={18} height={18} color={colors.secondary} />
-          )
-        }
+        icon={saved ? <SavedIcon width={18} height={18} color={colors.muted} /> : <CheckmarkIcon width={18} height={18} color={colors.secondary} />}
         action={
           <DropdownMenu
             disabled={busy}
@@ -244,15 +225,8 @@ export default function ListScreen() {
                     },
                   ]
                 : []),
-              {
-                label: saved ? "Restore all" : "Uncheck all",
-                onPress: () => sectionConfirmation.open({ section, action: "restore" }),
-              },
-              {
-                label: "Remove all",
-                destructive: true,
-                onPress: () => sectionConfirmation.open({ section, action: "remove" }),
-              },
+              { label: saved ? "Restore all" : "Uncheck all", onPress: () => sectionConfirmation.open({ section, action: "restore" }) },
+              { label: "Remove all", destructive: true, onPress: () => sectionConfirmation.open({ section, action: "remove" }) },
             ]}
           />
         }
@@ -263,12 +237,7 @@ export default function ListScreen() {
   }
 
   useScreenActions([
-    {
-      id: "add-item",
-      label: "Add Item",
-      enabled: !!list && !!userId && !loading && !error && !busy,
-      onPress: () => openItemEditor(),
-    },
+    { id: "add-item", label: "Add Item", enabled: !!list && !!userId && !loading && !error && !busy, onPress: () => openItemEditor() },
   ]);
 
   const restoringSection = sectionAction?.action === "restore";
@@ -276,15 +245,9 @@ export default function ListScreen() {
   const sectionName = savedSection ? "saved" : "checked";
   const restoreLabel = savedSection ? "Restore all" : "Uncheck all";
 
-  const dialogState = {
-    busy: mutating,
-    disabled: busy || !list,
-  };
+  const dialogState = { busy: mutating, disabled: busy || !list };
 
-  const transferSubject =
-    transferringItems?.length === 1
-      ? `"${transferringItems[0].name}"`
-      : `${transferringItems?.length ?? 0} checked items`;
+  const transferSubject = transferringItems?.length === 1 ? `"${transferringItems[0].name}"` : `${transferringItems?.length ?? 0} checked items`;
 
   return (
     <SafeAreaView style={sharedStyles.screen}>
@@ -293,24 +256,11 @@ export default function ListScreen() {
         icon={<ListIcon width={26} height={26} color={colors.primary} />}
         label={list?.space_name}
         title={list?.name}
-        connection={
-          userId
-            ? {
-                refreshing,
-                refreshError,
-                ready: !!list && !loading && !error,
-              }
-            : undefined
-        }
+        connection={userId ? { refreshing, refreshError, ready: !!list && !loading && !error } : undefined}
         animatedStyle={compactHeaderStyle}
       />
 
-      <MessageDialog
-        visible={message !== null}
-        title={message?.title ?? ""}
-        message={message?.message ?? ""}
-        onClose={() => setMessage(null)}
-      />
+      <MessageDialog visible={message !== null} title={message?.title ?? ""} message={message?.message ?? ""} onClose={() => setMessage(null)} />
 
       <MessageDialog
         visible={removal.target !== null}
@@ -344,14 +294,9 @@ export default function ListScreen() {
         visible={transferringItems !== null}
         title="Add to inventory"
         description={`Transfer ${transferSubject} to an inventory and remove the transferred items from this list.${
-          transferringItems?.some((item) => item.notes)
-            ? " When restocking existing items, their current notes are kept instead."
-            : ""
+          transferringItems?.some((item) => item.notes) ? " When restocking existing items, their current notes are kept instead." : ""
         }`}
-        options={linkedInventories.map((inventory) => ({
-          id: inventory.id,
-          label: inventory.name,
-        }))}
+        options={linkedInventories.map((inventory) => ({ id: inventory.id, label: inventory.name }))}
         {...dialogState}
         error={transferError}
         onSelect={(id) => void handleTransfer(id)}
@@ -363,11 +308,7 @@ export default function ListScreen() {
           visible
           title={editor.itemId ? "Edit item" : "Add item"}
           draft={editor.draft}
-          suggestionScope={
-            !editor.itemId && list && linkedInventories.length > 0
-              ? { resourceType: "list", resourceId: list.id }
-              : undefined
-          }
+          suggestionScope={!editor.itemId && list && linkedInventories.length > 0 ? { resourceType: "list", resourceId: list.id } : undefined}
           confirmLabel={editor.itemId ? "Save" : "Add"}
           {...dialogState}
           error={formError}
@@ -409,12 +350,7 @@ export default function ListScreen() {
                 key={inventory.id}
                 label="Linked inventory"
                 name={inventory.name}
-                onPress={() =>
-                  router.replace({
-                    pathname: "/inventories/[inventoryId]",
-                    params: { inventoryId: inventory.id },
-                  })
-                }
+                onPress={() => router.replace({ pathname: "/inventories/[inventoryId]", params: { inventoryId: inventory.id } })}
               />
             ))}
           </View>
@@ -423,27 +359,17 @@ export default function ListScreen() {
             <EmptyState title="Nothing here yet" hint="Add your first item" onPress={() => openItemEditor()} />
           ) : (
             <View style={styles.itemSections}>
-              {activeItems.length > 0 && (
-                <SectionHeading title="Active items" reorderable={activeItems.length > 1 && !busy} />
-              )}
+              {activeItems.length > 0 && <SectionHeading title="Active items" reorderable={activeItems.length > 1 && !busy} />}
 
               {activeItems.length > 0 ? (
                 <View style={[sharedStyles.itemGroup, styles.activeGroup]}>
-                  <SortableGroup
-                    data={activeItems}
-                    scrollRef={scrollRef}
-                    disabled={busy}
-                    onReorder={handleReorder}
-                    renderItem={renderItem}
-                  />
+                  <SortableGroup data={activeItems} scrollRef={scrollRef} disabled={busy} onReorder={handleReorder} renderItem={renderItem} />
                 </View>
               ) : (
                 <View style={styles.allChecked}>
                   {checkedItems.length > 0 && <CheckmarkIcon width={24} height={24} color={colors.secondary} />}
 
-                  <Text style={sharedStyles.subtitle}>
-                    {totalItems === 0 ? "No active items." : "No remaining items."}
-                  </Text>
+                  <Text style={sharedStyles.subtitle}>{totalItems === 0 ? "No active items." : "No remaining items."}</Text>
                 </View>
               )}
 
@@ -465,27 +391,10 @@ export default function ListScreen() {
 }
 
 const styles = StyleSheet.create({
-  subtitle: {
-    marginTop: spacing.xs,
-  },
-  itemSections: {
-    gap: spacing.md,
-  },
-  activeGroup: {
-    ...sharedStyles.outline,
-    borderColor: colors.borderWarm,
-  },
-  secondaryGroup: {
-    paddingHorizontal: spacing.md,
-  },
-  allChecked: {
-    alignItems: "center",
-    paddingVertical: spacing.lg,
-    gap: spacing.sm,
-  },
-  checkedHeader: {
-    ...sharedStyles.outline,
-    borderRadius: radius.lg,
-    paddingHorizontal: spacing.sm,
-  },
+  subtitle: { marginTop: spacing.xs },
+  itemSections: { gap: spacing.md },
+  activeGroup: { ...sharedStyles.outline, borderColor: colors.borderWarm },
+  secondaryGroup: { paddingHorizontal: spacing.md },
+  allChecked: { alignItems: "center", paddingVertical: spacing.lg, gap: spacing.sm },
+  checkedHeader: { ...sharedStyles.outline, borderRadius: radius.lg, paddingHorizontal: spacing.sm },
 });

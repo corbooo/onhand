@@ -60,13 +60,7 @@ export default function ItemFields<T extends ItemDraft>({
           </View>
 
           <View style={sharedStyles.itemDetails}>
-            <FormInput
-              label="Unit"
-              value={draft.unit}
-              onChangeText={(value) => updateField("unit", value)}
-              maxLength={50}
-              editable={editable}
-            />
+            <FormInput label="Unit" value={draft.unit} onChangeText={(value) => updateField("unit", value)} maxLength={50} editable={editable} />
           </View>
         </View>
 

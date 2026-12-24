@@ -8,11 +8,7 @@ import { colors } from "@/theme/colors";
 import { sharedStyles } from "@/theme/styles";
 import { spacing } from "@/theme/tokens";
 
-export type ConnectionIndicatorProps = {
-  refreshing: boolean;
-  refreshError: string | null;
-  ready: boolean;
-};
+export type ConnectionIndicatorProps = { refreshing: boolean; refreshError: string | null; ready: boolean };
 
 const SUCCESS_DURATION = 1_800;
 
@@ -69,23 +65,8 @@ export default function ConnectionIndicator({ refreshing, refreshError, ready }:
 }
 
 const styles = StyleSheet.create({
-  slot: {
-    width: 120,
-    flexShrink: 0,
-    alignItems: "flex-end",
-    justifyContent: "center",
-    marginLeft: "auto",
-  },
-  status: {
-    alignItems: "flex-end",
-    gap: 2,
-  },
-  indicator: {
-    ...sharedStyles.row,
-    gap: spacing.xs,
-  },
-  error: {
-    ...sharedStyles.caption,
-    color: colors.danger,
-  },
+  slot: { width: 120, flexShrink: 0, alignItems: "flex-end", justifyContent: "center", marginLeft: "auto" },
+  status: { alignItems: "flex-end", gap: 2 },
+  indicator: { ...sharedStyles.row, gap: spacing.xs },
+  error: { ...sharedStyles.caption, color: colors.danger },
 });

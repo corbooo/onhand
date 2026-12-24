@@ -13,10 +13,7 @@ router = APIRouter(tags=["Items"])
 
 @router.get("/items/suggestions", response_model=list[ItemSuggestion])
 def get_item_suggestion(
-    resource_type: ResourceType,
-    resource_id: UUID,
-    q: str = Query(min_length=2, max_length=100),
-    user_id: UUID = Depends(get_current_user_id),
+    resource_type: ResourceType, resource_id: UUID, q: str = Query(min_length=2, max_length=100), user_id: UUID = Depends(get_current_user_id)
 ):
     with get_connection() as conn:
         with conn.cursor() as cursor:

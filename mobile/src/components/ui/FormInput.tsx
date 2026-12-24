@@ -3,25 +3,10 @@ import { Text, TextInput, View, type TextInputProps } from "react-native";
 import { colors } from "@/theme/colors";
 import { sharedStyles } from "@/theme/styles";
 
-type FormInputProps = TextInputProps & {
-  label?: string;
-};
+type FormInputProps = TextInputProps & { label?: string };
 
-export default function FormInput({
-  label,
-  style,
-  maxLength = 100,
-  placeholderTextColor = colors.muted,
-  ...props
-}: FormInputProps) {
-  const input = (
-    <TextInput
-      {...props}
-      style={[sharedStyles.input, style]}
-      maxLength={maxLength}
-      placeholderTextColor={placeholderTextColor}
-    />
-  );
+export default function FormInput({ label, style, maxLength = 100, placeholderTextColor = colors.muted, ...props }: FormInputProps) {
+  const input = <TextInput {...props} style={[sharedStyles.input, style]} maxLength={maxLength} placeholderTextColor={placeholderTextColor} />;
 
   if (!label) return input;
 

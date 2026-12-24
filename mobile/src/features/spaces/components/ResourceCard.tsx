@@ -12,13 +12,7 @@ import { colors } from "@/theme/colors";
 import { sharedStyles } from "@/theme/styles";
 import { layout, radius, spacing } from "@/theme/tokens";
 
-type ResourceCardProps = {
-  resource: SpaceResource;
-  spaceName?: string;
-  disabled?: boolean;
-  onRename?: () => void;
-  onDelete?: () => void;
-};
+type ResourceCardProps = { resource: SpaceResource; spaceName?: string; disabled?: boolean; onRename?: () => void; onDelete?: () => void };
 
 export default function ResourceCard({ resource, spaceName, disabled = false, onRename, onDelete }: ResourceCardProps) {
   const isList = resource.type === "list";
@@ -54,30 +48,13 @@ export default function ResourceCard({ resource, spaceName, disabled = false, on
         </Pressable>
       </Link>
 
-      {onRename && onDelete && (
-        <DropdownMenu disabled={disabled} actions={[editAction(onRename, "Rename"), deleteAction(onDelete)]} />
-      )}
+      {onRename && onDelete && <DropdownMenu disabled={disabled} actions={[editAction(onRename, "Rename"), deleteAction(onDelete)]} />}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  card: {
-    ...sharedStyles.row,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: spacing.xs,
-    gap: spacing.xs,
-  },
-  link: {
-    ...sharedStyles.row,
-    flex: 1,
-    gap: spacing.sm,
-    minHeight: layout.touchTarget,
-  },
-  icon: {
-    ...sharedStyles.center,
-    width: 40,
-    height: 40,
-    borderRadius: radius.sm,
-  },
+  card: { ...sharedStyles.row, paddingHorizontal: spacing.sm, paddingVertical: spacing.xs, gap: spacing.xs },
+  link: { ...sharedStyles.row, flex: 1, gap: spacing.sm, minHeight: layout.touchTarget },
+  icon: { ...sharedStyles.center, width: 40, height: 40, borderRadius: radius.sm },
 });

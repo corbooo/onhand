@@ -7,15 +7,9 @@ import { useRealtimeRead } from "@/hooks/useRealtimeRead";
 
 import { startCachedRead, type CachedReadState } from "@/lib/cachedRead";
 
-type CollectionResult<T> = CachedReadState<T[]> & {
-  scope: string;
-};
+type CollectionResult<T> = CachedReadState<T[]> & { scope: string };
 
-export function useCachedCollection<T>(
-  cacheKey: string | null,
-  load: () => Promise<T[]>,
-  onConfirmed?: (userId: string, data: T[]) => void,
-) {
+export function useCachedCollection<T>(cacheKey: string | null, load: () => Promise<T[]>, onConfirmed?: (userId: string, data: T[]) => void) {
   const { session, loading: authLoading } = useAuth();
   const userId = session?.user.id;
   const cacheRevision = useCacheRevision(userId);

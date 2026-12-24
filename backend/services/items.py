@@ -9,11 +9,7 @@ from core.permissions import ResourceType
 from schemas import ItemMatch
 
 
-def create_item(
-    cursor: Cursor[DictRow],
-    space_id: UUID,
-    name: str,
-) -> UUID:
+def create_item(cursor: Cursor[DictRow], space_id: UUID, name: str) -> UUID:
     cursor.execute(
         """
         INSERT INTO public.items (space_id, name)
@@ -26,11 +22,7 @@ def create_item(
     return cursor.fetchone()["id"]
 
 
-def rename_item(
-    cursor: Cursor[DictRow],
-    item_id: UUID,
-    name: str,
-) -> None:
+def rename_item(cursor: Cursor[DictRow], item_id: UUID, name: str) -> None:
     cursor.execute(
         """
         UPDATE public.items
@@ -42,11 +34,7 @@ def rename_item(
     )
 
 
-def detach_inventory_catalog(
-    cursor: Cursor[DictRow],
-    inventory_id: UUID,
-    space_id: UUID,
-) -> None:
+def detach_inventory_catalog(cursor: Cursor[DictRow], inventory_id: UUID, space_id: UUID) -> None:
     cursor.execute(
         """
         SELECT i.id, i.name
@@ -93,11 +81,7 @@ def detach_inventory_catalog(
         )
 
 
-def find_item_matches(
-    cursor: Cursor[DictRow],
-    inventory_id: UUID,
-    list_id: UUID,
-) -> list[DictRow]:
+def find_item_matches(cursor: Cursor[DictRow], inventory_id: UUID, list_id: UUID) -> list[DictRow]:
     cursor.execute(
         """
         WITH list_entries AS (
@@ -147,12 +131,7 @@ def find_item_matches(
     return cursor.fetchall()
 
 
-def associate_item_match(
-    cursor: Cursor[DictRow],
-    inventory_id: UUID,
-    list_id: UUID,
-    match: ItemMatch,
-) -> None:
+def associate_item_match(cursor: Cursor[DictRow], inventory_id: UUID, list_id: UUID, match: ItemMatch) -> None:
     cursor.execute(
         """
         SELECT li.item_id AS list_catalog_id,
@@ -215,12 +194,7 @@ def linked_catalog_items_sql(resource_type: ResourceType) -> sql.SQL:
 
 
 def find_item_suggestions(
-    cursor: Cursor[DictRow],
-    resource_type: ResourceType,
-    resource_id: UUID,
-    query: str,
-    *,
-    catalog_id: UUID | None = None,
+    cursor: Cursor[DictRow], resource_type: ResourceType, resource_id: UUID, query: str, *, catalog_id: UUID | None = None
 ) -> list[DictRow]:
     query = query.strip()
 
@@ -267,13 +241,7 @@ def find_item_suggestions(
 
 
 def resolve_item_for_creation(
-    cursor: Cursor[DictRow],
-    resource_type: ResourceType,
-    resource_id: UUID,
-    *,
-    space_id: UUID,
-    name: str,
-    catalog_id: UUID | None,
+    cursor: Cursor[DictRow], resource_type: ResourceType, resource_id: UUID, *, space_id: UUID, name: str, catalog_id: UUID | None
 ) -> UUID:
     if catalog_id is None:
         return create_item(cursor, space_id, name)
@@ -291,13 +259,7 @@ def resolve_item_for_creation(
     if cursor.fetchone() is None:
         raise HTTPException(409, "Item is no longer available")
 
-    suggestions = find_item_suggestions(
-        cursor,
-        resource_type,
-        resource_id,
-        name,
-        catalog_id=catalog_id,
-    )
+    suggestions = find_item_suggestions(cursor, resource_type, resource_id, name, catalog_id=catalog_id)
     if not suggestions or suggestions[0]["name"] != name:
         raise HTTPException(409, "Item suggestion is no longer available")
 
@@ -367,17 +329,7 @@ def insert_inventory_entry(
         RETURNING id, quantity, unit, notes,
             low_stock_threshold, folder_id;
         """,
-        (
-            inventory_id,
-            space_id,
-            catalog_id,
-            quantity,
-            unit,
-            notes,
-            low_stock_threshold,
-            folder_id,
-            inventory_id,
-        ),
+        (inventory_id, space_id, catalog_id, quantity, unit, notes, low_stock_threshold, folder_id, inventory_id),
     )
 
     return cursor.fetchone()

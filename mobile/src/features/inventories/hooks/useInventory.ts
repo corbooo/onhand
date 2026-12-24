@@ -16,12 +16,7 @@ import {
   restockInventoryItem,
 } from "@/features/inventories/api";
 
-import type {
-  InventoryDetail,
-  InventoryItem,
-  InventoryItemInput,
-  InventoryItemChanges,
-} from "@/features/inventories/types";
+import type { InventoryDetail, InventoryItem, InventoryItemInput, InventoryItemChanges } from "@/features/inventories/types";
 
 import type { ItemMatch } from "@/features/items/types";
 
@@ -45,13 +40,8 @@ export function useInventory(inventoryId: string | undefined) {
   }
 
   function createItem(input: InventoryItemInput, catalogId?: string) {
-    return insertItem(
-      {
-        id: "pending",
-        ...input,
-        folder_id: input.folder_id ?? null,
-      },
-      (current) => createInventoryItem(current.id, input, catalogId),
+    return insertItem({ id: "pending", ...input, folder_id: input.folder_id ?? null }, (current) =>
+      createInventoryItem(current.id, input, catalogId),
     );
   }
 
@@ -69,16 +59,9 @@ export function useInventory(inventoryId: string | undefined) {
 
   function saveFolder(name: string, folderId?: string) {
     return mutate(async (current) => {
-      const folder = folderId
-        ? await renameInventoryFolder(current.id, folderId, name)
-        : await createInventoryFolder(current.id, name);
+      const folder = folderId ? await renameInventoryFolder(current.id, folderId, name) : await createInventoryFolder(current.id, name);
 
-      return {
-        ...current,
-        folders: folderId
-          ? current.folders.map((item) => (item.id === folderId ? folder : item))
-          : [...current.folders, folder],
-      };
+      return { ...current, folders: folderId ? current.folders.map((item) => (item.id === folderId ? folder : item)) : [...current.folders, folder] };
     });
   }
 
@@ -96,10 +79,7 @@ export function useInventory(inventoryId: string | undefined) {
 
   function reorderFolders(folderIds: string[]) {
     function reorder(current: InventoryDetail): InventoryDetail {
-      return {
-        ...current,
-        folders: reorderSubset(current.folders, folderIds),
-      };
+      return { ...current, folders: reorderSubset(current.folders, folderIds) };
     }
 
     return mutate(async (current) => {
@@ -115,10 +95,7 @@ export function useInventory(inventoryId: string | undefined) {
     return mutate(async (current) => {
       const result = await setInventoryLinkedList(current.id, listId);
 
-      return {
-        ...current,
-        linked_list_id: result.linked_list_id,
-      };
+      return { ...current, linked_list_id: result.linked_list_id };
     });
   }
 

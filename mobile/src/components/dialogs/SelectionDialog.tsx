@@ -6,10 +6,7 @@ import { colors } from "@/theme/colors";
 import { sharedStyles } from "@/theme/styles";
 import { radius, spacing } from "@/theme/tokens";
 
-type SelectionOption = {
-  id: string;
-  label: string;
-};
+type SelectionOption = { id: string; label: string };
 
 type SelectionDialogProps = DialogBaseProps & {
   options: SelectionOption[];
@@ -75,9 +72,7 @@ export default function SelectionDialog({
 }
 
 const styles = StyleSheet.create({
-  options: {
-    maxHeight: 280,
-  },
+  options: { maxHeight: 280 },
   option: {
     ...sharedStyles.button,
     ...sharedStyles.row,
@@ -88,15 +83,7 @@ const styles = StyleSheet.create({
     marginBottom: spacing.sm,
     gap: spacing.md,
   },
-  optionText: {
-    ...sharedStyles.itemTitle,
-    flex: 1,
-    fontWeight: "500",
-  },
-  selected: {
-    borderColor: colors.secondary,
-  },
-  actions: {
-    alignItems: "flex-end",
-  },
+  optionText: { ...sharedStyles.itemTitle, flex: 1, fontWeight: "500" },
+  selected: { borderColor: colors.secondary },
+  actions: { alignItems: "flex-end" },
 });
