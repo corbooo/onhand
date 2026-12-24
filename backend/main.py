@@ -10,9 +10,9 @@ from fastapi.responses import JSONResponse
 from psycopg import Error, OperationalError
 from psycopg_pool import PoolTimeout
 
-from auth import get_current_user_id
-from database import check_database, pool
-from limits import RequestSizeLimit
+from core.auth import get_current_user_id
+from core.database import check_database, pool
+from core.limits import RequestSizeLimit
 from routers import inventories, items, lists, spaces
 
 logger = logging.getLogger("uvicorn.error")

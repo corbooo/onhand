@@ -4,12 +4,9 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException
 from psycopg import sql
 
-from auth import get_current_user_id
-from database import get_connection
-from items import rename_item, resolve_item_for_creation
-from permissions import SPACE_ACCESS_CONDITION, lock_accessible_list, require_space_access
-from reorder import reorder_collection
-from resources import create_resource, delete_resource, rename_resource
+from core.auth import get_current_user_id
+from core.database import get_connection
+from core.permissions import SPACE_ACCESS_CONDITION, lock_accessible_list, require_space_access
 from schemas import (
     ItemReorderRequest,
     ListDetailResponse,
@@ -21,7 +18,10 @@ from schemas import (
     ResourceNameRequest,
     ResourceResponse,
 )
-from transfers import lock_linked_resources, transfer_list_item
+from services.items import rename_item, resolve_item_for_creation
+from services.reorder import reorder_collection
+from services.resources import create_resource, delete_resource, rename_resource
+from services.transfers import lock_linked_resources, transfer_list_item
 
 router = APIRouter(tags=["Lists"])
 

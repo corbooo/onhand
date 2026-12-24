@@ -5,7 +5,7 @@ from uuid import uuid4
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.testclient import TestClient
 
-import limits
+from core import limits
 
 
 class RateLimitTests(unittest.TestCase):

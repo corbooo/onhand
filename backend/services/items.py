@@ -5,7 +5,7 @@ from fastapi import HTTPException
 from psycopg import Cursor, sql
 from psycopg.rows import DictRow
 
-from permissions import ResourceType
+from core.permissions import ResourceType
 from schemas import ItemMatch
 
 

@@ -4,8 +4,8 @@ from uuid import UUID
 from fastapi import HTTPException
 from psycopg import sql
 
-from database import get_connection
-from permissions import ResourceType, lock_accessible_resource
+from core.database import get_connection
+from core.permissions import ResourceType, lock_accessible_resource
 
 Collection = Literal["list_items", "inventory_items", "inventory_folders"]
 

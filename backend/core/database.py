@@ -3,7 +3,7 @@ from contextlib import contextmanager
 from psycopg.rows import dict_row
 from psycopg_pool import ConnectionPool
 
-import config
+from core import config
 
 pool = ConnectionPool(
     kwargs={

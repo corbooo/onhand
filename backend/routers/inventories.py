@@ -4,18 +4,14 @@ from fastapi import APIRouter, Depends, HTTPException
 from psycopg import Cursor, sql
 from psycopg.rows import DictRow
 
-from auth import get_current_user_id
-from database import get_connection
-from items import (
-    associate_item_match,
-    find_item_matches,
-    insert_inventory_entry,
-    rename_item,
-    resolve_item_for_creation,
+from core.auth import get_current_user_id
+from core.database import get_connection
+from core.permissions import (
+    SPACE_ACCESS_CONDITION,
+    lock_accessible_inventory,
+    lock_accessible_list,
+    require_space_access,
 )
-from permissions import SPACE_ACCESS_CONDITION, lock_accessible_inventory, lock_accessible_list, require_space_access
-from reorder import reorder_collection
-from resources import create_resource, delete_resource, rename_resource
 from schemas import (
     FolderReorderRequest,
     InventoryDetailResponse,
@@ -29,6 +25,15 @@ from schemas import (
     ResourceNameRequest,
     ResourceResponse,
 )
+from services.items import (
+    associate_item_match,
+    find_item_matches,
+    insert_inventory_entry,
+    rename_item,
+    resolve_item_for_creation,
+)
+from services.reorder import reorder_collection
+from services.resources import create_resource, delete_resource, rename_resource
 
 router = APIRouter(tags=["Inventories"])
 

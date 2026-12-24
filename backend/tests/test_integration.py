@@ -12,7 +12,7 @@ from fastapi.testclient import TestClient
 class LocalIntegrationTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        import config
+        from core import config
 
         url = urlsplit(config.SUPABASE_URL)
         if (
@@ -54,7 +54,7 @@ class LocalIntegrationTests(unittest.TestCase):
 
     @staticmethod
     def delete_user(user_id, email):
-        from database import get_connection
+        from core.database import get_connection
 
         # Only remove the disposable account identified by both its ID and email.
         with get_connection() as conn:
@@ -75,21 +75,47 @@ class LocalIntegrationTests(unittest.TestCase):
         self.assertEqual(response.status_code, expected, f"{method} {path}: {response.text[:500]}")
         return response.json() if response.content else None
 
+    def personal_space_path(self):
+        personal = next(space for space in self.request("GET", "/spaces", self.owner) if space["is_personal"])
+        return f"/spaces/{personal['id']}"
+
+    def create_shared_space(self):
+        space = self.request("POST", "/spaces", self.owner, 201, {"name": self._testMethodName})
+        base = f"/spaces/{space['id']}"
+        invite = self.request("POST", f"{base}/invitations", self.owner, 201)
+        self.request("POST", "/spaces/join", self.member, 200, {"code": invite["code"]})
+        return base
+
+    def create_list_and_inventory(self, *, linked=False):
+        base = self.create_shared_space()
+        shopping_list = self.request("POST", f"{base}/lists", self.member, 201, {"name": "Groceries"})
+        inventory = self.request("POST", f"{base}/inventories", self.member, 201, {"name": "Pantry"})
+        if linked:
+            self.request(
+                "PATCH",
+                f"/inventories/{inventory['id']}/linked-list",
+                self.member,
+                200,
+                {"linked_list_id": shopping_list["id"]},
+            )
+        return shopping_list["id"], inventory["id"]
+
+    def items_by_id(self, path, user=None):
+        return {item["id"]: item for item in self.request("GET", path, user or self.owner)["items"]}
+
+    def assert_fields(self, record, **expected):
+        self.assertEqual({key: record[key] for key in expected}, expected)
+
     def test_authentication(self):
         self.request("GET", "/me", None, 401)
         self.request("GET", "/me", {"token": "invalid"}, 401)
         self.assertEqual(self.request("GET", "/me", self.owner)["user_id"], self.owner["id"])
 
-    def test_shared_space_workflow(self):
+    def test_space_access(self):
         owner, member, outsider = self.owner, self.member, self.outsider
-        personal = next(space for space in self.request("GET", "/spaces", owner) if space["is_personal"])
-        personal_id = personal["id"]
-        self.request("GET", f"/spaces/{personal_id}/resources", member, 404)
-        private_list = self.request("POST", f"/spaces/{personal_id}/lists", owner, 201, {"name": "Private"})
-
-        space = self.request("POST", "/spaces", owner, 201, {"name": "Integration test"})
-        sid = space["id"]
-        base = f"/spaces/{sid}"
+        self.request("GET", f"{self.personal_space_path()}/resources", member, 404)
+        space = self.request("POST", "/spaces", owner, 201, {"name": "Permissions test"})
+        base = f"/spaces/{space['id']}"
         self.request("GET", f"{base}/resources", outsider, 404)
         self.request("POST", f"{base}/lists", outsider, 404, {"name": "Forbidden"})
 
@@ -105,54 +131,59 @@ class LocalIntegrationTests(unittest.TestCase):
         self.request("PATCH", base, member, 404, {"name": "Forbidden"})
         self.request("DELETE", base, member, 404)
 
+        inventory = self.request("POST", f"{base}/inventories", member, 201, {"name": "Pantry"})
+        ip = f"/inventories/{inventory['id']}"
+        self.request("DELETE", f"{base}/members/{member['id']}", owner, 204)
+        self.request("GET", ip, member, 404)
+        self.request("PATCH", ip, member, 404, {"name": "Forbidden"})
+        self.request("DELETE", base, owner, 204)
+        self.request("GET", ip, owner, 404)
+
+    def test_list_items(self):
+        owner, member, outsider = self.owner, self.member, self.outsider
+        base = self.create_shared_space()
         shopping_list = self.request("POST", f"{base}/lists", member, 201, {"name": "Groceries"})
-        list_id = shopping_list["id"]
-        lp = f"/lists/{list_id}"
+        lp = f"/lists/{shopping_list['id']}"
         self.request("PATCH", lp, owner, 200, {"name": "Shopping"})
         self.request("GET", lp, outsider, 404)
         self.request("PATCH", lp, outsider, 404, {"name": "Forbidden"})
         self.request("DELETE", lp, outsider, 404)
+
         milk = self.request("POST", f"{lp}/items", member, 200, {"name": "Milk"})
         bread = self.request("POST", f"{lp}/items", owner, 200, {"name": "Bread"})
-        self.request("PATCH", f"{lp}/items/{milk['id']}", owner, 200, {"checked": True})
+        milk_path = f"{lp}/items/{milk['id']}"
+        self.request("PATCH", milk_path, owner, 200, {"checked": True})
         self.request("PATCH", f"{lp}/items/sections/checked", member, 200)
-        self.request("PATCH", f"{lp}/items/reorder", owner, 204, {"item_ids": [bread["id"], milk["id"]]})
-        self.request("PATCH", f"{lp}/items/reorder", owner, 422, {"item_ids": [milk["id"], milk["id"]]})
-        self.request("PATCH", f"{lp}/items/reorder", owner, 409, {"item_ids": [milk["id"]]})
-        self.assertEqual([item["id"] for item in self.request("GET", lp, member)["items"]], [bread["id"], milk["id"]])
-        self.request("PATCH", f"{lp}/items/{milk['id']}", outsider, 404, {"name": "Forbidden"})
-        self.request("PATCH", f"{lp}/items/{milk['id']}", owner, 422, {"checked": True, "saved_for_later": True})
+        self.assertFalse(self.items_by_id(lp, member)[milk["id"]]["checked"])
 
+        reorder = f"{lp}/items/reorder"
+        self.request("PATCH", reorder, owner, 204, {"item_ids": [bread["id"], milk["id"]]})
+        self.request("PATCH", reorder, owner, 422, {"item_ids": [milk["id"], milk["id"]]})
+        self.request("PATCH", reorder, owner, 409, {"item_ids": [milk["id"]]})
+        self.assertEqual(list(self.items_by_id(lp, member)), [bread["id"], milk["id"]])
+        self.request("PATCH", milk_path, outsider, 404, {"name": "Forbidden"})
+        self.request("PATCH", milk_path, owner, 422, {"checked": True, "saved_for_later": True})
+
+    def test_list_item_fields(self):
+        owner = self.owner
+        resource = self.request("POST", f"{self.personal_space_path()}/lists", owner, 201, {"name": "Item fields test"})
+        lp = f"/lists/{resource['id']}"
+        fields = {"name": "White rice", "quantity": 2, "unit": "boxes", "notes": "Instant"}
+        item = self.request("POST", f"{lp}/items", owner, 200, fields)
+        self.assert_fields(item, **fields)
+        path = f"{lp}/items/{item['id']}"
+        item = self.request("PATCH", path, owner, 200, {"quantity": 3, "checked": True})
+        self.assert_fields(item, quantity=3, unit="boxes", notes="Instant", checked=True)
+        cleared = {"quantity": None, "unit": None, "notes": None}
+        item = self.request("PATCH", path, owner, 200, cleared)
+        self.assert_fields(item, **cleared, checked=True)
+        self.request("DELETE", lp, owner, 204)
+
+    def test_inventory_items(self):
+        owner, member = self.owner, self.member
+        base = self.create_shared_space()
         inventory = self.request("POST", f"{base}/inventories", member, 201, {"name": "Pantry"})
         ip = f"/inventories/{inventory['id']}"
-
-        suggestion_path = f"/items/suggestions?resource_type=inventory&resource_id={inventory['id']}&q=mi"
-
-        self.assertEqual(
-            self.request("GET", suggestion_path, owner),
-            [],
-        )
-
-        self.request("GET", suggestion_path, outsider, 404)
-
-        self.request("PATCH", f"{ip}/linked-list", owner, 422, {"linked_list_id": private_list["id"]})
-
-        self.assertEqual(
-            self.request("GET", f"{ip}/item-matches", owner),
-            [],
-        )
-        self.request("GET", f"{ip}/item-matches", outsider, 404)
-
-        self.request("PATCH", f"{ip}/linked-list", member, 200, {"linked_list_id": list_id})
-
-        suggestions = self.request("GET", suggestion_path, member)
-
-        self.assertEqual(
-            [item["name"] for item in suggestions],
-            ["Milk"],
-        )
-
-        self.assertEqual(self.request("GET", lp, owner)["linked_inventories"][0]["id"], inventory["id"])
         folder = self.request("POST", f"{ip}/folders", owner, 201, {"name": "Shelf"})
         self.request("POST", f"{ip}/items", owner, 422, {"name": "Invalid", "low_stock_threshold": 2})
         stock = self.request(
@@ -164,304 +195,113 @@ class LocalIntegrationTests(unittest.TestCase):
         )
         self.request("PATCH", f"{ip}/items/{stock['id']}", owner, 422, {"quantity": None})
         self.request("DELETE", f"{ip}/folders/{folder['id']}", member, 204)
+        self.assertIsNone(self.items_by_id(ip)[stock["id"]]["folder_id"])
 
-        self.assertIsNone(self.request("GET", ip, owner)["items"][0]["folder_id"])
+    def test_linked_catalog(self):
+        owner, member, outsider = self.owner, self.member, self.outsider
+        list_id, inventory_id = self.create_list_and_inventory()
+        lp, ip = f"/lists/{list_id}", f"/inventories/{inventory_id}"
+        milk = self.request("POST", f"{lp}/items", member, 200, {"name": "Milk"})
+        private_list = self.request("POST", f"{self.personal_space_path()}/lists", owner, 201, {"name": "Private"})
 
-        inventory_milk = self.request(
-            "POST",
-            f"{ip}/items",
-            owner,
-            201,
-            {"name": "milk"},
-        )
-
-        matches = self.request("GET", f"{ip}/item-matches", owner)
-
-        self.assertEqual(len(matches), 1)
-        self.assertEqual(matches[0]["list_item_id"], milk["id"])
-        self.assertEqual(matches[0]["inventory_item_id"], inventory_milk["id"])
-
+        suggestion_path = f"/items/suggestions?resource_type=inventory&resource_id={inventory_id}&q=mi"
         match_path = f"{ip}/item-matches"
+        for path in (suggestion_path, match_path):
+            self.assertEqual(self.request("GET", path, owner), [])
+            self.request("GET", path, outsider, 404)
+
+        self.request("PATCH", f"{ip}/linked-list", owner, 422, {"linked_list_id": private_list["id"]})
+        self.request("PATCH", f"{ip}/linked-list", member, 200, {"linked_list_id": list_id})
+        suggestions = self.request("GET", suggestion_path, member)
+        self.assertEqual([item["name"] for item in suggestions], ["Milk"])
+        self.assertEqual(self.request("GET", lp, owner)["linked_inventories"][0]["id"], inventory_id)
+
+        inventory_milk = self.request("POST", f"{ip}/items", owner, 201, {"name": "milk"})
+        matches = self.request("GET", match_path, owner)
+        self.assertEqual(len(matches), 1)
         match = matches[0]
-
+        self.assert_fields(match, list_item_id=milk["id"], inventory_item_id=inventory_milk["id"])
         self.request("POST", match_path, outsider, 404, match)
-
-        self.request(
-            "POST",
-            match_path,
-            owner,
-            409,
-            {**match, "list_name": "Outdated name"},
-        )
-
+        self.request("POST", match_path, owner, 409, {**match, "list_name": "Outdated name"})
         self.request("POST", match_path, member, 204, match)
         self.request("POST", match_path, member, 204, match)
-
         self.assertEqual(self.request("GET", match_path, owner), [])
+        self.request("PATCH", f"{lp}/items/{milk['id']}", owner, 200, {"name": "Whole milk"})
+        self.assertEqual(self.items_by_id(ip)[inventory_milk["id"]], {**inventory_milk, "name": "Whole milk"})
 
-        self.request(
-            "PATCH",
-            f"{lp}/items/{milk['id']}",
-            owner,
-            200,
-            {"name": "Whole milk"},
-        )
-
-        items = self.request("GET", ip, owner)["items"]
-
-        updated_milk = next(item for item in items if item["id"] == inventory_milk["id"])
-
-        self.assertEqual(
-            updated_milk,
-            {**inventory_milk, "name": "Whole milk"},
-        )
-
+        stock = self.request("POST", f"{ip}/items", member, 201, {"name": "Rice", "quantity": 3})
         rice_path = f"/items/suggestions?resource_type=list&resource_id={list_id}&q=ri"
         rice = self.request("GET", rice_path, owner)[0]
-
-        self.request(
-            "POST",
-            f"{lp}/items",
-            owner,
-            409,
-            {**rice, "name": "Outdated name"},
-        )
-
-        list_rice = self.request(
-            "POST",
-            f"{lp}/items",
-            owner,
-            200,
-            {**rice, "quantity": 1},
-        )
-
-        self.request(
-            "PATCH",
-            f"{lp}/items/{list_rice['id']}",
-            owner,
-            200,
-            {"name": "Brown rice"},
-        )
-
-        updated_stock = next(item for item in self.request("GET", ip, owner)["items"] if item["id"] == stock["id"])
-
-        self.assertEqual(updated_stock["name"], "Brown rice")
-        self.assertEqual(updated_stock["quantity"], 3)
-
-        rice_item_path = f"{lp}/items/{list_rice['id']}"
-        transfer_path = f"{rice_item_path}/transfer"
-        destination = {"inventory_id": inventory["id"]}
-
-        # Unauthorized and unchecked transfers
-        self.request("POST", transfer_path, outsider, 404, destination)
-        self.request("POST", transfer_path, member, 409, destination)
-
-        # Incompatible units
-        self.request(
-            "PATCH",
-            rice_item_path,
-            owner,
-            200,
-            {"checked": True, "unit": "kg"},
-        )
-        self.request("POST", transfer_path, member, 409, destination)
-
-        self.assertEqual(
-            next(item for item in self.request("GET", ip, owner)["items"] if item["id"] == stock["id"]),
-            updated_stock,
-        )
-        self.assertIn(
-            list_rice["id"],
-            [item["id"] for item in self.request("GET", lp, owner)["items"]],
-        )
-
-        # Successful transfer
-        self.request("PATCH", rice_item_path, owner, 200, {"unit": None})
-        self.request("POST", transfer_path, member, 204, destination)
-
-        # Prevent transferring twice
-        self.request("POST", transfer_path, member, 404, destination)
-
-        restocked = next(item for item in self.request("GET", ip, owner)["items"] if item["id"] == stock["id"])
-
-        self.assertEqual(restocked["quantity"], 4)
-        self.assertNotIn(
-            list_rice["id"],
-            [item["id"] for item in self.request("GET", lp, owner)["items"]],
-        )
-
-        bread_path = f"{lp}/items/{bread['id']}"
-
-        self.request(
-            "PATCH",
-            bread_path,
-            owner,
-            200,
-            {
-                "checked": True,
-                "quantity": 2,
-                "unit": "loaves",
-                "notes": "Whole grain",
-            },
-        )
-
-        self.request("POST", f"{bread_path}/transfer", member, 204, destination)
-
-        new_stock = next(item for item in self.request("GET", ip, owner)["items"] if item["name"] == "Bread")
-
-        self.assertEqual(new_stock["quantity"], 2)
-        self.assertEqual(new_stock["unit"], "loaves")
-        self.assertEqual(new_stock["notes"], "Whole grain")
-        self.assertNotIn(
-            bread["id"],
-            [item["id"] for item in self.request("GET", lp, owner)["items"]],
-        )
-
-        bulk_rice = self.request(
-            "POST",
-            f"{lp}/items",
-            owner,
-            200,
-            {
-                "name": "Brown rice",
-                "catalog_id": rice["catalog_id"],
-                "quantity": 2,
-                "unit": "kg",
-            },
-        )
-
-        apples = self.request(
-            "POST",
-            f"{lp}/items",
-            owner,
-            200,
-            {"name": "Apples", "quantity": 3},
-        )
-
-        for item in (apples, bulk_rice):
-            self.request(
-                "PATCH",
-                f"{lp}/items/{item['id']}",
-                owner,
-                200,
-                {"checked": True},
-            )
-
-        bulk_path = f"{lp}/items/sections/checked/transfer"
-        bulk_request = {
-            "inventory_id": inventory["id"],
-            "item_ids": [apples["id"], bulk_rice["id"]],
-        }
-
-        self.request("POST", bulk_path, outsider, 404, bulk_request)
-        self.request("POST", bulk_path, member, 409, bulk_request)
-
-        self.assertNotIn(
-            "Apples",
-            [item["name"] for item in self.request("GET", ip, owner)["items"]],
-        )
-
-        self.assertTrue(
-            set(bulk_request["item_ids"]).issubset({item["id"] for item in self.request("GET", lp, owner)["items"]})
-        )
-
-        self.request(
-            "PATCH",
-            f"{lp}/items/{bulk_rice['id']}",
-            owner,
-            200,
-            {"unit": None},
-        )
-
-        self.request("POST", bulk_path, member, 204, bulk_request)
-
-        inventory_items = self.request("GET", ip, owner)["items"]
-
-        self.assertEqual(
-            next(item for item in inventory_items if item["id"] == stock["id"])["quantity"],
-            6,
-        )
-
-        self.assertEqual(
-            next(item for item in inventory_items if item["name"] == "Apples")["quantity"],
-            3,
-        )
-
-        remaining_ids = {item["id"] for item in self.request("GET", lp, owner)["items"]}
-
-        self.assertTrue(remaining_ids.isdisjoint(bulk_request["item_ids"]))
-        self.assertIn(milk["id"], remaining_ids)
-
-        self.request("POST", bulk_path, member, 404, bulk_request)
+        self.request("POST", f"{lp}/items", owner, 409, {**rice, "name": "Outdated name"})
+        list_rice = self.request("POST", f"{lp}/items", owner, 200, {**rice, "quantity": 1})
+        self.request("PATCH", f"{lp}/items/{list_rice['id']}", owner, 200, {"name": "Brown rice"})
+        self.assert_fields(self.items_by_id(ip)[stock["id"]], name="Brown rice", quantity=3)
 
         self.request("DELETE", lp, owner, 204)
-
         self.assertIsNone(self.request("GET", ip, member)["linked_list_id"])
 
-        self.request("DELETE", f"{base}/members/{member['id']}", owner, 204)
-        self.request("GET", ip, member, 404)
-        self.request("PATCH", ip, member, 404, {"name": "Forbidden"})
-        self.request("DELETE", base, owner, 204)
-        self.request("GET", ip, owner, 404)
+    def test_single_transfer(self):
+        owner, member, outsider = self.owner, self.member, self.outsider
+        list_id, inventory_id = self.create_list_and_inventory(linked=True)
+        lp, ip = f"/lists/{list_id}", f"/inventories/{inventory_id}"
+        stock = self.request("POST", f"{ip}/items", member, 201, {"name": "Rice", "quantity": 3})
+        rice = self.request("GET", f"/items/suggestions?resource_type=list&resource_id={list_id}&q=ri", owner)[0]
+        list_rice = self.request("POST", f"{lp}/items", owner, 200, {**rice, "quantity": 1})
+        path = f"{lp}/items/{list_rice['id']}"
+        transfer = f"{path}/transfer"
+        destination = {"inventory_id": inventory_id}
 
-    def test_list_item_fields(self):
-        owner = self.owner
+        self.request("POST", transfer, outsider, 404, destination)
+        self.request("POST", transfer, member, 409, destination)
+        self.request("PATCH", path, owner, 200, {"checked": True, "unit": "kg"})
+        self.request("POST", transfer, member, 409, destination)
+        self.assertEqual(self.items_by_id(ip)[stock["id"]], stock)
+        self.assertIn(list_rice["id"], self.items_by_id(lp))
 
-        personal = next(space for space in self.request("GET", "/spaces", owner) if space["is_personal"])
+        self.request("PATCH", path, owner, 200, {"unit": None})
+        self.request("POST", transfer, member, 204, destination)
+        self.request("POST", transfer, member, 404, destination)
+        self.assert_fields(self.items_by_id(ip)[stock["id"]], quantity=4)
+        self.assertNotIn(list_rice["id"], self.items_by_id(lp))
 
-        resource = self.request(
-            "POST",
-            f"/spaces/{personal['id']}/lists",
-            owner,
-            201,
-            {"name": "Item fields test"},
-        )
+        fields = {"name": "Bread", "quantity": 2, "unit": "loaves", "notes": "Whole grain"}
+        bread = self.request("POST", f"{lp}/items", owner, 200, fields)
+        bread_path = f"{lp}/items/{bread['id']}"
+        self.request("PATCH", bread_path, owner, 200, {"checked": True})
+        self.request("POST", f"{bread_path}/transfer", member, 204, destination)
+        new_stock = next(item for item in self.items_by_id(ip).values() if item["name"] == "Bread")
+        self.assert_fields(new_stock, **fields)
+        self.assertNotIn(bread["id"], self.items_by_id(lp))
 
-        path = f"/lists/{resource['id']}"
+    def test_bulk_transfer(self):
+        owner, member, outsider = self.owner, self.member, self.outsider
+        list_id, inventory_id = self.create_list_and_inventory(linked=True)
+        lp, ip = f"/lists/{list_id}", f"/inventories/{inventory_id}"
+        stock = self.request("POST", f"{ip}/items", member, 201, {"name": "Rice", "quantity": 4})
+        rice = self.request("GET", f"/items/suggestions?resource_type=list&resource_id={list_id}&q=ri", owner)[0]
+        bulk_rice = self.request("POST", f"{lp}/items", owner, 200, {**rice, "quantity": 2, "unit": "kg"})
+        apples = self.request("POST", f"{lp}/items", owner, 200, {"name": "Apples", "quantity": 3})
+        milk = self.request("POST", f"{lp}/items", owner, 200, {"name": "Milk"})
+        eggs = self.request("POST", f"{lp}/items", owner, 200, {"name": "Eggs"})
+        for item in (apples, bulk_rice, eggs):
+            self.request("PATCH", f"{lp}/items/{item['id']}", owner, 200, {"checked": True})
 
-        item = self.request(
-            "POST",
-            f"{path}/items",
-            owner,
-            200,
-            {
-                "name": "White rice",
-                "quantity": 2,
-                "unit": "boxes",
-                "notes": "Instant",
-            },
-        )
+        bulk_path = f"{lp}/items/sections/checked/transfer"
+        ids = [apples["id"], bulk_rice["id"]]
+        payload = {"inventory_id": inventory_id, "item_ids": ids}
+        self.request("POST", bulk_path, outsider, 404, payload)
+        self.request("POST", bulk_path, member, 422, {**payload, "item_ids": [ids[0], ids[0]]})
+        self.request("POST", bulk_path, member, 409, payload)
 
-        self.assertEqual(item["quantity"], 2)
-        self.assertEqual(item["unit"], "boxes")
-        self.assertEqual(item["notes"], "Instant")
+        # Earlier successful writes must roll back if a later transfer fails.
+        self.assertEqual(self.items_by_id(ip), {stock["id"]: stock})
+        self.assertTrue(set(ids).issubset(self.items_by_id(lp)))
 
-        item_path = f"{path}/items/{item['id']}"
-
-        item = self.request(
-            "PATCH",
-            item_path,
-            owner,
-            200,
-            {"quantity": 3, "checked": True},
-        )
-
-        self.assertEqual(item["quantity"], 3)
-        self.assertEqual(item["unit"], "boxes")
-        self.assertEqual(item["notes"], "Instant")
-        self.assertTrue(item["checked"])
-
-        item = self.request(
-            "PATCH",
-            item_path,
-            owner,
-            200,
-            {"quantity": None, "unit": None, "notes": None},
-        )
-
-        self.assertIsNone(item["quantity"])
-        self.assertIsNone(item["unit"])
-        self.assertIsNone(item["notes"])
-        self.assertTrue(item["checked"])
-
-        self.request("DELETE", path, owner, 204)
+        self.request("PATCH", f"{lp}/items/{bulk_rice['id']}", owner, 200, {"unit": None})
+        self.request("POST", bulk_path, member, 204, payload)
+        self.request("POST", bulk_path, member, 404, payload)
+        inventory_items = self.items_by_id(ip)
+        self.assert_fields(inventory_items[stock["id"]], quantity=6)
+        new_stock = next(item for item in inventory_items.values() if item["name"] == "Apples")
+        self.assert_fields(new_stock, quantity=3)
+        self.assertEqual(set(self.items_by_id(lp)), {milk["id"], eggs["id"]})

@@ -4,8 +4,8 @@ from fastapi import HTTPException
 from psycopg import Cursor
 from psycopg.rows import DictRow
 
-from items import insert_inventory_entry
-from permissions import lock_accessible_inventory, lock_accessible_list
+from core.permissions import lock_accessible_inventory, lock_accessible_list
+from services.items import insert_inventory_entry
 
 
 def lock_linked_resources(

@@ -172,17 +172,21 @@ All `EXPO_PUBLIC_*` values are embedded in the application. Never put database p
 onhand/
   .vscode/             Editor configuration
   backend/
-    routers/           Spaces, lists, inventories endpoints
+    core/              Configuration, database, authentication and access control
+      config.py        Environment configuration
+      database.py      Connection pool, timeouts and readiness
+      auth.py          Token verification
+      permissions.py   Space authorization and resource locks
+      limits.py        Request body and per-user rate limits
+    services/          Reusable database operations and application logic
+      resources.py     Resource creation, rename and deletion
+      items.py         Catalog, matching, suggestions and inventory entries
+      transfers.py     Linked-resource item transfers
+      reorder.py       Shared ordering operations
+      invitations.py   Invitation code generation and hashing
+    routers/           Spaces, lists, inventories and item endpoints
     tests/             Unit and opt-in local integration tests
-    auth.py            Token verification
-    permissions.py     Space authorization and resource locks
-    resources.py       Common resource creation, rename and deletion
-    reorder.py         Shared ordering operations
-    invitations.py     Invitation code generation and hashing
-    limits.py          Request body and per-user rate limits
-    database.py        Connection pool, timeouts and readiness
     schemas.py         Request and response models
-    config.py          Environment configuration
     main.py            FastAPI entry point
   mobile/
     assets/            Icons and branding

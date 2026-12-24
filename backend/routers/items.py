@@ -2,11 +2,11 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query
 
-from auth import get_current_user_id
-from database import get_connection
-from items import find_item_suggestions
-from permissions import ResourceType, get_accessible_resource_space_id
+from core.auth import get_current_user_id
+from core.database import get_connection
+from core.permissions import ResourceType, get_accessible_resource_space_id
 from schemas import ItemSuggestion
+from services.items import find_item_suggestions
 
 router = APIRouter(tags=["Items"])
 

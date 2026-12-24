@@ -3,8 +3,8 @@ from uuid import UUID
 from fastapi import HTTPException
 from psycopg import sql
 
-from database import get_connection
-from permissions import (
+from core.database import get_connection
+from core.permissions import (
     RESOURCE_TABLES,
     SPACE_ACCESS_CONDITION,
     ResourceType,

@@ -1,6 +1,6 @@
 import unittest
 
-from invitations import CODE_ALPHABET, CODE_LENGTH, generate_invitation_code, hash_invitation_code
+from services.invitations import CODE_ALPHABET, CODE_LENGTH, generate_invitation_code, hash_invitation_code
 
 
 class InvitationTests(unittest.TestCase):

@@ -4,8 +4,8 @@ import httpx
 from fastapi import Depends, HTTPException, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
-import config
-from limits import enforce_rate_limit
+from core import config
+from core.limits import enforce_rate_limit
 
 bearer_scheme = HTTPBearer(auto_error=False)
 

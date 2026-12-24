@@ -3,10 +3,9 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException
 from psycopg import sql
 
-from auth import get_current_user_id
-from database import get_connection
-from invitations import generate_invitation_code, hash_invitation_code
-from permissions import SPACE_ACCESS_CONDITION, require_shared_space_owner, require_space_access
+from core.auth import get_current_user_id
+from core.database import get_connection
+from core.permissions import SPACE_ACCESS_CONDITION, require_shared_space_owner, require_space_access
 from schemas import (
     RecentResourceResponse,
     ResourceNameRequest,
@@ -17,6 +16,7 @@ from schemas import (
     SpaceResourceResponse,
     SpaceResponse,
 )
+from services.invitations import generate_invitation_code, hash_invitation_code
 
 router = APIRouter(tags=["Spaces"])
 
