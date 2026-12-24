@@ -12,6 +12,7 @@ import {
   renameInventoryFolder,
   deleteInventoryFolder,
   reorderInventoryFolders,
+  confirmInventoryItemmatch,
 } from "@/features/inventories/api";
 
 import type {
@@ -20,6 +21,8 @@ import type {
   InventoryItemInput,
   InventoryItemChanges,
 } from "@/features/inventories/types";
+
+import type { ItemMatch } from "@/features/items/types";
 
 export function useInventory(inventoryId: string | undefined) {
   const {
@@ -118,6 +121,14 @@ export function useInventory(inventoryId: string | undefined) {
     });
   }
 
+  function confirmMatch(match: ItemMatch) {
+    return mutate(async (current) => {
+      await confirmInventoryItemmatch(current.id, match);
+
+      return getInventoryDetail(current.id);
+    });
+  }
+
   return {
     inventory,
     ...state,
@@ -129,5 +140,6 @@ export function useInventory(inventoryId: string | undefined) {
     saveFolder,
     removeFolder,
     reorderFolders,
+    confirmMatch,
   };
 }

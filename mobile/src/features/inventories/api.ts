@@ -7,7 +7,9 @@ import type {
   InventoryItemInput,
   InventoryLinkResult,
   InventoryFolder,
-} from "./types";
+} from "@/features/inventories/types";
+
+import type { ItemMatch } from "@/features/items/types";
 
 export function getInventoryDetail(inventoryId: string): Promise<InventoryDetail> {
   return apiGet<InventoryDetail>(`/inventories/${inventoryId}`);
@@ -39,6 +41,14 @@ export function setInventoryLinkedList(inventoryId: string, linkedListId: string
   return apiPatch<InventoryLinkResult>(`/inventories/${inventoryId}/linked-list`, {
     linked_list_id: linkedListId,
   });
+}
+
+export function getInventoryItemMatches(inventoryId: string): Promise<ItemMatch[]> {
+  return apiGet<ItemMatch[]>(`/inventories/${inventoryId}/item-matches`);
+}
+
+export function confirmInventoryItemmatch(inventoryId: string, match: ItemMatch): Promise<void> {
+  return apiPost<void>(`/inventories/${inventoryId}/item-matches`, match);
 }
 
 export function createInventoryFolder(inventoryId: string, name: string): Promise<InventoryFolder> {

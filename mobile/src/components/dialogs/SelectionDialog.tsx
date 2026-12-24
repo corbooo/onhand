@@ -14,6 +14,7 @@ type SelectionOption = {
 type SelectionDialogProps = DialogBaseProps & {
   options: SelectionOption[];
   selectedId?: string | null;
+  description?: string;
   loading?: boolean;
   emptyMessage?: string;
   onSelect: (id: string) => void;
@@ -24,6 +25,7 @@ export default function SelectionDialog({
   title,
   options,
   selectedId,
+  description,
   loading = false,
   busy = false,
   disabled = false,
@@ -36,6 +38,8 @@ export default function SelectionDialog({
 
   return (
     <DialogFrame visible={visible} title={title} busy={busy} onClose={onClose}>
+      {description && <Text style={sharedStyles.subtitle}>{description}</Text>}
+
       {loading ? (
         <ActivityIndicator color={colors.secondary} />
       ) : options.length === 0 ? (

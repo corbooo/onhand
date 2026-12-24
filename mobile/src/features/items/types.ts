@@ -15,3 +15,10 @@ export type ItemDraft = {
 export type Item = ItemInput & {
   id: string;
 };
+
+export type ItemMatch = {
+  list_item_id: string;
+  inventory_item_id: string;
+  list_name: string;
+  inventory_name: string;
+};

@@ -12,6 +12,7 @@ import EmptyState from "@/components/ui/EmptyState";
 import FolderCard from "@/components/ui/FolderCard";
 import InventoryItemDialog from "@/features/inventories/components/InventoryItemDialog";
 import InventoryItemRow from "@/features/inventories/components/InventoryItemRow";
+import InventoryMatchDialog from "@/features/inventories/components/InventoryMatchDialog";
 import InventoryFolderPanel from "@/features/inventories/components/InventoryFolderPanel";
 import InventorySummary from "@/features/inventories/components/InventorySummary";
 import LinkedResourceCard from "@/components/ui/LinkedResourceCard";
@@ -71,6 +72,7 @@ export default function InventoryScreen() {
     saveFolder,
     removeFolder,
     reorderFolders,
+    confirmMatch,
   } = useInventory(inventoryId);
 
   const navigationBusy = mutating;
@@ -95,6 +97,9 @@ export default function InventoryScreen() {
 
   const link = useInventoryLink(inventory, busy, persistLink);
   const { linkedListId } = link;
+
+  const [matchDialogKey, setMatchDialogKey] = useState<string | null>(null);
+  const matchKey = inventory && linkedListId ? `${inventory.id}:${linkedListId}` : null;
 
   const activeFolder = inventory?.folders.find((folder) => folder.id === activeFolderId);
   const currentFolderId = activeFolder?.id ?? null;
@@ -268,6 +273,16 @@ export default function InventoryScreen() {
             enabled: !busy,
             onPress: () => openFolderDialog({ mode: "create" }),
           },
+          ...(matchKey
+            ? [
+                {
+                  id: "match-items",
+                  label: "Match Items",
+                  enabled: !busy,
+                  onPress: () => setMatchDialogKey(matchKey),
+                },
+              ]
+            : []),
           {
             id: linkedListId ? "unlink-list" : "link-list",
             label: linkedListId ? "Unlink List" : "Link List",
@@ -398,6 +413,15 @@ export default function InventoryScreen() {
         onConfirm={confirmFolder}
         onClose={() => setFolderDialog(null)}
       />
+
+      {inventory && matchKey && matchDialogKey === matchKey && (
+        <InventoryMatchDialog
+          inventoryId={inventory.id}
+          busy={busy}
+          onConfirm={confirmMatch}
+          onClose={() => setMatchDialogKey(null)}
+        />
+      )}
 
       <SelectionDialog
         visible={link.dialog === "link"}
