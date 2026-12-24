@@ -14,6 +14,7 @@ import InventoryItemDialog from "@/features/inventories/components/InventoryItem
 import InventoryItemRow from "@/features/inventories/components/InventoryItemRow";
 import InventoryMatchDialog from "@/features/inventories/components/InventoryMatchDialog";
 import InventoryFolderPanel from "@/features/inventories/components/InventoryFolderPanel";
+import InventoryRestockDialog from "@/features/inventories/components/InventoryRestockDialog";
 import InventorySummary from "@/features/inventories/components/InventorySummary";
 import LinkedResourceCard from "@/components/ui/LinkedResourceCard";
 import LoadingIndicator from "@/components/ui/LoadingIndicator";
@@ -30,7 +31,7 @@ import { useInventory } from "@/features/inventories/hooks/useInventory";
 import { useInventoryLink } from "@/features/inventories/hooks/useInventoryLink";
 import type { InventoryItem, InventoryItemDraft, InventoryFolder } from "@/features/inventories/types";
 import { EMPTY_DRAFT, isLowStock, parseInventoryDraft, toInventoryDraft } from "@/features/inventories/utils";
-import { getChanges } from "@/features/items/utils";
+import { getChanges, parseQuantity } from "@/features/items/utils";
 
 import { getErrorMessage } from "@/lib/errors";
 import { useConfirmation } from "@/hooks/useConfirmation";
@@ -48,6 +49,13 @@ type ItemEditor = {
 type FolderDialog = { mode: "create" } | { mode: "rename" | "delete"; folder: InventoryFolder };
 
 const ROOT_DESTINATION = "root";
+
+type RestockDraft = {
+  item: InventoryItem;
+  listId: string;
+  listName: string;
+  quantity: string;
+};
 
 export default function InventoryScreen() {
   const { inventoryId } = useLocalSearchParams<{ inventoryId: string }>();
@@ -73,6 +81,7 @@ export default function InventoryScreen() {
     removeFolder,
     reorderFolders,
     confirmMatch,
+    restockItem,
   } = useInventory(inventoryId);
 
   const navigationBusy = mutating;
@@ -100,6 +109,9 @@ export default function InventoryScreen() {
 
   const [matchDialogKey, setMatchDialogKey] = useState<string | null>(null);
   const matchKey = inventory && linkedListId ? `${inventory.id}:${linkedListId}` : null;
+
+  const [restockDraft, setRestockDraft] = useState<RestockDraft | null>(null);
+  const [restockError, setRestockError] = useState<string | null>(null);
 
   const activeFolder = inventory?.folders.find((folder) => folder.id === activeFolderId);
   const currentFolderId = activeFolder?.id ?? null;
@@ -249,6 +261,7 @@ export default function InventoryScreen() {
       setFormError(getErrorMessage(error, "Could not save item"));
     }
   }
+
   async function handleReorder(action: () => Promise<void>, fallback: string) {
     if (!inventory || busy) return;
 
@@ -258,6 +271,32 @@ export default function InventoryScreen() {
       await action();
     } catch (error) {
       setReorderError(getErrorMessage(error, fallback));
+    }
+  }
+
+  function openRestockDialog(item: InventoryItem) {
+    if (busy || !linkedListId) return;
+
+    setRestockError(null);
+    setRestockDraft({
+      item,
+      listId: linkedListId,
+      listName: link.linkedListName,
+      quantity: "",
+    });
+  }
+
+  async function confirmRestock() {
+    if (!restockDraft || busy) return;
+
+    setRestockError(null);
+
+    try {
+      await restockItem(restockDraft.item.id, restockDraft.listId, parseQuantity(restockDraft.quantity));
+
+      setRestockDraft(null);
+    } catch (error) {
+      setRestockError(getErrorMessage(error, "Could not add item to list"));
     }
   }
 
@@ -319,6 +358,7 @@ export default function InventoryScreen() {
               onMove={inventory?.folders.length ? () => openMoveDialog(item) : undefined}
               onRemoveFromFolder={item.folder_id !== null ? () => void moveItem(item, ROOT_DESTINATION) : undefined}
               onRemove={() => removal.open(item)}
+              onRestock={linkedListId ? () => openRestockDialog(item) : undefined}
             />
           )}
         />
@@ -459,6 +499,22 @@ export default function InventoryScreen() {
         onConfirm={linkedListId ? () => link.update(null) : undefined}
         onClose={link.close}
       />
+
+      {restockDraft && (
+        <InventoryRestockDialog
+          visible
+          title="Add to list"
+          item={restockDraft.item}
+          listName={restockDraft.listName}
+          quantity={restockDraft.quantity}
+          confirmLabel="Add"
+          {...dialogState}
+          error={restockError}
+          onChangeQuantity={(quantity) => setRestockDraft((current) => (current ? { ...current, quantity } : null))}
+          onConfirm={confirmRestock}
+          onClose={() => setRestockDraft(null)}
+        />
+      )}
 
       {loading ? (
         <LoadingIndicator />

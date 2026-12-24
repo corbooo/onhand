@@ -16,17 +16,24 @@ export function toItemDraft(item: Item): ItemDraft {
   };
 }
 
+export function parseQuantity(value: string): number | null {
+  const quantity = value.trim() ? Number(value) : null;
+
+  if (quantity !== null && (!Number.isFinite(quantity) || quantity < 0)) {
+    throw new Error("Enter a valid quantity");
+  }
+
+  return quantity;
+}
+
 export function parseItemDraft(draft: ItemDraft): ItemInput {
   const name = draft.name.trim();
-  const quantity = draft.quantity.trim() ? Number(draft.quantity) : null;
 
   if (!name) throw new Error("Item name cannot be blank");
 
-  if (quantity !== null && (!Number.isFinite(quantity) || quantity < 0)) throw new Error("Enter a valid quantity");
-
   return {
     name,
-    quantity,
+    quantity: parseQuantity(draft.quantity),
     unit: draft.unit.trim() || null,
     notes: draft.notes.trim() || null,
   };

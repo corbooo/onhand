@@ -13,6 +13,7 @@ import {
   deleteInventoryFolder,
   reorderInventoryFolders,
   confirmInventoryItemMatch,
+  restockInventoryItem,
 } from "@/features/inventories/api";
 
 import type {
@@ -129,6 +130,18 @@ export function useInventory(inventoryId: string | undefined) {
     });
   }
 
+  function restockItem(itemId: string, listId: string, quantity: number | null) {
+    return mutate(async (current) => {
+      if (current.linked_list_id !== listId) {
+        throw new Error("Linked list has changed. Please try again.");
+      }
+
+      await restockInventoryItem(current.id, itemId, listId, quantity);
+
+      return current;
+    });
+  }
+
   return {
     inventory,
     ...state,
@@ -141,5 +154,6 @@ export function useInventory(inventoryId: string | undefined) {
     removeFolder,
     reorderFolders,
     confirmMatch,
+    restockItem,
   };
 }

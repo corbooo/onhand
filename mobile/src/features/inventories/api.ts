@@ -10,6 +10,7 @@ import type {
 } from "@/features/inventories/types";
 
 import type { ItemMatch } from "@/features/items/types";
+import type { ListItem } from "@/features/lists/types";
 
 export function getInventoryDetail(inventoryId: string): Promise<InventoryDetail> {
   return apiGet<InventoryDetail>(`/inventories/${inventoryId}`);
@@ -69,4 +70,13 @@ export function deleteInventoryFolder(inventoryId: string, folderId: string): Pr
 
 export function reorderInventoryFolders(inventoryId: string, folderIds: string[]): Promise<void> {
   return apiPatch<void>(`/inventories/${inventoryId}/folders/reorder`, { folder_ids: folderIds });
+}
+
+export function restockInventoryItem(
+  inventoryId: string,
+  itemId: string,
+  listId: string,
+  quantity: number | null,
+): Promise<ListItem> {
+  return apiPost<ListItem>(`/inventories/${inventoryId}/items/${itemId}/restock`, { list_id: listId, quantity });
 }

@@ -1,6 +1,6 @@
 import { StyleSheet, Text, View } from "react-native";
 
-import { MoveIcon, RemoveIcon } from "@/icons";
+import { AddToListIcon, MoveIcon, RemoveIcon } from "@/icons";
 
 import DragHandle from "@/components/ui/DragHandle";
 import DropdownMenu from "@/components/ui/DropdownMenu";
@@ -23,6 +23,7 @@ type InventoryItemRowProps = {
   onMove?: () => void;
   onRemoveFromFolder?: () => void;
   onRemove: () => void;
+  onRestock?: () => void;
 };
 
 export default function InventoryItemRow({
@@ -37,6 +38,7 @@ export default function InventoryItemRow({
   onMove,
   onRemoveFromFolder,
   onRemove,
+  onRestock,
 }: InventoryItemRowProps) {
   return (
     <View style={[sharedStyles.itemRow, divider && sharedStyles.itemDivider]}>
@@ -61,6 +63,15 @@ export default function InventoryItemRow({
           disabled={disabled}
           actions={[
             editAction(onEdit),
+            ...(onRestock
+              ? [
+                  {
+                    label: "Add to list",
+                    icon: <AddToListIcon width={20} height={20} color={colors.primary} />,
+                    onPress: onRestock,
+                  },
+                ]
+              : []),
             ...(onMove
               ? [
                   {
