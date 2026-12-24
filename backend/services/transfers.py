@@ -5,7 +5,7 @@ from psycopg import Cursor
 from psycopg.rows import DictRow
 
 from core.permissions import lock_accessible_inventory, lock_accessible_list
-from services.items import insert_inventory_entry
+from services.items import insert_inventory_entry, insert_list_entry
 
 
 def lock_linked_resources(
@@ -126,3 +126,56 @@ def transfer_list_item(
         """,
         (item_id, list_id),
     )
+
+
+def restock_inventory_item(
+    cursor: Cursor[DictRow],
+    inventory_id: UUID,
+    list_id: UUID,
+    item_id: UUID,
+    space_id: UUID,
+    quantity: float | None,
+) -> DictRow:
+    cursor.execute(
+        """
+        SELECT ii.item_id AS catalog_id, i.name, ii.unit
+        FROM public.inventory_items AS ii
+        JOIN public.items AS i ON ii.item_id = i.id
+        WHERE ii.id = %s AND ii.inventory_id = %s
+        FOR UPDATE OF ii, i;
+        """,
+        (item_id, inventory_id),
+    )
+
+    source = cursor.fetchone()
+
+    if source is None:
+        raise HTTPException(404, "Item not found")
+
+    cursor.execute(
+        """
+        SELECT 1
+        FROM public.list_items AS li
+        JOIN public.items AS i ON li.item_id = i.id
+        WHERE li.list_id = %s
+            AND (
+                li.item_id = %s
+                OR lower(trim(i.name)) = lower(trim(%s))
+            );
+        """,
+        (list_id, source["catalog_id"], source["name"]),
+    )
+
+    if cursor.fetchone() is not None:
+        raise HTTPException(409, f"{source['name']}: Item already exists in the linked list")
+
+    entry = insert_list_entry(
+        cursor,
+        list_id,
+        space_id,
+        source["catalog_id"],
+        quantity=quantity,
+        unit=source["unit"],
+    )
+
+    return {**entry, "name": source["name"]}

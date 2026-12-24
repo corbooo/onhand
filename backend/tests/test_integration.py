@@ -305,3 +305,55 @@ class LocalIntegrationTests(unittest.TestCase):
         new_stock = next(item for item in inventory_items.values() if item["name"] == "Apples")
         self.assert_fields(new_stock, quantity=3)
         self.assertEqual(set(self.items_by_id(lp)), {milk["id"], eggs["id"]})
+
+    def test_inventory_restock(self):
+        owner, member, outsider = self.owner, self.member, self.outsider
+        list_id, inventory_id = self.create_list_and_inventory(linked=True)
+        lp, ip = f"/lists/{list_id}", f"/inventories/{inventory_id}"
+
+        stock = self.request(
+            "POST",
+            f"{ip}/items",
+            owner,
+            201,
+            {
+                "name": "Milk",
+                "quantity": 1,
+                "unit": "cartons",
+                "low_stock_threshold": 2,
+            },
+        )
+
+        path = f"{ip}/items/{stock['id']}/restock"
+        payload = {"list_id": list_id, "quantity": 2}
+
+        self.request("POST", path, outsider, 404, payload)
+        item = self.request("POST", path, member, 201, payload)
+        self.request("POST", path, member, 409, payload)
+
+        self.assert_fields(
+            item,
+            name="Milk",
+            quantity=2,
+            unit="cartons",
+            checked=False,
+            saved_for_later=False,
+        )
+
+        self.assertEqual(self.items_by_id(ip)[stock["id"]], stock)
+        self.assertEqual(set(self.items_by_id(lp)), {item["id"]})
+
+        item_path = f"{lp}/items/{item['id']}"
+
+        self.request("PATCH", item_path, member, 200, {"checked": True})
+
+        self.request(
+            "POST",
+            f"{item_path}/transfer",
+            member,
+            204,
+            {"inventory_id": inventory_id},
+        )
+
+        self.assert_fields(self.items_by_id(ip)[stock["id"]], quantity=3)
+        self.assertEqual(self.items_by_id(lp), {})

@@ -18,7 +18,7 @@ from schemas import (
     ResourceNameRequest,
     ResourceResponse,
 )
-from services.items import rename_item, resolve_item_for_creation
+from services.items import insert_list_entry, rename_item, resolve_item_for_creation
 from services.reorder import reorder_collection
 from services.resources import create_resource, delete_resource, rename_resource
 from services.transfers import lock_linked_resources, transfer_list_item
@@ -143,35 +143,17 @@ def create_list_item(
                 catalog_id=data.catalog_id,
             )
 
-            cursor.execute(
-                """
-                INSERT INTO public.list_items (
-                    list_id, space_id, item_id,
-                    quantity, unit, notes, position
-                )
-                VALUES (
-                    %s, %s, %s, %s, %s, %s,
-                    (
-                        SELECT COALESCE(MAX(position), -1) + 1
-                        FROM public.list_items
-                        WHERE list_id = %s
-                    )
-                )
-                RETURNING id, quantity, unit, notes,
-                    checked, saved_for_later;
-                """,
-                (
-                    list_id,
-                    space_id,
-                    item_id,
-                    data.quantity,
-                    unit,
-                    notes,
-                    list_id,
-                ),
+            entry = insert_list_entry(
+                cursor,
+                list_id,
+                space_id,
+                item_id,
+                quantity=data.quantity,
+                unit=unit,
+                notes=notes,
             )
 
-            return {**cursor.fetchone(), "name": data.name}
+            return {**entry, "name": data.name}
 
 
 @router.patch("/lists/{list_id}/items/reorder", status_code=204)

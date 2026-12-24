@@ -253,6 +253,39 @@ def resolve_item_for_creation(
     return catalog_id
 
 
+def insert_list_entry(
+    cursor: Cursor[DictRow],
+    list_id: UUID,
+    space_id: UUID,
+    catalog_id: UUID,
+    *,
+    quantity: Decimal | float | None = None,
+    unit: str | None = None,
+    notes: str | None = None,
+) -> DictRow:
+    cursor.execute(
+        """
+        INSERT INTO public.list_items (
+            list_id, space_id, item_id,
+            quantity, unit, notes, position
+        )
+        VALUES (
+            %s, %s, %s, %s, %s, %s,
+            (
+                SELECT COALESCE(MAX(position), -1) + 1
+                FROM public.list_items
+                WHERE list_id = %s
+            )
+        )
+        RETURNING id, quantity, unit, notes,
+            checked, saved_for_later;
+        """,
+        (list_id, space_id, catalog_id, quantity, unit, notes, list_id),
+    )
+
+    return cursor.fetchone()
+
+
 def insert_inventory_entry(
     cursor: Cursor[DictRow],
     inventory_id: UUID,

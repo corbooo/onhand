@@ -18,10 +18,12 @@ from schemas import (
     InventoryFolderResponse,
     InventoryItemCreateRequest,
     InventoryItemResponse,
+    InventoryItemRestockRequest,
     InventoryItemUpdate,
     InventoryLinkUpdate,
     ItemMatch,
     ItemReorderRequest,
+    ListItemResponse,
     ResourceNameRequest,
     ResourceResponse,
 )
@@ -34,6 +36,7 @@ from services.items import (
 )
 from services.reorder import reorder_collection
 from services.resources import create_resource, delete_resource, rename_resource
+from services.transfers import lock_linked_resources, restock_inventory_item
 
 router = APIRouter(tags=["Inventories"])
 
@@ -498,6 +501,31 @@ def update_inventory_item(
             )
 
             return {**cursor.fetchone(), "name": current["name"]}
+
+
+@router.post(
+    "/inventories/{inventory_id}/items/{item_id}/restock",
+    response_model=ListItemResponse,
+    status_code=201,
+)
+def restock_item(
+    inventory_id: UUID,
+    item_id: UUID,
+    data: InventoryItemRestockRequest,
+    user_id: UUID = Depends(get_current_user_id),
+):
+    with get_connection() as conn:
+        with conn.cursor() as cursor:
+            space_id = lock_linked_resources(cursor, data.list_id, inventory_id, user_id)
+
+            return restock_inventory_item(
+                cursor,
+                inventory_id,
+                data.list_id,
+                item_id,
+                space_id,
+                data.quantity,
+            )
 
 
 @router.delete("/inventories/{inventory_id}/items/{item_id}", status_code=204)
