@@ -8,7 +8,7 @@ import {
   restoreListSection,
   deleteListSection,
   reorderListItems,
-  transferListItem,
+  transferListItems,
 } from "@/features/lists/api";
 
 import type { ListItem, ListDetail, ListItemChanges, ListItemInput, ListItemSection } from "@/features/lists/types";
@@ -55,13 +55,15 @@ export function useList(listId: string | undefined) {
     return removeResourceItem(itemId, (current) => deleteListItem(current.id, itemId));
   }
 
-  function transferItem(itemId: string, inventoryId: string) {
+  function transferItems(itemIds: string[], inventoryId: string) {
     return mutate(async (current) => {
-      await transferListItem(current.id, itemId, inventoryId);
+      await transferListItems(current.id, itemIds, inventoryId);
+
+      const transferred = new Set(itemIds);
 
       return {
         ...current,
-        items: current.items.filter((item) => item.id !== itemId),
+        items: current.items.filter((item) => !transferred.has(item.id)),
       };
     });
   }
@@ -116,7 +118,7 @@ export function useList(listId: string | undefined) {
     createItem,
     updateItem,
     deleteItem,
-    transferItem,
+    transferItems,
     restoreSection,
     deleteSection,
     reorderItems,

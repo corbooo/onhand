@@ -5,7 +5,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import Animated, { useAnimatedRef } from "react-native-reanimated";
 import { useLocalSearchParams, useRouter } from "expo-router";
 
-import { CheckmarkIcon, ListIcon, SavedIcon } from "@/icons";
+import { AddToInventoryIcon, CheckmarkIcon, ListIcon, SavedIcon } from "@/icons";
 
 import CollapsibleSection from "@/components/ui/CollapsibleSection";
 import CollapsibleTopBar, { useCollapsibleTopBar } from "@/components/ui/CollapsibleTopBar";
@@ -65,7 +65,7 @@ export default function ListScreen() {
     createItem,
     updateItem,
     deleteItem,
-    transferItem,
+    transferItems,
     restoreSection,
     deleteSection,
     reorderItems,
@@ -74,7 +74,7 @@ export default function ListScreen() {
   const [editor, setEditor] = useState<ItemEditor | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
 
-  const [transferringItem, setTransferringItem] = useState<ListItem | null>(null);
+  const [transferringItems, setTransferringItems] = useState<ListItem[] | null>(null);
   const [transferError, setTransferError] = useState<string | null>(null);
 
   const removal = useConfirmation<ListItem>(busy || !list, (item) => deleteItem(item.id), "Could not remove item");
@@ -165,23 +165,27 @@ export default function ListScreen() {
     setMessage({ title, message });
   }
 
-  function openTransferDialog(item: ListItem) {
-    if (busy) return;
+  function openTransferDialog(items: ListItem[]) {
+    if (busy || items.length === 0) return;
 
     setTransferError(null);
-    setTransferringItem(item);
+    setTransferringItems(items);
   }
 
   async function handleTransfer(inventoryId: string) {
-    if (!transferringItem || busy) return;
+    if (!transferringItems || busy) return;
 
     setTransferError(null);
 
     try {
-      await transferItem(transferringItem.id, inventoryId);
-      setTransferringItem(null);
+      await transferItems(
+        transferringItems.map((item) => item.id),
+        inventoryId,
+      );
+
+      setTransferringItems(null);
     } catch (error) {
-      setTransferError(getErrorMessage(error, "Could not transfer item"));
+      setTransferError(getErrorMessage(error, "Could not transfer items"));
     }
   }
 
@@ -204,7 +208,7 @@ export default function ListScreen() {
         onSaveForLater={() => handleItemChange(item.id, { saved_for_later: true })}
         onEdit={() => openItemEditor(item)}
         onRemove={() => removal.open(item)}
-        onTransfer={item.checked && linkedInventories.length > 0 ? () => openTransferDialog(item) : undefined}
+        onTransfer={item.checked && linkedInventories.length > 0 ? () => openTransferDialog([item]) : undefined}
       />
     );
   }
@@ -231,6 +235,15 @@ export default function ListScreen() {
           <DropdownMenu
             disabled={busy}
             actions={[
+              ...(!saved && linkedInventories.length > 0
+                ? [
+                    {
+                      label: "Add all to inventory",
+                      icon: <AddToInventoryIcon width={20} height={20} color={colors.inventory} />,
+                      onPress: () => openTransferDialog(items),
+                    },
+                  ]
+                : []),
               {
                 label: saved ? "Restore all" : "Uncheck all",
                 onPress: () => sectionConfirmation.open({ section, action: "restore" }),
@@ -267,6 +280,11 @@ export default function ListScreen() {
     busy: mutating,
     disabled: busy || !list,
   };
+
+  const transferSubject =
+    transferringItems?.length === 1
+      ? `"${transferringItems[0].name}"`
+      : `${transferringItems?.length ?? 0} checked items`;
 
   return (
     <SafeAreaView style={sharedStyles.screen}>
@@ -323,10 +341,12 @@ export default function ListScreen() {
       />
 
       <SelectionDialog
-        visible={transferringItem !== null}
+        visible={transferringItems !== null}
         title="Add to inventory"
-        description={`Transfer "${transferringItem?.name ?? ""}" to an inventory and remove it from this list.${
-          transferringItem?.notes ? " When restocking an existing item, its current notes are kept instead." : ""
+        description={`Transfer ${transferSubject} to an inventory and remove the transferred items from this list.${
+          transferringItems?.some((item) => item.notes)
+            ? " When restocking existing items, their current notes are kept instead."
+            : ""
         }`}
         options={linkedInventories.map((inventory) => ({
           id: inventory.id,
@@ -335,7 +355,7 @@ export default function ListScreen() {
         {...dialogState}
         error={transferError}
         onSelect={(id) => void handleTransfer(id)}
-        onClose={() => setTransferringItem(null)}
+        onClose={() => setTransferringItems(null)}
       />
 
       {editor && (

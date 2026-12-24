@@ -32,6 +32,9 @@ export function reorderListItems(listId: string, itemIds: string[]): Promise<voi
   });
 }
 
-export function transferListItem(listId: string, itemId: string, inventoryId: string): Promise<void> {
-  return apiPost<void>(`/lists/${listId}/items/${itemId}/transfer`, { inventory_id: inventoryId });
+export function transferListItems(listId: string, itemIds: string[], inventoryId: string): Promise<void> {
+  return apiPost<void>(`/lists/${listId}/items/sections/checked/transfer`, {
+    item_ids: itemIds,
+    inventory_id: inventoryId,
+  });
 }
