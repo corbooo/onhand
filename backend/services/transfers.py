@@ -13,7 +13,7 @@ def lock_linked_resources(cursor: Cursor[DictRow], list_id: UUID, inventory_id: 
     inventory_space_id = lock_accessible_inventory(cursor, inventory_id, user_id)
 
     if space_id != inventory_space_id:
-        raise HTTPException(422, "Inventory must be belong to the same Space")
+        raise HTTPException(422, "Inventory must belong to the same Space")
 
     cursor.execute(
         """

@@ -2,7 +2,7 @@ import Dialog, { type FormDialogProps } from "@/components/dialogs/Dialog";
 import FormInput from "@/components/ui/FormInput";
 
 import ItemFields from "@/features/items/components/ItemFields";
-import { ItemSuggestionScope } from "@/features/items/types";
+import type { ItemSuggestionScope } from "@/features/items/types";
 import type { InventoryItemDraft } from "@/features/inventories/types";
 
 type InventoryItemDialogProps = FormDialogProps & {

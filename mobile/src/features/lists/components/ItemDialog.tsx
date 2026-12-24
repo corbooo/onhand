@@ -1,8 +1,7 @@
 import Dialog, { type FormDialogProps } from "@/components/dialogs/Dialog";
 import ItemFields from "@/features/items/components/ItemFields";
 
-import type { ItemDraft } from "@/features/items/types";
-import { ItemSuggestionScope } from "@/features/items/types";
+import type { ItemDraft, ItemSuggestionScope } from "@/features/items/types";
 
 type ItemDialogProps = FormDialogProps & { draft: ItemDraft; suggestionScope?: ItemSuggestionScope; onChange: (draft: ItemDraft) => void };
 

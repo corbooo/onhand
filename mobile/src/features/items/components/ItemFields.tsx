@@ -4,8 +4,7 @@ import { View } from "react-native";
 import CollapsibleSection from "@/components/ui/CollapsibleSection";
 import FormInput from "@/components/ui/FormInput";
 
-import type { ItemDraft } from "@/features/items/types";
-import { ItemSuggestionScope } from "@/features/items/types";
+import type { ItemDraft, ItemSuggestionScope } from "@/features/items/types";
 import ItemNameField from "@/features/items/components/ItemNameField";
 
 import { colors } from "@/theme/colors";

@@ -36,7 +36,7 @@ export default function InventoryMatchDialog({ inventoryId, busy, onConfirm, onC
     <SelectionDialog
       visible
       title="Match Items"
-      description="Connected items share a name. Quantrities and notes remain separate."
+      description="Connected items share a name. Quantities and notes remain separate."
       options={matches.data.map((match) => ({
         id: match.inventory_item_id,
         label: match.list_name === match.inventory_name ? `Connect ${match.list_name}` : `Connect ${match.inventory_name} → ${match.list_name}`,

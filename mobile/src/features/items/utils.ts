@@ -1,4 +1,4 @@
-import { Item, ItemDraft, ItemInput } from "@/features/items/types";
+import type { Item, ItemDraft, ItemInput } from "@/features/items/types";
 
 export const EMPTY_ITEM_DRAFT: ItemDraft = { name: "", quantity: "", unit: "", notes: "" };
 

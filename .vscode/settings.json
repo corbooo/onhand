@@ -6,7 +6,7 @@
 
   "files.eol": "\n",
 
-  "python.defaultInterpreterPath": "${workspaceFolder}/backend/.venv",
+  "python.defaultInterpreterPath": "${workspaceFolder}/.venv",
 
   "[python]": {
     "editor.tabSize": 4,
