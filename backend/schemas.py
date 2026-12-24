@@ -129,6 +129,10 @@ class ListItemTransferRequest(BaseModel):
     inventory_id: UUID
 
 
+class ListItemsTransferRequest(ListItemTransferRequest):
+    item_ids: list[UUID] = Field(min_length=1, max_length=2000)
+
+
 # Inventories
 
 

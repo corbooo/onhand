@@ -5,6 +5,34 @@ from psycopg import Cursor
 from psycopg.rows import DictRow
 
 from items import insert_inventory_entry
+from permissions import lock_accessible_inventory, lock_accessible_list
+
+
+def lock_linked_resources(
+    cursor: Cursor[DictRow],
+    list_id: UUID,
+    inventory_id: UUID,
+    user_id: UUID,
+) -> UUID:
+    space_id = lock_accessible_list(cursor, list_id, user_id)
+    inventory_space_id = lock_accessible_inventory(cursor, inventory_id, user_id)
+
+    if space_id != inventory_space_id:
+        raise HTTPException(422, "Inventory must be belong to the same Space")
+
+    cursor.execute(
+        """
+        SELECT 1
+        FROM public.inventories
+        WHERE id = %s AND linked_list_id = %s;
+        """,
+        (inventory_id, list_id),
+    )
+
+    if cursor.fetchone() is None:
+        raise HTTPException(409, "Inventory is not linked to this list")
+
+    return space_id
 
 
 def transfer_list_item(
@@ -32,6 +60,8 @@ def transfer_list_item(
     if source is None:
         raise HTTPException(404, "Item not found")
 
+    name = source["name"]
+
     if not source["checked"]:
         raise HTTPException(409, "Check the item before transferring")
 
@@ -55,11 +85,11 @@ def transfer_list_item(
     matches = [entry for entry in candidates if entry["catalog_id"] == source["catalog_id"]]
 
     if len(matches) > 1:
-        raise HTTPException(409, "Multiple inventory entries match this item")
+        raise HTTPException(409, f"{name}: Multiple inventory entries match this item")
 
     if not matches:
         if candidates:
-            raise HTTPException(409, "Match the existing inventory item before transferring")
+            raise HTTPException(409, f"{name}: Match the existing inventory item before transferring")
 
         insert_inventory_entry(
             cursor,
@@ -75,10 +105,10 @@ def transfer_list_item(
         target = matches[0]
 
         if target["quantity"] is None:
-            raise HTTPException(409, "Existing inventory quantity is unknown")
+            raise HTTPException(409, f"{name}: Existing inventory quantity is unknown")
 
         if (target["unit"] or "").casefold() != (source["unit"] or "").casefold():
-            raise HTTPException(409, "Item units do not match")
+            raise HTTPException(409, f"{name}: Item units do not match")
 
         cursor.execute(
             """

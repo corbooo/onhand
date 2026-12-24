@@ -317,6 +317,83 @@ class LocalIntegrationTests(unittest.TestCase):
             [item["id"] for item in self.request("GET", lp, owner)["items"]],
         )
 
+        bulk_rice = self.request(
+            "POST",
+            f"{lp}/items",
+            owner,
+            200,
+            {
+                "name": "Brown rice",
+                "catalog_id": rice["catalog_id"],
+                "quantity": 2,
+                "unit": "kg",
+            },
+        )
+
+        apples = self.request(
+            "POST",
+            f"{lp}/items",
+            owner,
+            200,
+            {"name": "Apples", "quantity": 3},
+        )
+
+        for item in (apples, bulk_rice):
+            self.request(
+                "PATCH",
+                f"{lp}/items/{item['id']}",
+                owner,
+                200,
+                {"checked": True},
+            )
+
+        bulk_path = f"{lp}/items/sections/checked/transfer"
+        bulk_request = {
+            "inventory_id": inventory["id"],
+            "item_ids": [apples["id"], bulk_rice["id"]],
+        }
+
+        self.request("POST", bulk_path, outsider, 404, bulk_request)
+        self.request("POST", bulk_path, member, 409, bulk_request)
+
+        self.assertNotIn(
+            "Apples",
+            [item["name"] for item in self.request("GET", ip, owner)["items"]],
+        )
+
+        self.assertTrue(
+            set(bulk_request["item_ids"]).issubset({item["id"] for item in self.request("GET", lp, owner)["items"]})
+        )
+
+        self.request(
+            "PATCH",
+            f"{lp}/items/{bulk_rice['id']}",
+            owner,
+            200,
+            {"unit": None},
+        )
+
+        self.request("POST", bulk_path, member, 204, bulk_request)
+
+        inventory_items = self.request("GET", ip, owner)["items"]
+
+        self.assertEqual(
+            next(item for item in inventory_items if item["id"] == stock["id"])["quantity"],
+            6,
+        )
+
+        self.assertEqual(
+            next(item for item in inventory_items if item["name"] == "Apples")["quantity"],
+            3,
+        )
+
+        remaining_ids = {item["id"] for item in self.request("GET", lp, owner)["items"]}
+
+        self.assertTrue(remaining_ids.isdisjoint(bulk_request["item_ids"]))
+        self.assertIn(milk["id"], remaining_ids)
+
+        self.request("POST", bulk_path, member, 404, bulk_request)
+
         self.request("DELETE", lp, owner, 204)
 
         self.assertIsNone(self.request("GET", ip, member)["linked_list_id"])
