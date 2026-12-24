@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
-import { CheckmarkIcon, RestoreIcon, SavedIcon } from "@/icons";
+import { AddToInventoryIcon, CheckmarkIcon, RestoreIcon, SavedIcon } from "@/icons";
 
 import DragHandle from "@/components/ui/DragHandle";
 import DropdownMenu from "@/components/ui/DropdownMenu";
@@ -25,6 +25,7 @@ type ListItemRowProps = {
   onSaveForLater: () => void;
   onEdit: () => void;
   onRemove: () => void;
+  onTransfer?: () => void;
 };
 
 export default function ListItemRow({
@@ -41,6 +42,7 @@ export default function ListItemRow({
   onSaveForLater,
   onEdit,
   onRemove,
+  onTransfer,
 }: ListItemRowProps) {
   const isActive = !checked && !savedForLater;
 
@@ -81,6 +83,15 @@ export default function ListItemRow({
                 ]
               : []),
             deleteAction(onRemove, "Remove"),
+            ...(checked && onTransfer
+              ? [
+                  {
+                    label: "Add to inventory",
+                    icon: <AddToInventoryIcon width={20} height={20} color={colors.inventory} />,
+                    onPress: onTransfer,
+                  },
+                ]
+              : []),
           ]}
         />
 

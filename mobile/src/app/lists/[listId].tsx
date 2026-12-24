@@ -19,6 +19,7 @@ import LoadingIndicator from "@/components/ui/LoadingIndicator";
 import MessageDialog from "@/components/dialogs/MessageDialog";
 import ResourceHeader from "@/components/ui/ResourceHeader";
 import SectionHeading from "@/components/ui/SectionHeading";
+import SelectionDialog from "@/components/dialogs/SelectionDialog";
 import SortableGroup from "@/components/ui/SortableGroup";
 import SpaceBackButton from "@/components/navigation/SpaceBackButton";
 
@@ -64,6 +65,7 @@ export default function ListScreen() {
     createItem,
     updateItem,
     deleteItem,
+    transferItem,
     restoreSection,
     deleteSection,
     reorderItems,
@@ -71,6 +73,9 @@ export default function ListScreen() {
 
   const [editor, setEditor] = useState<ItemEditor | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
+
+  const [transferringItem, setTransferringItem] = useState<ListItem | null>(null);
+  const [transferError, setTransferError] = useState<string | null>(null);
 
   const removal = useConfirmation<ListItem>(busy || !list, (item) => deleteItem(item.id), "Could not remove item");
 
@@ -160,6 +165,26 @@ export default function ListScreen() {
     setMessage({ title, message });
   }
 
+  function openTransferDialog(item: ListItem) {
+    if (busy) return;
+
+    setTransferError(null);
+    setTransferringItem(item);
+  }
+
+  async function handleTransfer(inventoryId: string) {
+    if (!transferringItem || busy) return;
+
+    setTransferError(null);
+
+    try {
+      await transferItem(transferringItem.id, inventoryId);
+      setTransferError(null);
+    } catch (error) {
+      setTransferError(getErrorMessage(error, "Could not transfer item"));
+    }
+  }
+
   function renderItem(item: ListItem, index: number) {
     return (
       <ListItemRow
@@ -179,6 +204,7 @@ export default function ListScreen() {
         onSaveForLater={() => handleItemChange(item.id, { saved_for_later: true })}
         onEdit={() => openItemEditor(item)}
         onRemove={() => removal.open(item)}
+        onTransfer={item.checked && linkedInventories.length > 0 ? () => openTransferDialog(item) : undefined}
       />
     );
   }
@@ -294,6 +320,22 @@ export default function ListScreen() {
         error={sectionConfirmation.error}
         onConfirm={sectionConfirmation.confirm}
         onClose={sectionConfirmation.close}
+      />
+
+      <SelectionDialog
+        visible={transferringItem !== null}
+        title="Add to inventory"
+        description={`Transfer "${transferringItem?.name ?? ""}" to an inventory and remove it from this list.${
+          transferringItem?.notes ? " When restocking an existing item, its current notes are kept instead." : ""
+        }`}
+        options={linkedInventories.map((inventory) => ({
+          id: inventory.id,
+          label: inventory.name,
+        }))}
+        {...dialogState}
+        error={transferError}
+        onSelect={(id) => void handleTransfer(id)}
+        onClose={() => setTransferringItem(null)}
       />
 
       {editor && (
