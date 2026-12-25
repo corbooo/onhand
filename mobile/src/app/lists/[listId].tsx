@@ -27,6 +27,8 @@ import ListProgress from "@/features/lists/components/ListProgress";
 import { useList } from "@/features/lists/hooks/useList";
 import { useListTransfer } from "@/features/lists/hooks/useListTransfer";
 import type { ListItem, ListItemChanges, ListItemSection } from "@/features/lists/types";
+import ResourcePinMenu from "@/features/spaces/components/ResourcePinMenu";
+import { usePinnedResources } from "@/features/spaces/hooks/usePinnedResources";
 
 import { useScreenActions } from "@/context/MenuContext";
 import { useConfirmation } from "@/hooks/useConfirmation";
@@ -73,6 +75,7 @@ export default function ListScreen() {
   });
 
   const transfer = useListTransfer(busy, transferItems);
+  const pins = usePinnedResources();
 
   const removal = useConfirmation<ListItem>(busy || !list, (item) => deleteItem(item.id), "Could not remove item");
 
@@ -189,6 +192,9 @@ export default function ListScreen() {
     <SafeAreaView style={sharedStyles.screen}>
       <CollapsibleTopBar
         leading={<SpaceBackButton spaceId={list?.space_id} />}
+        trailing={
+          list && <ResourcePinMenu resource={{ id: list.id, name: list.name, space_id: list.space_id, type: "list" }} pins={pins} disabled={busy} />
+        }
         icon={<ListIcon width={26} height={26} color={colors.primary} />}
         label={list?.space_name}
         title={list?.name}

@@ -75,3 +75,13 @@ export function renameSpaceResource(resource: SpaceResource, name: string): Prom
 export function deleteSpaceResource(resource: SpaceResource): Promise<void> {
   return apiDelete<void>(`/${resourcePaths[resource.type]}/${resource.id}`);
 }
+
+export function getPinnedResources(): Promise<SpaceResource[]> {
+  return apiGet<SpaceResource[]>("/pins");
+}
+
+export function setResourcePinned(resource: SpaceResource, pinned: boolean): Promise<void> {
+  const path = `/pins/${resource.type}/${resource.id}`;
+
+  return pinned ? apiPost<void>(path, {}) : apiDelete<void>(path);
+}

@@ -13,7 +13,7 @@ from psycopg_pool import PoolTimeout
 from core.auth import get_current_user_id
 from core.database import check_database, pool
 from core.limits import RequestSizeLimit
-from routers import inventories, items, lists, spaces
+from routers import inventories, items, lists, pins, spaces
 
 logger = logging.getLogger("uvicorn.error")
 
@@ -67,6 +67,7 @@ async def handle_database_error(request: Request, exc: Exception):
 app.include_router(inventories.router)
 app.include_router(items.router)
 app.include_router(lists.router)
+app.include_router(pins.router)
 app.include_router(spaces.router)
 
 

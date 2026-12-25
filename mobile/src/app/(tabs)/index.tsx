@@ -14,7 +14,10 @@ import SpaceCard from "@/features/spaces/components/SpaceCard";
 import SectionHeading from "@/components/ui/SectionHeading";
 
 import { useSpaces } from "@/features/spaces/hooks/useSpaces";
+import { usePinnedResources } from "@/features/spaces/hooks/usePinnedResources";
 import { useRecentResources } from "@/features/spaces/hooks/useRecentResources";
+
+import type { SpaceResource } from "@/types/resources";
 
 import { colors } from "@/theme/colors";
 import { sharedStyles } from "@/theme/styles";
@@ -29,10 +32,19 @@ export default function HomeScreen() {
   const {
     resources,
     loading: resourcesLoading,
+    refresh: refreshRecentResources,
     refreshing: resourcesRefreshing,
     error: resourcesError,
     refreshError: resourcesRefreshError,
   } = useRecentResources();
+  const pins = usePinnedResources();
+
+  async function togglePin(resource: SpaceResource) {
+    await pins.togglePin(resource);
+    refreshRecentResources();
+  }
+
+  const visibleRecent = resources.filter((resource) => !pins.isPinned(resource));
 
   return (
     <SafeAreaView style={[sharedStyles.screen, sharedStyles.topLevelScreen]}>
@@ -42,9 +54,9 @@ export default function HomeScreen() {
         connection={
           userId
             ? {
-                refreshing: refreshing || resourcesRefreshing,
-                refreshError: refreshError ?? resourcesRefreshError,
-                ready: !loading && !resourcesLoading && !error && !resourcesError,
+                refreshing: refreshing || resourcesRefreshing || pins.refreshing,
+                refreshError: refreshError ?? resourcesRefreshError ?? pins.refreshError,
+                ready: !loading && !resourcesLoading && !pins.loading && !error && !resourcesError && !pins.error,
               }
             : undefined
         }
@@ -115,6 +127,25 @@ export default function HomeScreen() {
               </View>
             </View>
 
+            {pins.mutationError && <Text style={sharedStyles.errorText}>{pins.mutationError}</Text>}
+
+            {pins.resources.length > 0 && (
+              <View style={sharedStyles.pageSection}>
+                <SectionHeading title="Pinned Resources" />
+
+                {pins.resources.map((resource) => (
+                  <ResourceCard
+                    key={`${resource.type}:${resource.id}`}
+                    resource={resource}
+                    spaceName={spaces.find((space) => space.id === resource.space_id)?.name}
+                    pinned={pins.isPinned(resource)}
+                    disabled={pins.busy}
+                    onTogglePin={() => void togglePin(resource)}
+                  />
+                ))}
+              </View>
+            )}
+
             {personalSpace && (
               <View style={sharedStyles.pageSection}>
                 <SectionHeading title="Recent Resources" />
@@ -123,18 +154,21 @@ export default function HomeScreen() {
                   <LoadingIndicator />
                 ) : resourcesError ? (
                   <Text style={sharedStyles.caption}>{resourcesError}</Text>
-                ) : resources.length === 0 ? (
+                ) : visibleRecent.length === 0 ? (
                   <EmptyState
                     title="Nothing to show yet"
                     hint="Create a list or inventory in your space"
                     onPress={() => router.push({ pathname: "/spaces/[spaceId]", params: { spaceId: personalSpace.id } })}
                   />
                 ) : (
-                  resources.map((resource) => (
+                  visibleRecent.map((resource) => (
                     <ResourceCard
                       key={`${resource.type}:${resource.id}`}
                       resource={resource}
                       spaceName={spaces.find((space) => space.id === resource.space_id)?.name}
+                      pinned={pins.isPinned(resource)}
+                      disabled={pins.busy}
+                      onTogglePin={() => void togglePin(resource)}
                     />
                   ))
                 )}

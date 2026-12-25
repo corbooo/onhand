@@ -5,6 +5,7 @@ import { useAuth } from "@/context/AuthContext";
 import { useCacheRevision } from "@/hooks/useCacheRevision";
 import { useRealtimeRead } from "@/hooks/useRealtimeRead";
 
+import { getCacheRevision, writeCache } from "@/lib/cache";
 import { startCachedRead, type CachedReadState } from "@/lib/cachedRead";
 
 type CollectionResult<T> = CachedReadState<T[]> & { scope: string };
@@ -46,6 +47,14 @@ export function useCachedCollection<T>(cacheKey: string | null, load: () => Prom
 
   const current = result?.scope === scope ? result : null;
 
+  function replaceData(data: T[]) {
+    if (!scope || !userId || !cacheKey || getCacheRevision(userId) !== cacheRevision) return;
+
+    writeCache(userId, cacheKey, data);
+
+    setResult((previous) => (previous?.scope === scope ? { ...previous, data } : previous));
+  }
+
   return {
     data: current?.data ?? [],
     loading: authLoading || (!!scope && (!current || (current.data === null && current.refreshing))),
@@ -55,5 +64,6 @@ export function useCachedCollection<T>(cacheKey: string | null, load: () => Prom
     userId,
     authLoading,
     refresh,
+    replaceData,
   };
 }

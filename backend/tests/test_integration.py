@@ -519,3 +519,37 @@ class LocalIntegrationTests(unittest.TestCase):
         self.request("POST", f"{path}/transfer", owner, 409, {"inventory_id": inventory_id})
         self.assertEqual(self.items_by_id(ip), {stock["id"]: stock})
         self.assertEqual(self.items_by_id(lp), {item["id"]: {**item, "checked": True}})
+
+    def test_resource_pins(self):
+        owner, member, outsider = self.owner, self.member, self.outsider
+        list_id, inventory_id = self.create_list_and_inventory()
+
+        list_pin = f"/pins/list/{list_id}"
+        inventory_pin = f"/pins/inventory/{inventory_id}"
+
+        self.request("GET", "/pins", None, 401)
+        self.request("POST", list_pin, outsider, 404)
+
+        self.request("POST", list_pin, owner, 204)
+        self.request("POST", list_pin, owner, 204)
+        self.request("POST", inventory_pin, owner, 204)
+
+        pins = self.request("GET", "/pins", owner)
+        self.assertEqual({(p["type"], p["id"]) for p in pins}, {("list", list_id), ("inventory", inventory_id)})
+        self.assertEqual(len(pins), 2)
+        self.assertEqual(self.request("GET", "/pins", member), [])
+
+        recent = self.request("GET", "/spaces/recent-resources", owner)
+        self.assertTrue(all(p["id"] not in {list_id, inventory_id} for p in recent))
+
+        self.request("POST", list_pin, member, 204)
+        self.request("DELETE", list_pin, owner, 204)
+        self.request("DELETE", list_pin, owner, 204)
+
+        self.assertEqual(len(self.request("GET", "/pins", member)), 1)
+
+        self.request("DELETE", f"/inventories/{inventory_id}", owner, 204)
+        self.assertEqual(self.request("GET", "/pins", owner), [])
+
+        self.request("DELETE", f"/lists/{list_id}", owner, 204)
+        self.assertEqual(self.request("GET", "/pins", member), [])

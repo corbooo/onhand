@@ -19,6 +19,7 @@ import SpaceBackButton from "@/components/navigation/SpaceBackButton";
 import StatCard from "@/components/ui/StatCard";
 
 import { useScreenActions } from "@/context/MenuContext";
+import { usePinnedResources } from "@/features/spaces/hooks/usePinnedResources";
 import { useSpaces } from "@/features/spaces/hooks/useSpaces";
 import { useSpaceResources } from "@/features/spaces/hooks/useSpaceResources";
 import type { ResourceType, SpaceResource } from "@/features/spaces/api";
@@ -43,6 +44,7 @@ export default function SpaceDetailScreen() {
   const { spaces, userId, authLoading } = useSpaces();
   const { handleScroll, handleHeaderLayout, compactHeaderStyle } = useCollapsibleTopBar();
   const { resources, loading, refreshing, error, refreshError, busy, mutating, saveResource, removeResource } = useSpaceResources(spaceId);
+  const pins = usePinnedResources();
 
   const [editor, setEditor] = useState<ResourceEditor | null>(null);
   const [nameError, setNameError] = useState<string | null>(null);
@@ -62,8 +64,9 @@ export default function SpaceDetailScreen() {
 
   const listCount = resources.filter((resource) => resource.type === "list").length;
   const inventoryCount = resources.length - listCount;
-  const visibleResources = filter === "all" ? sortedResources : sortedResources.filter((resource) => resource.type === filter);
   const canCreate = !!userId && !!spaceId && !authLoading && !loading && !error && !busy;
+  const filteredResources = filter === "all" ? sortedResources : sortedResources.filter((resource) => resource.type === filter);
+  const visibleResources = [...filteredResources.filter(pins.isPinned), ...filteredResources.filter((resource) => !pins.isPinned(resource))];
 
   function openResourceEditor(target: ResourceType | SpaceResource) {
     if (busy) return;
@@ -214,6 +217,8 @@ export default function SpaceDetailScreen() {
                 })}
               </View>
 
+              {pins.mutationError && <Text style={sharedStyles.errorText}>{pins.mutationError}</Text>}
+
               {visibleResources.length === 0 ? (
                 <EmptyState
                   title={filter === "list" ? "No lists yet" : filter === "inventory" ? "No inventories yet" : "Nothing here yet"}
@@ -225,7 +230,9 @@ export default function SpaceDetailScreen() {
                   <ResourceCard
                     key={`${resource.type}:${resource.id}`}
                     resource={resource}
-                    disabled={busy}
+                    pinned={pins.isPinned(resource)}
+                    onTogglePin={() => void pins.togglePin(resource)}
+                    disabled={busy || pins.busy}
                     onRename={() => openResourceEditor(resource)}
                     onDelete={() => deletion.open(resource)}
                   />

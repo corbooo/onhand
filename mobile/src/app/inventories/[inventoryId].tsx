@@ -32,6 +32,8 @@ import { useInventoryRestock } from "@/features/inventories/hooks/useInventoryRe
 import type { InventoryItem } from "@/features/inventories/types";
 import { EMPTY_DRAFT, isLowStock, parseInventoryDraft, toInventoryDraft } from "@/features/inventories/utils";
 import { useItemEditor } from "@/features/items/hooks/useItemEditor";
+import ResourcePinMenu from "@/features/spaces/components/ResourcePinMenu";
+import { usePinnedResources } from "@/features/spaces/hooks/usePinnedResources";
 
 import { useScreenActions } from "@/context/MenuContext";
 import { useConfirmation } from "@/hooks/useConfirmation";
@@ -68,6 +70,7 @@ export default function InventoryScreen() {
 
   const folders = useInventoryFolders(inventoryState);
   const { activeFolder, visibleItems, rootItems } = folders;
+  const pins = usePinnedResources();
 
   const editor = useItemEditor({
     disabled: busy || !inventory,
@@ -150,6 +153,15 @@ export default function InventoryScreen() {
     <SafeAreaView style={sharedStyles.screen}>
       <CollapsibleTopBar
         leading={<SpaceBackButton spaceId={inventory?.space_id} />}
+        trailing={
+          inventory && (
+            <ResourcePinMenu
+              resource={{ id: inventory.id, name: inventory.name, space_id: inventory.space_id, type: "inventory" }}
+              pins={pins}
+              disabled={busy}
+            />
+          )
+        }
         icon={<InventoryIcon width={26} height={26} color={colors.inventory} />}
         label={inventory?.space_name}
         title={inventory?.name}

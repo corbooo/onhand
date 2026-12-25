@@ -342,6 +342,11 @@ def get_recent_resources(user_id: UUID = Depends(get_current_user_id)):
                     FROM public.lists AS l
                     JOIN public.spaces AS s ON l.space_id = s.id
                     WHERE {access}
+                    AND NOT EXISTS (
+                        SELECT 1
+                        FROM public.resource_pins AS p
+                        WHERE p.user_id = %s AND p.list_id = l.id
+                    )
 
                     UNION ALL
 
@@ -350,12 +355,17 @@ def get_recent_resources(user_id: UUID = Depends(get_current_user_id)):
                     FROM public.inventories AS i
                     JOIN public.spaces AS s ON i.space_id = s.id
                     WHERE {access}
+                    AND NOT EXISTS (
+                        SELECT 1
+                        FROM public.resource_pins AS p
+                        WHERE p.user_id = %s AND p.inventory_id = i.id
+                    )
 
                     ORDER BY updated_at DESC, type, id
                     LIMIT 3;
                     """
                 ).format(access=SPACE_ACCESS_CONDITION),
-                (user_id, user_id),
+                (user_id, user_id, user_id, user_id),
             )
 
             return cursor.fetchall()

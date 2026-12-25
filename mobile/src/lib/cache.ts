@@ -28,6 +28,7 @@ function advanceCacheRevision(userId: string) {
 export const cacheKeys = {
   spaces: "spaces",
   recentResources: "recent-resources",
+  pinnedResources: "pinned-resources",
   spaceResources: (spaceId: string) => `space:${spaceId}:resources`,
   resource: (type: "list" | "inventory", id: string) => `${type}:${id}`,
 } as const;
@@ -139,14 +140,16 @@ function pruneSpaceCache(userId: string, shouldRemove: (spaceId: string) => bool
     }
   }
 
-  const recent = readCache<{ space_id: string }[]>(userId, cacheKeys.recentResources);
+  for (const key of [cacheKeys.recentResources, cacheKeys.pinnedResources]) {
+    const cached = readCache<{ space_id: string }[]>(userId, key);
 
-  if (Array.isArray(recent?.data)) {
-    const updated = recent.data.filter((resource) => !shouldRemove(resource.space_id));
+    if (Array.isArray(cached?.data)) {
+      const updated = cached.data.filter((resource) => !shouldRemove(resource.space_id));
 
-    if (updated.length !== recent.data.length) {
-      writeCache(userId, cacheKeys.recentResources, updated);
-      removed = true;
+      if (updated.length !== cached.data.length) {
+        writeCache(userId, key, updated);
+        removed = true;
+      }
     }
   }
 

@@ -12,14 +12,28 @@ import { colors } from "@/theme/colors";
 import { sharedStyles } from "@/theme/styles";
 import { layout, radius, spacing } from "@/theme/tokens";
 
-type ResourceCardProps = { resource: SpaceResource; spaceName?: string; disabled?: boolean; onRename?: () => void; onDelete?: () => void };
+type ResourceCardProps = {
+  resource: SpaceResource;
+  spaceName?: string;
+  disabled?: boolean;
+  pinned?: boolean;
+  onTogglePin: () => void;
+  onRename?: () => void;
+  onDelete?: () => void;
+};
 
-export default function ResourceCard({ resource, spaceName, disabled = false, onRename, onDelete }: ResourceCardProps) {
+export default function ResourceCard({ resource, spaceName, disabled = false, pinned = false, onTogglePin, onRename, onDelete }: ResourceCardProps) {
   const isList = resource.type === "list";
   const Icon = isList ? ListIcon : InventoryIcon;
   const color = isList ? colors.primary : colors.inventory;
   const backgroundColor = isList ? colors.listSurface : colors.inventorySurface;
-  const hasActions = !!onRename && !!onDelete;
+  const actions = [
+    ...(onTogglePin ? [{ label: pinned ? "Unpin" : "Pin", onPress: onTogglePin }] : []),
+    ...(onRename ? [editAction(onRename, "Rename")] : []),
+    ...(onDelete ? [deleteAction(onDelete)] : []),
+  ];
+
+  const hasActions = actions.length > 0;
 
   return (
     <View style={[sharedStyles.outlinedCard, styles.card]}>
@@ -48,7 +62,7 @@ export default function ResourceCard({ resource, spaceName, disabled = false, on
         </Pressable>
       </Link>
 
-      {onRename && onDelete && <DropdownMenu disabled={disabled} actions={[editAction(onRename, "Rename"), deleteAction(onDelete)]} />}
+      {hasActions && <DropdownMenu disabled={disabled} actions={actions} />}
     </View>
   );
 }
