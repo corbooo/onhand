@@ -5,7 +5,7 @@ from psycopg import sql
 
 from core.database import get_connection
 from core.permissions import RESOURCE_TABLES, SPACE_ACCESS_CONDITION, ResourceType, lock_accessible_resource
-from services.items import detach_inventory_catalog
+from services.catalog import detach_inventory_catalog
 
 
 def create_resource(resource_type: ResourceType, space_id: UUID, user_id: UUID, name: str):

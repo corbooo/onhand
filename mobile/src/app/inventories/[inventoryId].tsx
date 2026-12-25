@@ -187,8 +187,14 @@ export default function InventoryScreen() {
 
       <InventoryFolderDialogs folders={folders} {...dialogState} />
 
-      {inventory && matchKey && matchDialogKey === matchKey && (
-        <InventoryMatchDialog inventoryId={inventory.id} busy={busy} onConfirm={confirmMatch} onClose={() => setMatchDialogKey(null)} />
+      {inventory && linkedListId && matchKey && matchDialogKey === matchKey && (
+        <InventoryMatchDialog
+          inventoryId={inventory.id}
+          linkedListId={linkedListId}
+          busy={busy}
+          onConfirm={confirmMatch}
+          onClose={() => setMatchDialogKey(null)}
+        />
       )}
 
       <SelectionDialog

@@ -231,7 +231,7 @@ export default function ListScreen() {
         title="Add to inventory"
         description={`Transfer ${transferSubject} to an inventory and remove the transferred items from this list.${
           transfer.items?.some((item) => item.notes) ? " When restocking existing items, their current notes are kept instead." : ""
-        }`}
+        }${transfer.items?.some((item) => item.quantity === null) ? " Items without a quantity will not increase existing stock." : ""}`}
         options={linkedInventories.map((inventory) => ({ id: inventory.id, label: inventory.name }))}
         {...dialogState}
         error={transfer.error}

@@ -18,7 +18,8 @@ from schemas import (
     ResourceNameRequest,
     ResourceResponse,
 )
-from services.items import insert_list_entry, rename_item, resolve_item_for_creation
+from services.catalog import rename_item, resolve_item_for_creation
+from services.items import insert_list_entry
 from services.reorder import reorder_collection
 from services.resources import create_resource, delete_resource, rename_resource
 from services.transfers import lock_linked_resources, transfer_list_item

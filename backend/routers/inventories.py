@@ -22,14 +22,8 @@ from schemas import (
     ResourceNameRequest,
     ResourceResponse,
 )
-from services.items import (
-    associate_item_match,
-    detach_inventory_catalog,
-    find_item_matches,
-    insert_inventory_entry,
-    rename_item,
-    resolve_item_for_creation,
-)
+from services.catalog import associate_item_match, detach_inventory_catalog, find_item_matches, rename_item, resolve_item_for_creation
+from services.items import insert_inventory_entry
 from services.reorder import reorder_collection
 from services.resources import create_resource, delete_resource, rename_resource
 from services.transfers import lock_linked_resources, restock_inventory_item
@@ -352,11 +346,9 @@ def update_inventory_item(inventory_id: UUID, item_id: UUID, data: InventoryItem
     if "name" in changes and changes["name"] is None:
         raise HTTPException(422, "Name cannot be blank")
 
-    if "unit" in changes:
-        changes["unit"] = (changes["unit"] or "").strip() or None
-
-    if "notes" in changes:
-        changes["notes"] = (changes["notes"] or "").strip() or None
+    for field in ("unit", "notes"):
+        if field in changes:
+            changes[field] = (changes[field] or "").strip() or None
 
     with get_connection() as conn:
         with conn.cursor() as cursor:

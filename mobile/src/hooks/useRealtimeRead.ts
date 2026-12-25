@@ -37,7 +37,12 @@ function matchesChange(readKey: string, change: RealtimeEvent) {
   );
 }
 
-export function useRealtimeRead(readKey: string | null, startRead: () => CachedReadHandle | undefined, canRefresh?: () => boolean) {
+export function useRealtimeRead(
+  readKey: string | null,
+  startRead: () => CachedReadHandle | undefined,
+  canRefresh?: () => boolean,
+  relatedReadKey?: string,
+) {
   const { subscribe } = useRealtime();
   const currentRead = useRef<CachedReadHandle | undefined>(undefined);
   const refreshRequest = useRef<(() => void) | null>(null);
@@ -72,7 +77,7 @@ export function useRealtimeRead(readKey: string | null, startRead: () => CachedR
       refreshRequest.current = queueRefresh;
 
       const unsubscribe = subscribe((change) => {
-        if (matchesChange(readKey, change)) {
+        if (matchesChange(readKey, change) || (relatedReadKey && matchesChange(relatedReadKey, change))) {
           queueRefresh();
         }
       });
@@ -92,7 +97,7 @@ export function useRealtimeRead(readKey: string | null, startRead: () => CachedR
           currentRead.current = undefined;
         }
       };
-    }, [readKey, startRead, canRefresh, subscribe]),
+    }, [readKey, startRead, canRefresh, relatedReadKey, subscribe]),
   );
 
   return {

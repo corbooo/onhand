@@ -6,7 +6,7 @@ from core.auth import get_current_user_id
 from core.database import get_connection
 from core.permissions import ResourceType, get_accessible_resource_space_id
 from schemas import ItemSuggestion
-from services.items import find_item_suggestions
+from services.catalog import find_item_suggestions
 
 router = APIRouter(tags=["Items"])
 

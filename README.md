@@ -10,13 +10,13 @@ OnHand is a mobile-first application for organizing shopping lists, inventories,
 - **Shared Spaces:** Create and join spaces using invitation codes, collaborate on resources, and manage members and invitations as an owner.
 - **Lists:** Create, rename, delete, check off, reorder, and save items for later. Restore or remove entire checked and saved sections.
 - **Inventories:** Organize items into folders and optionally track quantities, units, and low-stock thresholds. Move and reorder items and folders.
-- **Linked resources:** Link an inventory to a list in the same space and navigate between them.
+- **Linked resources:** Link an inventory to a list in the same space, match item names, reuse catalog suggestions, transfer purchased items into inventory, and add inventory items to a shopping list.
 - **Quick Access:** Open up to three recently modified resources from Home.
 - **Realtime:** Private notifications signal resource changes so connected clients can retrieve updated data.
 - **Connection resilience:** Persistent read cache, bounded read retries, optimistic updates, rollback, and automatic reconciliation after uncertain mutations.
 - **Authentication:** Email/password and Google OAuth, with encrypted native session storage.
 
-Offline editing is not supported. Cached data can be stale and editing is disabled until a successful refresh. Remote membership changes cannot be confirmed while offline. Linked-resource item transfers and automatic restocking are not implemented.
+Offline editing is not supported. Cached data can be stale and editing is disabled until a successful refresh. Remote membership changes cannot be confirmed while offline. Restocking is manual; OnHand does not automatically change quantities or add low-stock products to a list.
 
 ## Technology
 
@@ -180,7 +180,8 @@ onhand/
       limits.py        Request body and per-user rate limits
     services/          Reusable database operations and application logic
       resources.py     Resource creation, rename and deletion
-      items.py         Catalog, matching, suggestions and inventory entries
+      catalog.py       Shared item names, matching and suggestions
+      items.py         List and inventory entry creation
       transfers.py     Linked-resource item transfers
       reorder.py       Shared ordering operations
       invitations.py   Invitation code generation and hashing
@@ -254,7 +255,7 @@ macOS/Linux:
 ONHAND_TEST_INTEGRATION=1 python -m unittest discover -s tests -v
 ```
 
-FastAPI starts internally through `TestClient`. The suite creates disposable owner, member, and outsider accounts, exercises authentication, authorization, invitations, CRUD, ordering, folders, linking, and deletion, and cleans up its test data. The integration tests refuse non-local connection settings. They do not replace native device tests or prove complete security coverage.
+FastAPI starts internally through `TestClient`. The suite creates disposable owner, member, and outsider accounts, exercises authentication, authorization, invitations, CRUD, ordering, folders, linking, matching, transfers, concurrent requests, and deletion, and cleans up its test data. The integration tests refuse non-local connection settings. They do not replace native device tests or prove complete security coverage.
 
 ## Database migrations
 
@@ -285,23 +286,22 @@ Never run `db reset` on production. Git merges do not apply database migrations 
 ## Android internal release
 
 1. Complete local checks, integration tests, and native testing with a compatible test build. In particular, verify native session migration, email/password and Google sign-in, restart persistence, offline read behavior, and Realtime synchronization.
-2. Verify production database backup, pending migrations, role permissions, TLS settings, and the EAS/Render environment configuration. Coordinate a maintenance window if schema and backend changes could be incompatible with the running version. Apply reviewed migrations and deploy the matching backend promptly.
-3. Verify production `/health`, `/ready`, existing account access, and compatibility with the previous APK. Test new features using disposable resources and accounts.
-4. Confirm the EAS `preview` build uses the hosted Supabase project and public API URL (`https://onhand.onrender.com` if unchanged). Do not build a distributable APK against local development addresses.
-5. From `mobile/`, build the internal Android APK:
+2. Confirm the EAS `preview` build uses the hosted Supabase project and public API URL (`https://onhand.onrender.com` if unchanged). Do not build a distributable APK against local development addresses. Build the APK before the maintenance window from `mobile/`:
 
    ```sh
    npx eas-cli@latest build --platform android --profile preview
    ```
 
-6. Install over the existing app on a test phone without uninstalling it. Verify version, account/session continuity, all main workflows, restart behavior, cached data and collaboration before distributing the APK.
+3. Verify production database backup, pending migrations, role permissions, TLS settings, and the EAS/Render environment configuration. Arrange a maintenance window. The connected-resource release changes list quantities from text to numbers and preserves the old text as notes. Older APKs are not compatible; users should stop editing before migration and upgrade before resuming. Apply reviewed migrations and deploy the matching backend promptly.
+4. Verify production `/health`, `/ready`, existing account access, and the expected migrated data. Test new features using disposable resources and accounts.
+5. Install over the existing app on a test phone without uninstalling it. Verify version, account/session continuity, all main workflows, restart behavior, cached data and collaboration before distributing the APK.
 
 The user-facing version is `expo.version` in `mobile/app.json`; keep the npm package version aligned. EAS manages the remote build number and auto-increments preview and production builds. Preserve the Android package name and signing key for in-place updates. Internal preview APKs do not require a running Expo development server.
 
 ## Current limitations and roadmap
 
 - Offline read-only access; offline mutations are not supported.
-- Item transfers and restocking workflows between linked resources.
+- Pinned resources, low-stock quick actions, and improved navigation for long lists and inventories.
 - Space-level resource folders and bulk resource management improvements.
 - Expanded automated coverage, CI/CD and release automation.
 - Production-scale monitoring and shared rate limiting if multiple API processes are needed.

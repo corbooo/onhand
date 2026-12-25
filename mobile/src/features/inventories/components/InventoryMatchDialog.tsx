@@ -9,14 +9,20 @@ import { useLiveCollection } from "@/hooks/useLiveCollection";
 import { cacheKeys } from "@/lib/cache";
 import { getErrorMessage } from "@/lib/errors";
 
-type InventoryMatchDialogProps = { inventoryId: string; busy: boolean; onConfirm: (match: ItemMatch) => Promise<void>; onClose: () => void };
+type InventoryMatchDialogProps = {
+  inventoryId: string;
+  linkedListId: string;
+  busy: boolean;
+  onConfirm: (match: ItemMatch) => Promise<void>;
+  onClose: () => void;
+};
 
-export default function InventoryMatchDialog({ inventoryId, busy, onConfirm, onClose }: InventoryMatchDialogProps) {
+export default function InventoryMatchDialog({ inventoryId, linkedListId, busy, onConfirm, onClose }: InventoryMatchDialogProps) {
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(() => getInventoryItemMatches(inventoryId), [inventoryId]);
 
-  const matches = useLiveCollection(cacheKeys.resource("inventory", inventoryId), load);
+  const matches = useLiveCollection(cacheKeys.resource("inventory", inventoryId), load, cacheKeys.resource("list", linkedListId));
 
   async function connect(itemId: string) {
     const match = matches.data.find((item) => item.inventory_item_id === itemId);

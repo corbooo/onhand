@@ -1,6 +1,8 @@
 import os
 import secrets
 import unittest
+from concurrent.futures import ThreadPoolExecutor
+from threading import Barrier
 from urllib.parse import urlsplit
 from uuid import uuid4
 
@@ -71,6 +73,17 @@ class LocalIntegrationTests(unittest.TestCase):
         response = self.client.request(method, path, headers=headers, json=payload)
         self.assertEqual(response.status_code, expected, f"{method} {path}: {response.text[:500]}")
         return response.json() if response.content else None
+
+    def race_posts(self, path, payload):
+        ready = Barrier(2, timeout=5)
+
+        def post(user):
+            ready.wait()
+            response = self.client.post(path, headers={"Authorization": f"Bearer {user['token']}"}, json=payload)
+            return response.status_code
+
+        with ThreadPoolExecutor(max_workers=2) as workers:
+            return sorted(workers.map(post, (self.owner, self.member)))
 
     def personal_space_path(self):
         personal = next(space for space in self.request("GET", "/spaces", self.owner) if space["is_personal"])
@@ -413,3 +426,96 @@ class LocalIntegrationTests(unittest.TestCase):
         self.request("PATCH", f"{ip}/items/{first['id']}", owner, 200, {"name": "Skim milk"})
 
         self.assert_fields(self.items_by_id(other_ip)[second["id"]], name="Whole milk", quantity=5)
+
+    def test_ambiguous_matches(self):
+        owner = self.owner
+        list_id, inventory_id = self.create_list_and_inventory(linked=True)
+        lp, ip = f"/lists/{list_id}", f"/inventories/{inventory_id}"
+        milk = self.request("POST", f"{lp}/items", owner, 200, {"name": "Milk"})
+        stock = self.request("POST", f"{ip}/items", owner, 201, {"name": "milk"})
+        match_path = f"{ip}/item-matches"
+        match = self.request("GET", match_path, owner)[0]
+
+        # An edit by another user may make a previously displayed match ambiguous.
+        duplicate = self.request("POST", f"{lp}/items", self.member, 200, {"name": "MILK"})
+        self.assertEqual(self.request("GET", match_path, owner), [])
+        self.request("POST", match_path, owner, 409, match)
+        self.request("DELETE", f"{lp}/items/{duplicate['id']}", owner, 204)
+
+        self.request("PATCH", f"{lp}/items/{milk['id']}", owner, 200, {"checked": True})
+        self.request("POST", f"{lp}/items/{milk['id']}/transfer", owner, 409, {"inventory_id": inventory_id})
+        self.assertEqual(self.items_by_id(ip), {stock["id"]: stock})
+        self.assertIn(milk["id"], self.items_by_id(lp))
+
+        self.request("POST", match_path, owner, 204, match)
+        self.assert_fields(self.items_by_id(ip)[stock["id"]], name="Milk")
+
+    def test_transfer_edge_cases(self):
+        owner = self.owner
+        list_id, inventory_id = self.create_list_and_inventory(linked=True)
+        lp, ip = f"/lists/{list_id}", f"/inventories/{inventory_id}"
+        stock = self.request("POST", f"{ip}/items", owner, 201, {"name": "Rice", "unit": "kg", "notes": "Brown rice"})
+        rice = self.request("GET", f"/items/suggestions?resource_type=list&resource_id={list_id}&q=ri", owner)[0]
+        item = self.request("POST", f"{lp}/items", owner, 200, {**rice, "quantity": 2, "unit": "kg", "notes": "On sale"})
+        path = f"{lp}/items/{item['id']}"
+        destination = {"inventory_id": inventory_id}
+        self.request("PATCH", path, owner, 200, {"checked": True})
+
+        self.request("POST", f"{path}/transfer", owner, 409, destination)
+        self.assertEqual(self.items_by_id(ip)[stock["id"]], stock)
+        self.assertIn(item["id"], self.items_by_id(lp))
+        self.request("PATCH", f"{ip}/items/{stock['id']}", owner, 200, {"quantity": 3})
+        self.request("PATCH", path, owner, 200, {"quantity": None})
+
+        self.request("PATCH", f"{ip}/linked-list", self.member, 200, {"linked_list_id": None})
+        self.request("POST", f"{path}/transfer", owner, 409, destination)
+        self.assertIn(item["id"], self.items_by_id(lp))
+        self.request("PATCH", f"{ip}/linked-list", owner, 200, {"linked_list_id": list_id})
+        match_path = f"{ip}/item-matches"
+        self.request("POST", match_path, owner, 204, self.request("GET", match_path, owner)[0])
+
+        self.request("POST", f"{path}/transfer", owner, 204, destination)
+        self.assertEqual(self.items_by_id(ip)[stock["id"]], {**stock, "quantity": 3})
+        self.assertEqual(self.items_by_id(lp), {})
+
+    def test_concurrent_transfers(self):
+        owner = self.owner
+        list_id, inventory_id = self.create_list_and_inventory(linked=True)
+        lp, ip = f"/lists/{list_id}", f"/inventories/{inventory_id}"
+        stock = self.request("POST", f"{ip}/items", owner, 201, {"name": "Milk", "quantity": 3})
+        milk = self.request("GET", f"/items/suggestions?resource_type=list&resource_id={list_id}&q=mi", owner)[0]
+        item = self.request("POST", f"{lp}/items", owner, 200, {**milk, "quantity": 2})
+        path = f"{lp}/items/{item['id']}"
+        self.request("PATCH", path, owner, 200, {"checked": True})
+
+        self.assertEqual(self.race_posts(f"{path}/transfer", {"inventory_id": inventory_id}), [204, 404])
+        self.assertEqual(self.items_by_id(ip), {stock["id"]: {**stock, "quantity": 5}})
+        self.assertEqual(self.items_by_id(lp), {})
+
+    def test_concurrent_restock(self):
+        owner = self.owner
+        list_id, inventory_id = self.create_list_and_inventory(linked=True)
+        lp, ip = f"/lists/{list_id}", f"/inventories/{inventory_id}"
+        stock = self.request("POST", f"{ip}/items", owner, 201, {"name": "Milk", "quantity": 1, "unit": "cartons"})
+        path = f"{ip}/items/{stock['id']}/restock"
+
+        self.assertEqual(self.race_posts(path, {"list_id": list_id, "quantity": 2}), [201, 409])
+        items = list(self.items_by_id(lp).values())
+        self.assertEqual(len(items), 1)
+        self.assert_fields(items[0], name="Milk", quantity=2, unit="cartons")
+        self.assertEqual(self.items_by_id(ip), {stock["id"]: stock})
+
+    def test_transfer_quantity_overflow(self):
+        owner = self.owner
+        list_id, inventory_id = self.create_list_and_inventory(linked=True)
+        lp, ip = f"/lists/{list_id}", f"/inventories/{inventory_id}"
+        stock = self.request("POST", f"{ip}/items", owner, 201, {"name": "Rice", "quantity": 1e308})
+        rice = self.request("GET", f"/items/suggestions?resource_type=list&resource_id={list_id}&q=ri", owner)[0]
+        item = self.request("POST", f"{lp}/items", owner, 200, {**rice, "quantity": 1e308})
+        path = f"{lp}/items/{item['id']}"
+        self.request("PATCH", path, owner, 200, {"checked": True})
+
+        # PostgreSQL numeric can store sums that the API's finite float cannot represent.
+        self.request("POST", f"{path}/transfer", owner, 409, {"inventory_id": inventory_id})
+        self.assertEqual(self.items_by_id(ip), {stock["id"]: stock})
+        self.assertEqual(self.items_by_id(lp), {item["id"]: {**item, "checked": True}})

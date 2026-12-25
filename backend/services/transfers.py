@@ -1,3 +1,4 @@
+from math import isfinite
 from uuid import UUID
 
 from fastapi import HTTPException
@@ -92,6 +93,9 @@ def transfer_list_item(cursor: Cursor[DictRow], list_id: UUID, inventory_id: UUI
 
         if (target["unit"] or "").casefold() != (source["unit"] or "").casefold():
             raise HTTPException(409, f"{name}: Item units do not match")
+
+        if not isfinite(float(target["quantity"] + source["quantity"])):
+            raise HTTPException(409, f"{name}: Combined quantity is too large")
 
         cursor.execute(
             """

@@ -5,7 +5,7 @@ import { getErrorMessage } from "@/lib/errors";
 
 type CollectionResult<T> = { key: string; data: T[]; loading: boolean; error: string | null };
 
-export function useLiveCollection<T>(readKey: string | null, load: () => Promise<T[]>) {
+export function useLiveCollection<T>(readKey: string | null, load: () => Promise<T[]>, relatedReadKey?: string) {
   const [result, setResult] = useState<CollectionResult<T> | null>(null);
   const [revision, setRevision] = useState(0);
   const [mutating, setMutating] = useState(false);
@@ -56,6 +56,7 @@ export function useLiveCollection<T>(readKey: string | null, load: () => Promise
       };
     }, [readKey, load, revision]),
     useCallback(() => !mutationLock.current, []),
+    relatedReadKey,
   );
 
   async function mutate<R>(action: () => Promise<R>): Promise<R> {
