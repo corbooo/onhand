@@ -1,39 +1,32 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Link } from "expo-router";
 
-import { ForwardIcon, InventoryIcon, ListIcon } from "@/icons";
+import { InventoryIcon, ListIcon, PinIcon } from "@/icons";
 
 import DropdownMenu from "@/components/ui/DropdownMenu";
-import { deleteAction, editAction } from "@/components/ui/menuActions";
+import { deleteAction, editAction, pinAction } from "@/components/ui/menuActions";
 
+import { usePinnedResources } from "@/context/PinnedResourcesContext";
 import type { SpaceResource } from "@/features/spaces/api";
 
 import { colors } from "@/theme/colors";
 import { sharedStyles } from "@/theme/styles";
 import { layout, radius, spacing } from "@/theme/tokens";
 
-type ResourceCardProps = {
-  resource: SpaceResource;
-  spaceName?: string;
-  disabled?: boolean;
-  pinned?: boolean;
-  onTogglePin: () => void;
-  onRename?: () => void;
-  onDelete?: () => void;
-};
+type ResourceCardProps = { resource: SpaceResource; spaceName?: string; disabled?: boolean; onRename?: () => void; onDelete?: () => void };
 
-export default function ResourceCard({ resource, spaceName, disabled = false, pinned = false, onTogglePin, onRename, onDelete }: ResourceCardProps) {
+export default function ResourceCard({ resource, spaceName, disabled = false, onRename, onDelete }: ResourceCardProps) {
+  const pins = usePinnedResources();
+  const pinned = pins.isPinned(resource);
   const isList = resource.type === "list";
   const Icon = isList ? ListIcon : InventoryIcon;
   const color = isList ? colors.primary : colors.inventory;
   const backgroundColor = isList ? colors.listSurface : colors.inventorySurface;
   const actions = [
-    ...(onTogglePin ? [{ label: pinned ? "Unpin" : "Pin", onPress: onTogglePin }] : []),
-    ...(onRename ? [editAction(onRename, "Rename")] : []),
-    ...(onDelete ? [deleteAction(onDelete)] : []),
+    pinAction(() => void pins.togglePin(resource), pinned, pins.busy),
+    ...(onRename ? [{ ...editAction(onRename, "Rename"), disabled }] : []),
+    ...(onDelete ? [{ ...deleteAction(onDelete), disabled }] : []),
   ];
-
-  const hasActions = actions.length > 0;
 
   return (
     <View style={[sharedStyles.outlinedCard, styles.card]}>
@@ -57,12 +50,11 @@ export default function ResourceCard({ resource, spaceName, disabled = false, pi
 
             {spaceName && <Text style={[sharedStyles.caption, { color: colors.secondary }]}>{spaceName}</Text>}
           </View>
-
-          {!hasActions && <ForwardIcon width={16} height={16} color={colors.muted} />}
         </Pressable>
       </Link>
 
-      {hasActions && <DropdownMenu disabled={disabled} actions={actions} />}
+      {pinned && <PinIcon width={16} height={16} color={colors.secondary} />}
+      <DropdownMenu actions={actions} />
     </View>
   );
 }

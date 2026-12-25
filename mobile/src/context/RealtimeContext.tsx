@@ -27,7 +27,8 @@ type SpaceChange = { type: "space"; spaceId: string; operation: ChangeOperation 
 
 type InvitationChange = { type: "invitations"; spaceId: string; operation: ChangeOperation };
 
-export type RealtimeChange = ResourceChange | SpaceChange | InvitationChange;
+type SpaceScopedChange = ResourceChange | SpaceChange | InvitationChange;
+export type RealtimeChange = SpaceScopedChange | { type: "pins" };
 
 type ResyncEvent = { type: "resync" };
 
@@ -35,14 +36,16 @@ export type RealtimeEvent = RealtimeChange | ResyncEvent;
 
 type ChangeListener = (change: RealtimeEvent) => void;
 
-type RealtimeContextValue = { subscribe: (listener: ChangeListener) => () => void };
+type RealtimeContextValue = { subscribe: (listener: ChangeListener) => () => void; notify: (change: RealtimeEvent) => void };
 
 const RealtimeContext = createContext<RealtimeContextValue | null>(null);
 
 function isRealtimeChange(value: unknown): value is RealtimeChange {
   if (!value || typeof value !== "object") return false;
 
-  const change = value as Partial<RealtimeChange>;
+  if ("type" in value && value.type === "pins") return true;
+
+  const change = value as Partial<SpaceScopedChange>;
 
   if (typeof change.spaceId !== "string" || (change.operation !== "INSERT" && change.operation !== "UPDATE" && change.operation !== "DELETE")) {
     return false;
@@ -75,6 +78,10 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
     return () => {
       listeners.current.delete(listener);
     };
+  }, []);
+
+  const notify = useCallback((change: RealtimeEvent) => {
+    listeners.current.forEach((listener) => listener(change));
   }, []);
 
   useEffect(() => {
@@ -143,7 +150,7 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
             if (payload.operation === "DELETE") return;
           }
 
-          listeners.current.forEach((listener) => listener(payload));
+          notify(payload);
         })
         .subscribe((status, error) => {
           if (!active) return;
@@ -153,7 +160,7 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
           if (status === "SUBSCRIBED") {
             checkMembership(userId);
 
-            listeners.current.forEach((listener) => listener({ type: "resync" }));
+            notify({ type: "resync" });
           } else {
             membershipRead?.stop();
             checkingMembership = false;
@@ -171,9 +178,9 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
         channelCleanup.current = supabase.removeChannel(channel).catch(console.error);
       }
     };
-  }, [userId, foreground]);
+  }, [userId, foreground, notify]);
 
-  return <RealtimeContext.Provider value={{ subscribe }}>{children}</RealtimeContext.Provider>;
+  return <RealtimeContext.Provider value={{ subscribe, notify }}>{children}</RealtimeContext.Provider>;
 }
 
 export function useRealtime() {

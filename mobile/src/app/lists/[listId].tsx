@@ -28,7 +28,7 @@ import { useList } from "@/features/lists/hooks/useList";
 import { useListTransfer } from "@/features/lists/hooks/useListTransfer";
 import type { ListItem, ListItemChanges, ListItemSection } from "@/features/lists/types";
 import ResourcePinMenu from "@/features/spaces/components/ResourcePinMenu";
-import { usePinnedResources } from "@/features/spaces/hooks/usePinnedResources";
+import { usePinnedResources } from "@/context/PinnedResourcesContext";
 
 import { useScreenActions } from "@/context/MenuContext";
 import { useConfirmation } from "@/hooks/useConfirmation";
@@ -192,13 +192,19 @@ export default function ListScreen() {
     <SafeAreaView style={sharedStyles.screen}>
       <CollapsibleTopBar
         leading={<SpaceBackButton spaceId={list?.space_id} />}
-        trailing={
-          list && <ResourcePinMenu resource={{ id: list.id, name: list.name, space_id: list.space_id, type: "list" }} pins={pins} disabled={busy} />
-        }
+        trailing={list && <ResourcePinMenu resource={{ id: list.id, name: list.name, space_id: list.space_id, type: "list" }} />}
         icon={<ListIcon width={26} height={26} color={colors.primary} />}
         label={list?.space_name}
         title={list?.name}
-        connection={userId ? { refreshing, refreshError, ready: !!list && !loading && !error } : undefined}
+        connection={
+          userId
+            ? {
+                refreshing: refreshing || pins.refreshing,
+                refreshError: refreshError ?? pins.refreshError,
+                ready: !!list && !loading && !error && !pins.loading && !pins.error,
+              }
+            : undefined
+        }
         animatedStyle={compactHeaderStyle}
       />
 
@@ -277,6 +283,8 @@ export default function ListScreen() {
           scrollEventThrottle={16}
           showsVerticalScrollIndicator={false}
         >
+          {pins.message && <Text style={sharedStyles.errorText}>{pins.message}</Text>}
+
           <ResourceHeader
             icon={<ListIcon width={22} height={22} color={colors.primary} />}
             spaceName={list.space_name}
@@ -292,6 +300,7 @@ export default function ListScreen() {
                 key={inventory.id}
                 label="Linked inventory"
                 name={inventory.name}
+                action={<ResourcePinMenu resource={{ ...inventory, type: "inventory" }} />}
                 onPress={() => router.replace({ pathname: "/inventories/[inventoryId]", params: { inventoryId: inventory.id } })}
               />
             ))}

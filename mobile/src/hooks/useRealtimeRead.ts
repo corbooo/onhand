@@ -2,7 +2,7 @@ import { useCallback, useRef } from "react";
 
 import { useRealtime, type RealtimeEvent } from "@/context/RealtimeContext";
 
-import { useForegroundFocusEffect } from "@/hooks/useForegroundFocusEffect";
+import { useForegroundEffect, useForegroundFocusEffect } from "@/hooks/useForegroundFocusEffect";
 
 import { cacheKeys } from "@/lib/cache";
 import type { CachedReadHandle } from "@/lib/cachedRead";
@@ -16,6 +16,7 @@ export const liveReadKeys = {
 
 function matchesChange(readKey: string, change: RealtimeEvent) {
   if (change.type === "resync") return true;
+  if (change.type === "pins") return readKey === cacheKeys.pinnedResources || readKey === cacheKeys.recentResources;
   if (change.type === "invitations") return readKey === liveReadKeys.invitations(change.spaceId);
 
   if (change.type === "space") {
@@ -39,7 +40,7 @@ function matchesChange(readKey: string, change: RealtimeEvent) {
   );
 }
 
-export function useRealtimeRead(
+function useReadSubscription(
   readKey: string | null,
   startRead: () => CachedReadHandle | undefined,
   canRefresh?: () => boolean,
@@ -49,61 +50,72 @@ export function useRealtimeRead(
   const currentRead = useRef<CachedReadHandle | undefined>(undefined);
   const refreshRequest = useRef<(() => void) | null>(null);
 
-  useForegroundFocusEffect(
-    useCallback(() => {
-      if (!readKey) return;
+  const effect = useCallback(() => {
+    if (!readKey) return;
 
-      let read: CachedReadHandle | undefined;
-      let timer: ReturnType<typeof setTimeout> | undefined;
+    let read: CachedReadHandle | undefined;
+    let timer: ReturnType<typeof setTimeout> | undefined;
 
-      function queueRefresh() {
-        if (timer !== undefined) return;
+    function queueRefresh() {
+      if (timer !== undefined) return;
 
-        timer = setTimeout(refresh, REFRESH_DELAY);
+      timer = setTimeout(refresh, REFRESH_DELAY);
+    }
+
+    function refresh() {
+      timer = undefined;
+
+      if (read?.isReading() || canRefresh?.() === false) {
+        queueRefresh();
+        return;
       }
 
-      function refresh() {
-        timer = undefined;
+      read?.stop();
 
-        if (read?.isReading() || canRefresh?.() === false) {
-          queueRefresh();
-          return;
-        }
+      read = startRead();
+      currentRead.current = read;
+    }
 
-        read?.stop();
+    refreshRequest.current = queueRefresh;
 
-        read = startRead();
-        currentRead.current = read;
+    const unsubscribe = subscribe((change) => {
+      if (matchesChange(readKey, change) || (relatedReadKey && matchesChange(relatedReadKey, change))) {
+        queueRefresh();
+      }
+    });
+
+    refresh();
+
+    return () => {
+      if (refreshRequest.current === queueRefresh) {
+        refreshRequest.current = null;
       }
 
-      refreshRequest.current = queueRefresh;
+      unsubscribe();
+      clearTimeout(timer);
+      read?.stop();
 
-      const unsubscribe = subscribe((change) => {
-        if (matchesChange(readKey, change) || (relatedReadKey && matchesChange(relatedReadKey, change))) {
-          queueRefresh();
-        }
-      });
-
-      refresh();
-
-      return () => {
-        if (refreshRequest.current === queueRefresh) {
-          refreshRequest.current = null;
-        }
-
-        unsubscribe();
-        clearTimeout(timer);
-        read?.stop();
-
-        if (currentRead.current === read) {
-          currentRead.current = undefined;
-        }
-      };
-    }, [readKey, startRead, canRefresh, relatedReadKey, subscribe]),
-  );
+      if (currentRead.current === read) {
+        currentRead.current = undefined;
+      }
+    };
+  }, [readKey, startRead, canRefresh, relatedReadKey, subscribe]);
 
   return {
+    effect,
     isReading: useCallback(() => currentRead.current?.isReading() ?? false, []),
     requestRefresh: useCallback(() => refreshRequest.current?.(), []),
   };
+}
+
+export function useRealtimeRead(...args: Parameters<typeof useReadSubscription>) {
+  const { effect, ...reader } = useReadSubscription(...args);
+  useForegroundFocusEffect(effect);
+  return reader;
+}
+
+export function useForegroundRealtimeRead(...args: Parameters<typeof useReadSubscription>) {
+  const { effect, ...reader } = useReadSubscription(...args);
+  useForegroundEffect(effect);
+  return reader;
 }

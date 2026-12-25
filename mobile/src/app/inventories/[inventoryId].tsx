@@ -33,7 +33,7 @@ import type { InventoryItem } from "@/features/inventories/types";
 import { EMPTY_DRAFT, isLowStock, parseInventoryDraft, toInventoryDraft } from "@/features/inventories/utils";
 import { useItemEditor } from "@/features/items/hooks/useItemEditor";
 import ResourcePinMenu from "@/features/spaces/components/ResourcePinMenu";
-import { usePinnedResources } from "@/features/spaces/hooks/usePinnedResources";
+import { usePinnedResources } from "@/context/PinnedResourcesContext";
 
 import { useScreenActions } from "@/context/MenuContext";
 import { useConfirmation } from "@/hooks/useConfirmation";
@@ -154,19 +154,21 @@ export default function InventoryScreen() {
       <CollapsibleTopBar
         leading={<SpaceBackButton spaceId={inventory?.space_id} />}
         trailing={
-          inventory && (
-            <ResourcePinMenu
-              resource={{ id: inventory.id, name: inventory.name, space_id: inventory.space_id, type: "inventory" }}
-              pins={pins}
-              disabled={busy}
-            />
-          )
+          inventory && <ResourcePinMenu resource={{ id: inventory.id, name: inventory.name, space_id: inventory.space_id, type: "inventory" }} />
         }
         icon={<InventoryIcon width={26} height={26} color={colors.inventory} />}
         label={inventory?.space_name}
         title={inventory?.name}
         summary={stockSummary}
-        connection={userId ? { refreshing, refreshError, ready: !!inventory && !loading && !error } : undefined}
+        connection={
+          userId
+            ? {
+                refreshing: refreshing || pins.refreshing,
+                refreshError: refreshError ?? pins.refreshError,
+                ready: !!inventory && !loading && !error && !pins.loading && !pins.error,
+              }
+            : undefined
+        }
         animatedStyle={compactHeaderStyle}
       />
 
@@ -269,6 +271,8 @@ export default function InventoryScreen() {
           scrollEventThrottle={16}
           showsVerticalScrollIndicator={false}
         >
+          {pins.message && <Text style={sharedStyles.errorText}>{pins.message}</Text>}
+
           <ResourceHeader
             icon={<InventoryIcon width={22} height={22} color={colors.inventory} />}
             spaceName={inventory.space_name}
@@ -283,6 +287,7 @@ export default function InventoryScreen() {
               <LinkedResourceCard
                 label="Linked list"
                 name={link.linkedListName}
+                action={link.linkedList && <ResourcePinMenu resource={link.linkedList} />}
                 onPress={() => router.replace({ pathname: "/lists/[listId]", params: { listId: linkedListId } })}
               />
             )}

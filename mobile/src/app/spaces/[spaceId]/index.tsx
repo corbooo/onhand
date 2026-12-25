@@ -19,7 +19,7 @@ import SpaceBackButton from "@/components/navigation/SpaceBackButton";
 import StatCard from "@/components/ui/StatCard";
 
 import { useScreenActions } from "@/context/MenuContext";
-import { usePinnedResources } from "@/features/spaces/hooks/usePinnedResources";
+import { usePinnedResources } from "@/context/PinnedResourcesContext";
 import { useSpaces } from "@/features/spaces/hooks/useSpaces";
 import { useSpaceResources } from "@/features/spaces/hooks/useSpaceResources";
 import type { ResourceType, SpaceResource } from "@/features/spaces/api";
@@ -107,7 +107,15 @@ export default function SpaceDetailScreen() {
         icon={<SpaceIcon width={26} height={26} color={colors.secondary} />}
         title={space?.name ?? "Space"}
         summary={workspaceDescription}
-        connection={userId ? { refreshing, refreshError, ready: !loading && !error } : undefined}
+        connection={
+          userId
+            ? {
+                refreshing: refreshing || pins.refreshing,
+                refreshError: refreshError ?? pins.refreshError,
+                ready: !loading && !error && !pins.loading && !pins.error,
+              }
+            : undefined
+        }
         animatedStyle={compactHeaderStyle}
         trailing={
           userId && space && !space.is_personal ? (
@@ -217,7 +225,7 @@ export default function SpaceDetailScreen() {
                 })}
               </View>
 
-              {pins.mutationError && <Text style={sharedStyles.errorText}>{pins.mutationError}</Text>}
+              {pins.message && <Text style={sharedStyles.errorText}>{pins.message}</Text>}
 
               {visibleResources.length === 0 ? (
                 <EmptyState
@@ -230,9 +238,7 @@ export default function SpaceDetailScreen() {
                   <ResourceCard
                     key={`${resource.type}:${resource.id}`}
                     resource={resource}
-                    pinned={pins.isPinned(resource)}
-                    onTogglePin={() => void pins.togglePin(resource)}
-                    disabled={busy || pins.busy}
+                    disabled={busy}
                     onRename={() => openResourceEditor(resource)}
                     onDelete={() => deletion.open(resource)}
                   />

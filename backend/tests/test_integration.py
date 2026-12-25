@@ -530,11 +530,11 @@ class LocalIntegrationTests(unittest.TestCase):
         self.request("GET", "/pins", None, 401)
         self.request("POST", list_pin, outsider, 404)
 
-        self.request("POST", list_pin, owner, 204)
-        self.request("POST", list_pin, owner, 204)
-        self.request("POST", inventory_pin, owner, 204)
-
-        pins = self.request("GET", "/pins", owner)
+        pins = self.request("POST", list_pin, owner, 200)
+        self.assertEqual([p["id"] for p in pins], [list_id])
+        self.assertEqual(self.request("POST", list_pin, owner, 200), pins)
+        pins = self.request("POST", inventory_pin, owner, 200)
+        self.assertEqual(self.request("GET", "/pins", owner), pins)
         self.assertEqual({(p["type"], p["id"]) for p in pins}, {("list", list_id), ("inventory", inventory_id)})
         self.assertEqual(len(pins), 2)
         self.assertEqual(self.request("GET", "/pins", member), [])
@@ -542,11 +542,20 @@ class LocalIntegrationTests(unittest.TestCase):
         recent = self.request("GET", "/spaces/recent-resources", owner)
         self.assertTrue(all(p["id"] not in {list_id, inventory_id} for p in recent))
 
-        self.request("POST", list_pin, member, 204)
-        self.request("DELETE", list_pin, owner, 204)
-        self.request("DELETE", list_pin, owner, 204)
+        self.assertEqual([p["id"] for p in self.request("POST", list_pin, member, 200)], [list_id])
+        pins = self.request("DELETE", list_pin, owner, 200)
+        self.assertEqual([p["id"] for p in pins], [inventory_id])
+        self.assertEqual(self.request("DELETE", list_pin, owner, 200), pins)
+        self.assertEqual(self.request("GET", "/pins", owner), pins)
 
+        self.request("PATCH", f"/lists/{list_id}", owner, 200, {"name": "Weekend groceries"})
+        self.assertEqual([p["name"] for p in self.request("GET", "/pins", member)], ["Weekend groceries"])
         self.assertEqual(len(self.request("GET", "/pins", member)), 1)
+
+        space_id = pins[0]["space_id"]
+        self.request("DELETE", f"/spaces/{space_id}/members/{member['id']}", owner, 204)
+        self.assertEqual(self.request("GET", "/pins", member), [])
+        self.request("POST", list_pin, member, 404)
 
         self.request("DELETE", f"/inventories/{inventory_id}", owner, 204)
         self.assertEqual(self.request("GET", "/pins", owner), [])

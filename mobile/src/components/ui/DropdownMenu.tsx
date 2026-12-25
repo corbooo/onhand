@@ -8,7 +8,7 @@ import { colors } from "@/theme/colors";
 import { sharedStyles } from "@/theme/styles";
 import { fontSize, layout, radius, spacing } from "@/theme/tokens";
 
-export type DropdownAction = { label: string; onPress: () => void; icon?: ReactNode; color?: string; destructive?: boolean };
+export type DropdownAction = { label: string; onPress: () => void; icon?: ReactNode; color?: string; destructive?: boolean; disabled?: boolean };
 type DropdownMenuProps = { trigger?: ReactNode; actions: DropdownAction[]; disabled?: boolean };
 
 type Anchor = { x: number; y: number; width: number; height: number };
@@ -49,7 +49,7 @@ export default function DropdownMenu({
   }
 
   function selectAction(action: DropdownAction) {
-    if (disabled) return;
+    if (disabled || action.disabled) return;
 
     if (Platform.OS === "ios") {
       pendingAction.current = action.onPress;
@@ -81,8 +81,8 @@ export default function DropdownMenu({
               {actions.map((action) => (
                 <Pressable
                   key={action.label}
-                  disabled={disabled}
-                  style={({ pressed }) => [styles.action, pressed && styles.pressed, disabled && sharedStyles.disabled]}
+                  disabled={disabled || action.disabled}
+                  style={({ pressed }) => [styles.action, pressed && styles.pressed, (disabled || action.disabled) && sharedStyles.disabled]}
                   onPress={() => selectAction(action)}
                 >
                   {action.icon}

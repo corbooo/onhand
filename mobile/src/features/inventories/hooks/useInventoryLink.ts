@@ -67,6 +67,7 @@ export function useInventoryLink(inventory: InventoryDetail | null, busy: boolea
   return {
     dialog,
     linkedListId,
+    linkedList,
     linkedListName: linkedList?.name ?? "Linked list",
     options,
     loading: loading || refreshing,

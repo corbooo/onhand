@@ -80,8 +80,8 @@ export function getPinnedResources(): Promise<SpaceResource[]> {
   return apiGet<SpaceResource[]>("/pins");
 }
 
-export function setResourcePinned(resource: SpaceResource, pinned: boolean): Promise<void> {
+export function setResourcePinned(resource: SpaceResource, pinned: boolean): Promise<SpaceResource[]> {
   const path = `/pins/${resource.type}/${resource.id}`;
 
-  return pinned ? apiPost<void>(path, {}) : apiDelete<void>(path);
+  return pinned ? apiPost<SpaceResource[]>(path, {}) : apiDelete<SpaceResource[]>(path);
 }

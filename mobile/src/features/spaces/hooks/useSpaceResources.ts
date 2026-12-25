@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { useAuth } from "@/context/AuthContext";
+import { useRealtime } from "@/context/RealtimeContext";
 
 import {
   createSpaceResource,
   deleteSpaceResource,
   getSpaceResources,
   renameSpaceResource,
-  type RecentResource,
   type ResourceType,
   type SpaceResource,
 } from "@/features/spaces/api";
@@ -25,21 +25,23 @@ type ResourcesResult = CachedReadState<SpaceResource[]> & { scope: string };
 function syncResourceCache(userId: string, resource: SpaceResource, name: string | null) {
   removeCache(userId, cacheKeys.resource(resource.type, resource.id));
 
-  const cached = readCache<RecentResource[]>(userId, cacheKeys.recentResources);
-  if (!Array.isArray(cached?.data)) return;
+  for (const key of [cacheKeys.recentResources, cacheKeys.pinnedResources]) {
+    const cached = readCache<SpaceResource[]>(userId, key);
+    if (!Array.isArray(cached?.data)) continue;
 
-  const matches = (item: RecentResource) => item.id === resource.id && item.type === resource.type;
+    const matches = (item: SpaceResource) => item.id === resource.id && item.type === resource.type;
+    if (!cached.data.some(matches)) continue;
 
-  if (!cached.data.some(matches)) return;
+    const updated =
+      name === null ? cached.data.filter((item) => !matches(item)) : cached.data.map((item) => (matches(item) ? { ...item, name } : item));
 
-  const updated =
-    name === null ? cached.data.filter((item) => !matches(item)) : cached.data.map((item) => (matches(item) ? { ...item, name } : item));
-
-  writeCache(userId, cacheKeys.recentResources, updated);
+    writeCache(userId, key, updated);
+  }
 }
 
 export function useSpaceResources(spaceId: string | undefined) {
   const { session, loading: authLoading } = useAuth();
+  const { notify } = useRealtime();
   const userId = session?.user.id;
   const cacheRevision = useCacheRevision(userId);
   const cacheKey = spaceId ? cacheKeys.spaceResources(spaceId) : "";
@@ -164,7 +166,10 @@ export function useSpaceResources(spaceId: string | undefined) {
 
         return current.map((resource) => (resource.id === saved.id && resource.type === saved.type ? saved : resource));
       },
-      (userId) => syncResourceCache(userId, target, name.trim()),
+      (userId) => {
+        syncResourceCache(userId, target, name.trim());
+        notify({ type: "pins" });
+      },
     );
   }
 
@@ -177,7 +182,10 @@ export function useSpaceResources(spaceId: string | undefined) {
 
         return current.filter((item) => item.id !== resource.id || item.type !== resource.type);
       },
-      (userId) => syncResourceCache(userId, resource, null),
+      (userId) => {
+        syncResourceCache(userId, resource, null);
+        notify({ type: "pins" });
+      },
     );
   }
 

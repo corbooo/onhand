@@ -11,7 +11,7 @@ OnHand is a mobile-first application for organizing shopping lists, inventories,
 - **Lists:** Create, rename, delete, check off, reorder, and save items for later. Restore or remove entire checked and saved sections.
 - **Inventories:** Organize items into folders and optionally track quantities, units, and low-stock thresholds. Move and reorder items and folders.
 - **Linked resources:** Link an inventory to a list in the same space, match item names, reuse catalog suggestions, transfer purchased items into inventory, and add inventory items to a shopping list.
-- **Quick Access:** Open up to three recently modified resources from Home.
+- **Quick Access:** Pin lists and inventories to Home and to the top of their space. Pins are personal and sync across devices; Home also shows up to three unpinned recently modified resources.
 - **Realtime:** Private notifications signal resource changes so connected clients can retrieve updated data.
 - **Connection resilience:** Persistent read cache, bounded read retries, optimistic updates, rollback, and automatic reconciliation after uncertain mutations.
 - **Authentication:** Email/password and Google OAuth, with encrypted native session storage.
@@ -135,7 +135,10 @@ Bind to `127.0.0.1` when only the development computer requires access. Use a tr
 | `GET /me` | Authenticated identity |
 | `GET /spaces` | Accessible personal and shared spaces |
 | `GET /spaces/{space_id}/resources` | Lists and inventories in a space |
-| `GET /spaces/recent-resources` | Three recently modified resources |
+| `GET /spaces/recent-resources` | Up to three unpinned recently modified resources |
+| `GET /pins` | Your accessible pinned lists and inventories |
+| `POST /pins/{resource_type}/{resource_id}` | Pin a resource and return your updated pins |
+| `DELETE /pins/{resource_type}/{resource_id}` | Unpin a resource and return your updated pins |
 
 ### 3. Configure and start the mobile client
 
@@ -301,7 +304,7 @@ The user-facing version is `expo.version` in `mobile/app.json`; keep the npm pac
 ## Current limitations and roadmap
 
 - Offline read-only access; offline mutations are not supported.
-- Pinned resources, low-stock quick actions, and improved navigation for long lists and inventories.
+- Low-stock quick actions and improved navigation for long lists and inventories.
 - Space-level resource folders and bulk resource management improvements.
 - Expanded automated coverage, CI/CD and release automation.
 - Production-scale monitoring and shared rate limiting if multiple API processes are needed.

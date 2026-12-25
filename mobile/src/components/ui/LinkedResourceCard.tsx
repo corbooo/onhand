@@ -1,4 +1,5 @@
-import { Pressable, StyleSheet, Text } from "react-native";
+import type { ReactNode } from "react";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { ForwardIcon, LinkIcon } from "@/icons";
 
@@ -6,25 +7,29 @@ import { colors } from "@/theme/colors";
 import { sharedStyles } from "@/theme/styles";
 import { layout, spacing } from "@/theme/tokens";
 
-type LinkedResourceCardProps = { label: string; name: string; onPress?: () => void };
+type LinkedResourceCardProps = { label: string; name: string; onPress?: () => void; action?: ReactNode };
 
-export default function LinkedResourceCard({ label, name, onPress }: LinkedResourceCardProps) {
+export default function LinkedResourceCard({ label, name, onPress, action }: LinkedResourceCardProps) {
   return (
-    <Pressable style={[sharedStyles.card, sharedStyles.row, styles.card]} onPress={onPress} disabled={!onPress}>
-      <LinkIcon width={18} height={18} color={colors.secondary} />
+    <View style={[sharedStyles.card, sharedStyles.row, styles.card]}>
+      <Pressable style={styles.link} onPress={onPress} disabled={!onPress}>
+        <LinkIcon width={18} height={18} color={colors.secondary} />
 
-      <Text style={sharedStyles.caption}>{label}</Text>
+        <Text style={sharedStyles.caption}>{label}</Text>
 
-      <Text style={[sharedStyles.actionText, styles.name]} numberOfLines={1}>
-        {name}
-      </Text>
+        <Text style={[sharedStyles.actionText, styles.name]} numberOfLines={1}>
+          {name}
+        </Text>
 
-      <ForwardIcon width={14} height={14} color={colors.secondary} />
-    </Pressable>
+        {!action && <ForwardIcon width={14} height={14} color={colors.secondary} />}
+      </Pressable>
+      {action}
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   card: { gap: spacing.sm, paddingVertical: spacing.sm, minHeight: layout.touchTarget },
+  link: { ...sharedStyles.row, flex: 1, gap: spacing.sm, minHeight: layout.touchTarget },
   name: { flex: 1, textAlign: "right" },
 });

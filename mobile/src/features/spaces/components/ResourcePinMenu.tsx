@@ -1,15 +1,11 @@
 import DropdownMenu from "@/components/ui/DropdownMenu";
-
-import { usePinnedResources } from "@/features/spaces/hooks/usePinnedResources";
+import { pinAction } from "@/components/ui/menuActions";
+import { usePinnedResources } from "@/context/PinnedResourcesContext";
 import type { SpaceResource } from "@/types/resources";
 
-type ResourcePinMenuProps = { resource: SpaceResource; pins: ReturnType<typeof usePinnedResources>; disabled?: boolean };
+type ResourcePinMenuProps = { resource: SpaceResource };
 
-export default function ResourcePinMenu({ resource, pins, disabled }: ResourcePinMenuProps) {
-  return (
-    <DropdownMenu
-      disabled={disabled || pins.busy}
-      actions={[{ label: pins.isPinned(resource) ? "Unpin" : "Pin", onPress: () => void pins.togglePin(resource) }]}
-    />
-  );
+export default function ResourcePinMenu({ resource }: ResourcePinMenuProps) {
+  const pins = usePinnedResources();
+  return <DropdownMenu actions={[pinAction(() => void pins.togglePin(resource), pins.isPinned(resource), pins.busy)]} />;
 }
