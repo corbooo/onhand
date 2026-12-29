@@ -100,10 +100,11 @@ def get_list_detail(list_id: UUID, user_id: UUID = Depends(get_current_user_id))
 
             cursor.execute(
                 """
-                SELECT id, space_id, name
-                FROM public.inventories
-                WHERE linked_list_id = %s AND space_id = %s
-                ORDER BY created_at, id;
+                SELECT i.id, i.space_id, i.name
+                FROM public.resource_links AS rl
+                JOIN public.inventories AS i ON i.id = rl.inventory_id
+                WHERE rl.list_id = %s AND rl.space_id = %s
+                ORDER BY i.created_at, i.id;
                 """,
                 (list_id, list_record["space_id"]),
             )
@@ -279,7 +280,7 @@ def transfer_checked_items(list_id: UUID, data: ListItemsTransferRequest, user_i
 
     with get_connection() as conn:
         with conn.cursor() as cursor:
-            space_id = lock_linked_resources(cursor, list_id, data.inventory_id, user_id)
+            space_id = lock_linked_resources(cursor, list_id, data.inventory_id, user_id, whole_space=bool(data.matches))
             errors: list[tuple[int, str]] = []
 
             for index, item_id in enumerate(data.item_ids, start=1):
@@ -318,3 +319,4 @@ def delete_list_item(list_id: UUID, item_id: UUID, user_id: UUID = Depends(get_c
 
             if cursor.fetchone() is None:
                 raise HTTPException(404, "Item not found")
+

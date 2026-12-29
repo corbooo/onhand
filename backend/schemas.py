@@ -131,10 +131,6 @@ class ListItemsTransferRequest(ListItemTransferRequest):
 # Inventories
 
 
-class InventoryLinkUpdate(BaseModel):
-    linked_list_id: UUID | None
-
-
 class InventoryItemRestockRequest(BaseModel):
     list_id: UUID
     quantity: Quantity | None = None
@@ -157,7 +153,7 @@ class InventoryFolderResponse(BaseModel):
 
 class InventoryDetailResponse(ResourceResponse):
     space_name: str
-    linked_list_id: UUID | None
+    linked_lists: list[ResourceResponse]
     folders: list[InventoryFolderResponse]
     items: list[InventoryItemResponse]
 
@@ -182,3 +178,4 @@ class ItemReorderRequest(BaseModel):
 
 class FolderReorderRequest(BaseModel):
     folder_ids: list[UUID] = Field(max_length=2000)
+

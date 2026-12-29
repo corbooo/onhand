@@ -33,50 +33,37 @@ def rename_item(cursor: Cursor[DictRow], item_id: UUID, name: str) -> None:
     )
 
 
-def detach_inventory_catalog(cursor: Cursor[DictRow], inventory_id: UUID, space_id: UUID) -> None:
+def detach_catalog_component(cursor: Cursor[DictRow], space_id: UUID, list_ids: list[UUID], inventory_ids: list[UUID]) -> None:
+    # Clone only identities shared across the disconnected boundary.
     cursor.execute(
         """
+        WITH entries AS (
+            SELECT item_id, list_id = ANY(%s::uuid[]) AS inside
+            FROM public.list_items
+            UNION ALL
+            SELECT item_id, inventory_id = ANY(%s::uuid[]) AS inside
+            FROM public.inventory_items
+        )
         SELECT i.id, i.name
         FROM public.items AS i
         WHERE i.space_id = %s
-            AND EXISTS (
-                SELECT 1
-                FROM public.inventory_items AS ii
-                WHERE ii.inventory_id = %s
-                    AND ii.item_id = i.id
-            )
-            AND (
-                EXISTS (
-                    SELECT 1
-                    FROM public.list_items AS li
-                    WHERE li.item_id = i.id
-                )
-                OR EXISTS (
-                    SELECT 1
-                    FROM public.inventory_items AS ii
-                    WHERE ii.item_id = i.id
-                        AND ii.inventory_id <> %s
-                )
-            )
+            AND EXISTS (SELECT 1 FROM entries WHERE item_id = i.id AND inside)
+            AND EXISTS (SELECT 1 FROM entries WHERE item_id = i.id AND NOT inside)
         ORDER BY i.id
         FOR UPDATE OF i;
         """,
-        (space_id, inventory_id, inventory_id),
+        (list_ids, inventory_ids, space_id),
     )
 
-    shared_items = cursor.fetchall()
-
-    for item in shared_items:
-        new_catalog_id = create_item(cursor, space_id, item["name"])
-
+    for item in cursor.fetchall():
+        new_id = create_item(cursor, space_id, item["name"])
         cursor.execute(
-            """
-            UPDATE public.inventory_items
-            SET item_id = %s
-            WHERE inventory_id = %s
-                AND item_id = %s;
-            """,
-            (new_catalog_id, inventory_id, item["id"]),
+            "UPDATE public.list_items SET item_id = %s WHERE item_id = %s AND list_id = ANY(%s::uuid[])",
+            (new_id, item["id"], list_ids),
+        )
+        cursor.execute(
+            "UPDATE public.inventory_items SET item_id = %s WHERE item_id = %s AND inventory_id = ANY(%s::uuid[])",
+            (new_id, item["id"], inventory_ids),
         )
 
 
@@ -114,13 +101,15 @@ def find_item_matches(cursor: Cursor[DictRow], inventory_id: UUID, list_id: UUID
             AND ie.name_count = 1
         AND NOT EXISTS (
             SELECT 1
-            FROM public.list_items
-            WHERE item_id = ie.item_id
+            FROM public.list_items AS a
+            JOIN public.list_items AS b ON b.list_id = a.list_id
+            WHERE a.item_id = le.item_id AND b.item_id = ie.item_id
         )
         AND NOT EXISTS (
             SELECT 1
-            FROM public.inventory_items
-            WHERE item_id = ie.item_id AND id <> ie.id
+            FROM public.inventory_items AS a
+            JOIN public.inventory_items AS b ON b.inventory_id = a.inventory_id
+            WHERE a.item_id = le.item_id AND b.item_id = ie.item_id
         )
         ORDER BY le.name, le.id;
         """,
@@ -169,9 +158,13 @@ def associate_item_match(cursor: Cursor[DictRow], inventory_id: UUID, list_id: U
         """
         UPDATE public.inventory_items
         SET item_id = %s
-        WHERE id = %s AND inventory_id = %s;
+        WHERE item_id = %s;
         """,
-        (pair["list_catalog_id"], match.inventory_item_id, inventory_id),
+        (pair["list_catalog_id"], pair["inventory_catalog_id"]),
+    )
+    cursor.execute(
+        "UPDATE public.list_items SET item_id = %s WHERE item_id = %s",
+        (pair["list_catalog_id"], pair["inventory_catalog_id"]),
     )
 
 
@@ -180,15 +173,15 @@ def linked_catalog_items_sql(resource_type: ResourceType) -> sql.SQL:
         return sql.SQL("""
             SELECT ii.item_id
             FROM public.inventory_items AS ii
-            JOIN public.inventories AS inv ON ii.inventory_id = inv.id
-            WHERE inv.linked_list_id = %s
+            JOIN public.resource_links AS rl ON ii.inventory_id = rl.inventory_id
+            WHERE rl.list_id = %s
         """)
 
     return sql.SQL("""
         SELECT li.item_id
         FROM public.list_items AS li
-        JOIN public.inventories AS inv ON li.list_id = inv.linked_list_id
-        WHERE inv.id = %s
+        JOIN public.resource_links AS rl ON li.list_id = rl.list_id
+        WHERE rl.inventory_id = %s
     """)
 
 
@@ -263,3 +256,4 @@ def resolve_item_for_creation(
         raise HTTPException(409, "Item suggestion is no longer available")
 
     return catalog_id
+

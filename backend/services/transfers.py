@@ -5,22 +5,18 @@ from fastapi import HTTPException
 from psycopg import Cursor
 from psycopg.rows import DictRow
 
-from core.permissions import lock_accessible_inventory, lock_accessible_list
+from services.resources import lock_resource_pair
 from services.items import insert_inventory_entry, insert_list_entry
 
 
-def lock_linked_resources(cursor: Cursor[DictRow], list_id: UUID, inventory_id: UUID, user_id: UUID) -> UUID:
-    space_id = lock_accessible_list(cursor, list_id, user_id)
-    inventory_space_id = lock_accessible_inventory(cursor, inventory_id, user_id)
-
-    if space_id != inventory_space_id:
-        raise HTTPException(422, "Inventory must belong to the same Space")
+def lock_linked_resources(cursor: Cursor[DictRow], list_id: UUID, inventory_id: UUID, user_id: UUID, *, whole_space: bool = False) -> UUID:
+    space_id = lock_resource_pair(cursor, list_id, inventory_id, user_id, whole_space=whole_space)
 
     cursor.execute(
         """
         SELECT 1
-        FROM public.inventories
-        WHERE id = %s AND linked_list_id = %s;
+        FROM public.resource_links
+        WHERE inventory_id = %s AND list_id = %s;
         """,
         (inventory_id, list_id),
     )
@@ -158,3 +154,4 @@ def restock_inventory_item(
     entry = insert_list_entry(cursor, list_id, space_id, source["catalog_id"], quantity=quantity, unit=source["unit"])
 
     return {**entry, "name": source["name"]}
+
