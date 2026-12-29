@@ -13,9 +13,16 @@ import { colors } from "@/theme/colors";
 import { sharedStyles } from "@/theme/styles";
 import { layout, radius, spacing } from "@/theme/tokens";
 
-type ResourceCardProps = { resource: SpaceResource; spaceName?: string; disabled?: boolean; onRename?: () => void; onDelete?: () => void };
+type ResourceCardProps = {
+  resource: SpaceResource;
+  spaceName?: string;
+  disabled?: boolean;
+  compact?: boolean;
+  onRename?: () => void;
+  onDelete?: () => void;
+};
 
-export default function ResourceCard({ resource, spaceName, disabled = false, onRename, onDelete }: ResourceCardProps) {
+export default function ResourceCard({ resource, spaceName, disabled = false, compact = false, onRename, onDelete }: ResourceCardProps) {
   const pins = usePinnedResources();
   const pinned = pins.isPinned(resource);
   const isList = resource.type === "list";
@@ -29,7 +36,14 @@ export default function ResourceCard({ resource, spaceName, disabled = false, on
   ];
 
   return (
-    <View style={[sharedStyles.outlinedCard, styles.card]}>
+    <View
+      style={[
+        sharedStyles.outlinedCard,
+        styles.card,
+        compact && styles.compactCard,
+        compact && { backgroundColor, borderColor: isList ? colors.listBorder : colors.inventoryBorder },
+      ]}
+    >
       <Link
         href={
           isList
@@ -38,12 +52,20 @@ export default function ResourceCard({ resource, spaceName, disabled = false, on
         }
         asChild
       >
-        <Pressable style={styles.link}>
-          <View style={[styles.icon, { backgroundColor }]}>
-            <Icon width={24} height={24} color={color} />
-          </View>
+        <Pressable style={StyleSheet.flatten([styles.link, compact && styles.compactLink])}>
+          {compact ? (
+            <View style={styles.compactIcons}>
+              <Icon width={22} height={22} color={color} />
 
-          <View style={sharedStyles.itemDetails}>
+              {pinned && <PinIcon width={16} height={16} color={colors.secondary} />}
+            </View>
+          ) : (
+            <View style={[styles.icon, { backgroundColor }]}>
+              <Icon width={24} height={24} color={color} />
+            </View>
+          )}
+
+          <View style={compact ? styles.compactDetails : sharedStyles.itemDetails}>
             <Text style={sharedStyles.itemTitle} numberOfLines={2}>
               {resource.name}
             </Text>
@@ -53,8 +75,11 @@ export default function ResourceCard({ resource, spaceName, disabled = false, on
         </Pressable>
       </Link>
 
-      {pinned && <PinIcon width={16} height={16} color={colors.secondary} />}
-      <DropdownMenu actions={actions} />
+      {!compact && pinned && <PinIcon width={16} height={16} color={colors.secondary} />}
+
+      <View style={compact && styles.compactMenu}>
+        <DropdownMenu actions={actions} />
+      </View>
     </View>
   );
 }
@@ -63,4 +88,9 @@ const styles = StyleSheet.create({
   card: { ...sharedStyles.row, paddingHorizontal: spacing.sm, paddingVertical: spacing.xs, gap: spacing.xs },
   link: { ...sharedStyles.row, flex: 1, gap: spacing.sm, minHeight: layout.touchTarget },
   icon: { ...sharedStyles.center, width: 40, height: 40, borderRadius: radius.sm },
+  compactCard: { flexDirection: "column", alignItems: "stretch", paddingHorizontal: 0, paddingVertical: 0, gap: 0 },
+  compactLink: { flex: 0, flexDirection: "column", alignItems: "stretch", paddingHorizontal: spacing.md, paddingBottom: spacing.sm, gap: 0 },
+  compactIcons: { ...sharedStyles.row, minHeight: layout.touchTarget, gap: spacing.sm, paddingRight: layout.touchTarget },
+  compactDetails: { minWidth: 0, gap: spacing.xs },
+  compactMenu: { position: "absolute", top: 0, right: 0 },
 });

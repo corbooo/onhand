@@ -11,7 +11,7 @@ import { usePreferences } from "@/context/PreferencesContext";
 
 import { colors } from "@/theme/colors";
 import { sharedStyles } from "@/theme/styles";
-import { itemRowPadding, radius, spacing } from "@/theme/tokens";
+import { itemRowDensity, radius, spacing } from "@/theme/tokens";
 
 type InventoryItemRowProps = {
   name: string;
@@ -45,7 +45,7 @@ export default function InventoryItemRow({
   const { itemDensity } = usePreferences();
 
   return (
-    <View style={[sharedStyles.itemRow, { paddingVertical: itemRowPadding[itemDensity] }, divider && sharedStyles.itemDivider]}>
+    <View style={[sharedStyles.itemRow, itemRowDensity[itemDensity], divider && sharedStyles.itemDivider]}>
       <View style={sharedStyles.itemRowDetails}>
         <Text style={sharedStyles.itemTitle}>{name}</Text>
 

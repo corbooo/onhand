@@ -11,7 +11,7 @@ import { usePreferences } from "@/context/PreferencesContext";
 
 import { colors } from "@/theme/colors";
 import { sharedStyles } from "@/theme/styles";
-import { itemRowPadding } from "@/theme/tokens";
+import { itemRowDensity } from "@/theme/tokens";
 
 type ListItemRowProps = {
   name: string;
@@ -50,7 +50,7 @@ export default function ListItemRow({
   const { itemDensity } = usePreferences();
 
   return (
-    <View style={[sharedStyles.itemRow, { paddingVertical: itemRowPadding[itemDensity] }, divider && sharedStyles.itemDivider]}>
+    <View style={[sharedStyles.itemRow, itemRowDensity[itemDensity], divider && sharedStyles.itemDivider]}>
       <Pressable style={sharedStyles.iconTarget} onPress={onToggle} disabled={toggleDisabled}>
         {savedForLater ? (
           <RestoreIcon width={26} height={26} color={colors.muted} />

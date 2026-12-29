@@ -5,14 +5,14 @@ import "expo-sqlite/localStorage/install";
 
 export const RESOURCE_LAYOUTS = [
   { value: "stacked", label: "Stacked" },
-  { value: "lists-left", label: "Split — lists left" },
-  { value: "inventories-left", label: "Split — inventories left" },
+  { value: "lists-left", label: "Split - lists left" },
+  { value: "inventories-left", label: "Split - inventories left" },
 ] as const;
 
 export const ITEM_DENSITIES = [
   { value: "compact", label: "Compact" },
   { value: "standard", label: "Standard" },
-  { value: "comfortable", label: "Comfortable" },
+  { value: "spaced", label: "Spaced" },
 ] as const;
 
 export type ResourceLayout = (typeof RESOURCE_LAYOUTS)[number]["value"];

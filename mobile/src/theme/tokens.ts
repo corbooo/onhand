@@ -14,4 +14,8 @@ export const navigation = {
   bottomMargin: spacing.md,
 } as const;
 
-export const itemRowPadding = { compact: 0, standard: spacing.xs, comfortable: spacing.sm } as const;
+export const itemRowDensity = {
+  compact: { minHeight: 48, paddingVertical: 0 },
+  standard: { minHeight: 60, paddingVertical: 6 },
+  spaced: { minHeight: 72, paddingVertical: 12 },
+} as const;

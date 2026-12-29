@@ -20,6 +20,7 @@ import StatCard from "@/components/ui/StatCard";
 
 import { useScreenActions } from "@/context/MenuContext";
 import { usePinnedResources } from "@/context/PinnedResourcesContext";
+import { usePreferences } from "@/context/PreferencesContext";
 import { useSpaces } from "@/features/spaces/hooks/useSpaces";
 import { useSpaceResources } from "@/features/spaces/hooks/useSpaceResources";
 import type { ResourceType, SpaceResource } from "@/features/spaces/api";
@@ -42,6 +43,7 @@ const RESOURCE_FILTERS = [
 export default function SpaceDetailScreen() {
   const { spaceId } = useLocalSearchParams<{ spaceId: string }>();
   const { spaces, userId, authLoading } = useSpaces();
+  const { resourceLayout } = usePreferences();
   const { handleScroll, handleHeaderLayout, compactHeaderStyle } = useCollapsibleTopBar();
   const { resources, loading, refreshing, error, refreshError, busy, mutating, saveResource, removeResource } = useSpaceResources(spaceId);
   const pins = usePinnedResources();
@@ -67,6 +69,23 @@ export default function SpaceDetailScreen() {
   const canCreate = !!userId && !!spaceId && !authLoading && !loading && !error && !busy;
   const filteredResources = filter === "all" ? sortedResources : sortedResources.filter((resource) => resource.type === filter);
   const visibleResources = [...filteredResources.filter(pins.isPinned), ...filteredResources.filter((resource) => !pins.isPinned(resource))];
+
+  const splitLayout = resourceLayout !== "stacked" && filter === "all";
+
+  const resourceColumns: ResourceType[] = resourceLayout === "inventories-left" ? ["inventory", "list"] : ["list", "inventory"];
+
+  function renderResource(resource: SpaceResource, compact = false) {
+    return (
+      <ResourceCard
+        key={`${resource.type}:${resource.id}`}
+        resource={resource}
+        compact={compact}
+        disabled={busy}
+        onRename={() => openResourceEditor(resource)}
+        onDelete={() => deletion.open(resource)}
+      />
+    );
+  }
 
   function openResourceEditor(target: ResourceType | SpaceResource) {
     if (busy) return;
@@ -233,16 +252,36 @@ export default function SpaceDetailScreen() {
                   hint={filter === "inventory" ? "Create your first inventory" : "Create your first list"}
                   onPress={canCreate ? () => openResourceEditor(filter === "inventory" ? "inventory" : "list") : undefined}
                 />
+              ) : splitLayout ? (
+                <View style={styles.resourceColumns}>
+                  {resourceColumns.map((type) => {
+                    const items = visibleResources.filter((resource) => resource.type === type);
+
+                    return (
+                      <View key={type} style={styles.resourceColumn}>
+                        <View style={styles.columnHeading}>
+                          {type === "list" ? (
+                            <ListIcon width={20} height={20} color={colors.primary} />
+                          ) : (
+                            <InventoryIcon width={20} height={20} color={colors.inventory} />
+                          )}
+
+                          <Text style={[styles.columnTitle, { color: type === "list" ? colors.primary : colors.inventory }]}>
+                            {type === "list" ? "Lists" : "Inventories"}
+                          </Text>
+                        </View>
+
+                        {items.length === 0 ? (
+                          <Text style={sharedStyles.caption}>Nothing here yet</Text>
+                        ) : (
+                          items.map((resource) => renderResource(resource, true))
+                        )}
+                      </View>
+                    );
+                  })}
+                </View>
               ) : (
-                visibleResources.map((resource) => (
-                  <ResourceCard
-                    key={`${resource.type}:${resource.id}`}
-                    resource={resource}
-                    disabled={busy}
-                    onRename={() => openResourceEditor(resource)}
-                    onDelete={() => deletion.open(resource)}
-                  />
-                ))
+                visibleResources.map((resource) => renderResource(resource))
               )}
             </View>
           </>
@@ -273,4 +312,8 @@ const styles = StyleSheet.create({
   },
   selectedFilter: { backgroundColor: colors.selection, borderColor: colors.borderCool },
   selectedFilterText: { color: colors.secondary, fontWeight: "600" },
+  resourceColumns: { flexDirection: "row", alignItems: "flex-start", gap: spacing.sm },
+  resourceColumn: { flex: 1, minWidth: 0, gap: spacing.sm },
+  columnHeading: { ...sharedStyles.row, gap: spacing.sm, paddingVertical: spacing.xs },
+  columnTitle: { ...sharedStyles.itemTitle, fontWeight: "600" },
 });
