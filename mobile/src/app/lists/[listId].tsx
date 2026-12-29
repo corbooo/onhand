@@ -243,7 +243,7 @@ export default function ListScreen() {
         title="Add to inventory"
         description={`Transfer ${transferSubject} to an inventory and remove the transferred items from this list.${
           transfer.items?.some((item) => item.notes) ? " When restocking existing items, their current notes are kept instead." : ""
-        }${transfer.items?.some((item) => item.quantity === null) ? " Items without a quantity will not increase existing stock." : ""}`}
+        }`}
         options={linkedInventories.map((inventory) => ({ id: inventory.id, label: inventory.name }))}
         {...dialogState}
         error={transfer.error}
@@ -300,7 +300,6 @@ export default function ListScreen() {
                 key={inventory.id}
                 label="Linked inventory"
                 name={inventory.name}
-                action={<ResourcePinMenu resource={{ ...inventory, type: "inventory" }} />}
                 onPress={() => router.replace({ pathname: "/inventories/[inventoryId]", params: { inventoryId: inventory.id } })}
               />
             ))}

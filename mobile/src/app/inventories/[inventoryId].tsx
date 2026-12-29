@@ -287,7 +287,6 @@ export default function InventoryScreen() {
               <LinkedResourceCard
                 label="Linked list"
                 name={link.linkedListName}
-                action={link.linkedList && <ResourcePinMenu resource={link.linkedList} />}
                 onPress={() => router.replace({ pathname: "/lists/[listId]", params: { listId: linkedListId } })}
               />
             )}

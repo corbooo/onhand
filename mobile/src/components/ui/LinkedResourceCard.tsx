@@ -1,4 +1,3 @@
-import type { ReactNode } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { ForwardIcon, LinkIcon } from "@/icons";
@@ -7,9 +6,9 @@ import { colors } from "@/theme/colors";
 import { sharedStyles } from "@/theme/styles";
 import { layout, spacing } from "@/theme/tokens";
 
-type LinkedResourceCardProps = { label: string; name: string; onPress?: () => void; action?: ReactNode };
+type LinkedResourceCardProps = { label: string; name: string; onPress?: () => void };
 
-export default function LinkedResourceCard({ label, name, onPress, action }: LinkedResourceCardProps) {
+export default function LinkedResourceCard({ label, name, onPress }: LinkedResourceCardProps) {
   return (
     <View style={[sharedStyles.card, sharedStyles.row, styles.card]}>
       <Pressable style={styles.link} onPress={onPress} disabled={!onPress}>
@@ -21,9 +20,8 @@ export default function LinkedResourceCard({ label, name, onPress, action }: Lin
           {name}
         </Text>
 
-        {!action && <ForwardIcon width={14} height={14} color={colors.secondary} />}
+        <ForwardIcon width={14} height={14} color={colors.secondary} />
       </Pressable>
-      {action}
     </View>
   );
 }

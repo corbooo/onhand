@@ -123,7 +123,7 @@ export default function HomeScreen() {
 
             {pins.resources.length > 0 && (
               <View style={sharedStyles.pageSection}>
-                <SectionHeading title="Pinned Resources" />
+                <SectionHeading title="Pinned" />
 
                 {pins.resources.map((resource) => (
                   <ResourceCard
@@ -137,14 +137,14 @@ export default function HomeScreen() {
 
             {personalSpace && (
               <View style={sharedStyles.pageSection}>
-                <SectionHeading title="Recent Resources" />
+                <SectionHeading title="Recently Updated" />
 
                 {resourcesLoading ? (
                   <LoadingIndicator />
                 ) : resourcesError ? (
                   <Text style={sharedStyles.caption}>{resourcesError}</Text>
                 ) : visibleRecent.length === 0 && pins.resources.length > 0 ? (
-                  <Text style={sharedStyles.caption}>No other recent resources.</Text>
+                  <Text style={sharedStyles.caption}>No other recently updated resources.</Text>
                 ) : visibleRecent.length === 0 ? (
                   <EmptyState
                     title="Nothing to show yet"
