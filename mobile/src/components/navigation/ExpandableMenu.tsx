@@ -1,15 +1,17 @@
 import { useEffect, useRef, useState } from "react";
-import { Animated, Pressable, StyleSheet, View } from "react-native";
+import { Animated, BackHandler, Easing, Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { usePathname, useRouter } from "expo-router";
 
-import { AddIcon, HomeIcon, MenuIcon, SettingsIcon, SpacesIcon } from "@/icons";
+import { AddIcon, CloseIcon, HomeIcon, LinkIcon, MenuIcon, SettingsIcon, SpacesIcon } from "@/icons";
+
+import { MenuAction } from "@/context/MenuContext";
 
 import { colors } from "@/theme/colors";
 import { sharedStyles } from "@/theme/styles";
-import { navigation, spacing } from "@/theme/tokens";
+import { navigation, radius, spacing } from "@/theme/tokens";
 
-type ExpandableMenuProps = { onAdd: () => void; addEnabled: boolean };
+type ExpandableMenuProps = { onAdd: () => void; addEnabled: boolean; connection?: MenuAction };
 
 const BUTTON_SIZE = navigation.buttonSize;
 const ADD_WIDTH = 88;
@@ -20,7 +22,7 @@ const destinations = [
   { id: "settings", label: "Settings", path: "/settings", Icon: SettingsIcon, color: colors.text },
 ] as const;
 
-export default function ExpandableMenu({ onAdd, addEnabled }: ExpandableMenuProps) {
+export default function ExpandableMenu({ onAdd, addEnabled, connection }: ExpandableMenuProps) {
   const pathname = usePathname();
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -30,89 +32,122 @@ export default function ExpandableMenu({ onAdd, addEnabled }: ExpandableMenuProp
   const [expanded, setExpanded] = useState(false);
 
   const current = destinations.find((destination) => destination.path === pathname);
-  const showAdd = /^\/spaces\/[^/]+$/.test(pathname) || pathname.startsWith("/lists/") || pathname.startsWith("/inventories/");
 
-  const navigationWidth = progress.interpolate({ inputRange: [0, 1], outputRange: [current ? BUTTON_SIZE : 0, destinations.length * BUTTON_SIZE] });
-
-  const inactiveOpacity = progress.interpolate({ inputRange: [0, 0.3, 1], outputRange: [0, 0, 1] });
+  const showConnections = pathname.startsWith("/lists/") || pathname.startsWith("/inventories/");
+  const showAdd = /^\/spaces\/[^/]+$/.test(pathname) || showConnections;
+  const connectionCount = connection?.connectionCount ?? 0;
+  const connected = connectionCount > 0;
+  const connectionEnabled = connection?.enabled !== false && !!connection?.onPress;
 
   useEffect(() => {
     setExpanded(false);
   }, [pathname]);
 
   useEffect(() => {
-    const animation = Animated.spring(progress, { toValue: expanded ? 1 : 0, stiffness: 220, damping: 24, mass: 1, useNativeDriver: false });
+    const animation = Animated.timing(progress, {
+      toValue: expanded ? 1 : 0,
+      duration: expanded ? 180 : 140,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: Platform.OS !== "web",
+    });
 
     animation.start();
 
     return () => animation.stop();
   }, [expanded, progress]);
 
+  const translateY = progress.interpolate({ inputRange: [0, 1], outputRange: [12, 0] });
+
+  useEffect(() => {
+    if (!expanded) return;
+
+    const subscription = BackHandler.addEventListener("hardwareBackPress", () => {
+      setExpanded(false);
+      return true;
+    });
+
+    return () => subscription.remove();
+  }, [expanded]);
+
   if (pathname === "/sign-in" || pathname.startsWith("/auth/")) {
     return null;
   }
 
+  const addButton = (
+    <Pressable
+      style={[styles.addBubble, !addEnabled && sharedStyles.disabled]}
+      disabled={!addEnabled}
+      onPress={() => {
+        setExpanded(false);
+        onAdd();
+      }}
+    >
+      <AddIcon width={28} height={28} color={colors.onPrimary} />
+    </Pressable>
+  );
+
   return (
     <View pointerEvents="box-none" style={[styles.container, { bottom: Math.max(insets.bottom, navigation.bottomMargin) }]}>
+      <Animated.View pointerEvents={expanded ? "auto" : "none"} style={[styles.navigation, { opacity: progress, transform: [{ translateY }] }]}>
+        {destinations.map((destination) => {
+          const Icon = destination.Icon;
+          const active = current?.id === destination.id;
+          const color = active ? destination.color : colors.muted;
+
+          return (
+            <Pressable
+              key={destination.id}
+              style={[styles.destination, active && styles.activeDestination]}
+              onPress={() => {
+                setExpanded(false);
+
+                if (!active) router.navigate(destination.path);
+              }}
+            >
+              <Icon width={23} height={23} color={color} />
+
+              <Text style={[styles.destinationLabel, { color }]}>{destination.label}</Text>
+            </Pressable>
+          );
+        })}
+      </Animated.View>
+
       <View style={styles.dock}>
-        <View style={styles.menu}>
-          <Animated.View style={[styles.navigation, { width: navigationWidth }]}>
-            {destinations.map((destination, index) => {
-              const Icon = destination.Icon;
-              const active = current?.id === destination.id;
+        <Pressable accessibilityState={{ expanded }} style={styles.menu} onPress={() => setExpanded((value) => !value)}>
+          {current && (
+            <View style={styles.button}>
+              <current.Icon width={23} height={23} color={current.color} />
+            </View>
+          )}
 
-              const translateX = active ? progress.interpolate({ inputRange: [0, 1], outputRange: [0, index * BUTTON_SIZE] }) : index * BUTTON_SIZE;
+          <View style={styles.button}>
+            {expanded ? <CloseIcon width={23} height={23} color={colors.secondary} /> : <MenuIcon width={23} height={23} color={colors.text} />}
+          </View>
+        </Pressable>
 
-              return (
-                <Animated.View
-                  key={destination.id}
-                  pointerEvents={expanded || active ? "auto" : "none"}
-                  style={[styles.navigationItem, { opacity: active ? 1 : inactiveOpacity, transform: [{ translateX }] }]}
-                >
-                  <Pressable
-                    style={styles.button}
-                    onPress={() => {
-                      if (!expanded) {
-                        setExpanded(true);
-                        return;
-                      }
-
-                      setExpanded(false);
-
-                      if (!active) router.navigate(destination.path);
-                    }}
-                  >
-                    <Icon width={23} height={23} color={active ? destination.color : colors.muted} />
-                  </Pressable>
-                </Animated.View>
-              );
-            })}
-          </Animated.View>
-
-          <Pressable style={styles.button} onPress={() => setExpanded((value) => !value)}>
-            <MenuIcon width={23} height={23} color={colors.text} />
-          </Pressable>
-        </View>
-
-        {showAdd && (
+        {showConnections && (
           <Pressable
-            style={[styles.addBubble, !addEnabled && sharedStyles.disabled]}
-            disabled={!addEnabled}
+            disabled={!connectionEnabled}
+            style={[styles.connectionBubble, connected && styles.connectedBubble, !connectionEnabled && sharedStyles.disabled]}
             onPress={() => {
               setExpanded(false);
-              onAdd();
+              connection?.onPress?.();
             }}
           >
-            <AddIcon width={28} height={28} color={colors.onPrimary} />
+            <LinkIcon width={22} height={22} color={connected ? colors.onPrimary : colors.secondary} />
+
+            {connected && <Text style={styles.connectionCount}>{connectionCount > 99 ? "99+" : connectionCount}</Text>}
           </Pressable>
         )}
+
+        {showAdd && addButton}
       </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { position: "absolute", left: 0, right: 0, alignItems: "center" },
+  container: { position: "absolute", left: 0, right: 0, alignItems: "center", gap: spacing.sm },
   menu: {
     ...sharedStyles.row,
     ...sharedStyles.outline,
@@ -121,8 +156,14 @@ const styles = StyleSheet.create({
     borderRadius: navigation.height / 2,
     overflow: "hidden",
   },
-  navigation: { height: BUTTON_SIZE, overflow: "hidden" },
-  navigationItem: { position: "absolute", left: 0, top: 0, width: BUTTON_SIZE, height: BUTTON_SIZE },
+  navigation: {
+    ...sharedStyles.row,
+    ...sharedStyles.outline,
+    backgroundColor: colors.surface,
+    borderRadius: radius.lg,
+    padding: spacing.xs,
+    gap: spacing.xs,
+  },
   button: { ...sharedStyles.center, width: BUTTON_SIZE, height: BUTTON_SIZE },
   dock: { ...sharedStyles.row, gap: spacing.sm },
   addBubble: {
@@ -132,4 +173,19 @@ const styles = StyleSheet.create({
     borderRadius: navigation.height / 2,
     backgroundColor: colors.primary,
   },
+  connectionBubble: {
+    ...sharedStyles.row,
+    ...sharedStyles.outline,
+    justifyContent: "center",
+    width: navigation.height,
+    height: navigation.height,
+    borderRadius: navigation.height / 2,
+    backgroundColor: colors.surface,
+    gap: spacing.xs,
+  },
+  connectedBubble: { backgroundColor: colors.secondary, borderColor: colors.secondary },
+  connectionCount: { ...sharedStyles.itemTitle, color: colors.onPrimary, fontSize: 14 },
+  destination: { ...sharedStyles.center, width: 80, height: 64, borderRadius: radius.sm, gap: spacing.xs },
+  activeDestination: { backgroundColor: colors.selection },
+  destinationLabel: { fontSize: 12, fontWeight: "600" },
 });

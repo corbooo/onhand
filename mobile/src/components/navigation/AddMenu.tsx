@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
-import { AddIcon, FolderIcon, InventoryIcon, InviteIcon, JoinIcon, LinkIcon, ListIcon, SpacesIcon, UnlinkIcon } from "@/icons";
+import { AddIcon, FolderIcon, InventoryIcon, InviteIcon, JoinIcon, ListIcon, SpacesIcon } from "@/icons";
 
 import type { MenuAction } from "@/context/MenuContext";
 
@@ -16,9 +16,6 @@ const optionDetails: Record<string, { Icon: typeof AddIcon; color: string }> = {
   "create-inventory": { Icon: InventoryIcon, color: colors.inventory },
   "create-folder": { Icon: FolderIcon, color: colors.folder },
   "create-space": { Icon: SpacesIcon, color: colors.secondary },
-  "link-resource": { Icon: LinkIcon, color: colors.secondary },
-  "unlink-resource": { Icon: UnlinkIcon, color: colors.secondary },
-  "match-items": { Icon: LinkIcon, color: colors.secondary },
   "join-space": { Icon: JoinIcon, color: colors.secondary },
   "invite-member": { Icon: InviteIcon, color: colors.secondary },
 };

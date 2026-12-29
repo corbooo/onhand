@@ -22,7 +22,10 @@ export default function AddMenuHost({ children }: { children: ReactNode }) {
   const blurTarget = useRef<ComponentRef<typeof View>>(null);
   const [menuPath, setMenuPath] = useState<string | null>(null);
 
-  const addEnabled = actions.some((action) => action.enabled !== false && !!action.onPress);
+  const addActions = actions.filter((action) => action.connectionCount === undefined);
+  const connection = actions.find((action) => action.connectionCount !== undefined);
+  const addEnabled = addActions.some((action) => action.enabled !== false && !!action.onPress);
+
   const open = menuPath === pathname && addEnabled;
 
   const dockBottom = Math.max(insets.bottom, navigation.bottomMargin);
@@ -62,7 +65,7 @@ export default function AddMenuHost({ children }: { children: ReactNode }) {
       <BlurTargetView ref={blurTarget} style={sharedStyles.flexOne}>
         {children}
 
-        <ExpandableMenu onAdd={openMenu} addEnabled={addEnabled} />
+        <ExpandableMenu onAdd={openMenu} addEnabled={addEnabled} connection={connection} />
       </BlurTargetView>
 
       {open && (
@@ -76,7 +79,7 @@ export default function AddMenuHost({ children }: { children: ReactNode }) {
           <Pressable style={StyleSheet.absoluteFill} onPress={closeMenu} />
 
           <Animated.View entering={FadeInDown.duration(200)} style={[styles.position, { bottom: dockBottom + navigation.height + spacing.lg }]}>
-            <AddMenu actions={actions} onSelect={selectAction} />
+            <AddMenu actions={addActions} onSelect={selectAction} />
           </Animated.View>
         </View>
       )}

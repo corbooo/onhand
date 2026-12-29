@@ -42,8 +42,11 @@ export default function InventoryMatchDialog({ inventoryId, listId, targetName, 
   return (
     <SelectionDialog
       visible
-      title="Match Items"
-      description={`Match items with "${targetName}". Connected items share a name. Quantities and notes remain separate.`}
+      title={`Match with ${targetName}`}
+      description="Matched items share a name, but keep their own quantities and notes."
+      closeLabel="Done"
+      emptyMessage={matches.error ? "Matches unavailable" : "Nothing to match yet"}
+      emptyHint={matches.error ? undefined : "Unmatched items with the same name will appear here."}
       options={matches.data.map((match) => ({
         id: match.inventory_item_id,
         label: match.list_name === match.inventory_name ? `Connect ${match.list_name}` : `Connect ${match.inventory_name} → ${match.list_name}`,
@@ -52,7 +55,6 @@ export default function InventoryMatchDialog({ inventoryId, listId, targetName, 
       busy={matches.mutating}
       disabled={busy || !!matches.error}
       error={error ?? matches.error}
-      emptyMessage={matches.error ? "Matches unavailable" : "No matching items found"}
       onSelect={connect}
       onClose={onClose}
     />

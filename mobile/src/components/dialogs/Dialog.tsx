@@ -42,10 +42,10 @@ export function DialogFrame({ visible, title, children, busy = false, onClose }:
   );
 }
 
-export function DialogCancel({ busy = false, onClose }: Pick<DialogBaseProps, "busy" | "onClose">) {
+export function DialogCancel({ busy = false, onClose, label = "Cancel" }: Pick<DialogBaseProps, "busy" | "onClose"> & { label?: string }) {
   return (
     <Pressable style={[sharedStyles.button, styles.button, busy && sharedStyles.disabled]} onPress={onClose} disabled={busy}>
-      <Text style={styles.cancelText}>Cancel</Text>
+      <Text style={styles.cancelText}>{label}</Text>
     </Pressable>
   );
 }

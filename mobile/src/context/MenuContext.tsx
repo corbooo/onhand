@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState } f
 import type { ReactNode } from "react";
 import { useFocusEffect } from "expo-router";
 
-export type MenuAction = { id: string; label: string; enabled?: boolean; onPress?: () => void };
+export type MenuAction = { id: string; label: string; enabled?: boolean; onPress?: () => void; connectionCount?: number };
 
 type ActiveMenu = { owner: symbol; actions: MenuAction[] };
 
@@ -47,24 +47,25 @@ export function useScreenActions(actions: MenuAction[]) {
 
   const buildMenuActions = useCallback(
     () =>
-      latestActions.current.map(({ id, label, enabled, onPress }) => ({
-        id,
-        label,
-        enabled: enabled !== false && !!onPress,
+      latestActions.current.map((action) => ({
+        ...action,
+        enabled: action.enabled !== false && !!action.onPress,
         onPress: () => {
           if (!focused.current) return;
 
-          const action = latestActions.current.find((action) => action.id === id);
+          const latest = latestActions.current.find((item) => item.id === action.id);
 
-          if (action && action.enabled !== false) {
-            action.onPress?.();
+          if (latest && latest.enabled !== false) {
+            latest.onPress?.();
           }
         },
       })),
     [],
   );
 
-  const signature = JSON.stringify(actions.map(({ id, label, enabled, onPress }) => [id, label, enabled !== false && !!onPress]));
+  const signature = JSON.stringify(
+    actions.map(({ id, label, enabled, onPress, connectionCount }) => [id, label, enabled !== false && !!onPress, connectionCount]),
+  );
 
   useFocusEffect(
     useCallback(() => {

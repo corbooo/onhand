@@ -12,9 +12,11 @@ type SelectionDialogProps = DialogBaseProps & {
   options: SelectionOption[];
   selectedId?: string | null;
   description?: string;
-  loading?: boolean;
   emptyMessage?: string;
+  emptyHint?: string;
+  loading?: boolean;
   onSelect: (id: string) => void;
+  closeLabel?: string;
 };
 
 export default function SelectionDialog({
@@ -23,13 +25,15 @@ export default function SelectionDialog({
   options,
   selectedId,
   description,
+  emptyMessage = "No options available",
+  emptyHint,
   loading = false,
   busy = false,
   disabled = false,
   error,
-  emptyMessage = "No options available",
   onSelect,
   onClose,
+  closeLabel,
 }: SelectionDialogProps) {
   const blocked = busy || disabled || loading;
 
@@ -44,7 +48,11 @@ export default function SelectionDialog({
       {loading ? (
         <ActivityIndicator color={colors.secondary} />
       ) : options.length === 0 ? (
-        <Text style={sharedStyles.subtitle}>{emptyMessage}</Text>
+        <View style={styles.emptyState}>
+          <Text style={sharedStyles.itemTitle}>{emptyMessage}</Text>
+
+          {emptyHint && <Text style={styles.helperText}>{emptyHint}</Text>}
+        </View>
       ) : (
         <ScrollView style={styles.options}>
           {options.map((option) => {
@@ -73,7 +81,7 @@ export default function SelectionDialog({
       )}
 
       <View style={styles.actions}>
-        <DialogCancel busy={busy} onClose={onClose} />
+        <DialogCancel label={closeLabel} busy={busy} onClose={onClose} />
       </View>
     </DialogFrame>
   );
@@ -96,4 +104,6 @@ const styles = StyleSheet.create({
   actions: { alignItems: "flex-end" },
   description: { maxHeight: 180 },
   errors: { maxHeight: 140 },
+  emptyState: { ...sharedStyles.outline, borderRadius: radius.sm, padding: spacing.md, gap: spacing.xs },
+  helperText: { fontSize: 14, lineHeight: 20, color: colors.muted },
 });
