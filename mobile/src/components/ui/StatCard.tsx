@@ -27,6 +27,6 @@ export default function StatCard({
 }
 
 const styles = StyleSheet.create({
-  card: { flex: 1, paddingVertical: spacing.sm, gap: spacing.xs },
-  value: { ...sharedStyles.title, flex: 1, textAlign: "center", fontVariant: ["tabular-nums"] },
+  card: { flex: 1, padding: spacing.sm, gap: spacing.xs },
+  value: { ...sharedStyles.title, fontSize: 24, flex: 1, textAlign: "center", fontVariant: ["tabular-nums"] },
 });

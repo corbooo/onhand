@@ -20,7 +20,7 @@ export default function SectionHeading({ title, count, reorderable = false, acti
       {reorderable && (
         <View style={[sharedStyles.row, { gap: spacing.xs }]}>
           <DragIcon width={14} height={14} color={colors.muted} />
-          <Text style={sharedStyles.caption}>Hold to reorder</Text>
+          <Text style={sharedStyles.caption}>Drag to reorder</Text>
         </View>
       )}
 

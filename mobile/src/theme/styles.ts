@@ -82,8 +82,9 @@ export const sharedStyles = StyleSheet.create({
 
   // Resource items
 
-  itemGroup: { backgroundColor: colors.surface, borderRadius: radius.lg, paddingHorizontal: spacing.md, paddingVertical: spacing.xs },
-  itemRow: { ...row, minHeight: 64, paddingVertical: spacing.sm, gap: spacing.sm },
+  itemGroup: { backgroundColor: colors.surface, borderRadius: radius.lg, paddingHorizontal: spacing.sm, paddingVertical: spacing.xs },
+  itemRow: { ...row, minHeight: layout.touchTarget, gap: spacing.xs },
+  itemRowDetails: { flex: 1, minWidth: 0, gap: spacing.xs, paddingVertical: spacing.xs },
   itemDetails: { flex: 1, minWidth: 0, gap: spacing.xs },
   itemQuantity: { fontSize: fontSize.body, color: colors.muted, fontWeight: "500", textAlign: "right", flexShrink: 1, maxWidth: "35%" },
   itemDivider: { borderTopWidth: 1, borderTopColor: colors.border },

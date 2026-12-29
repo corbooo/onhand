@@ -19,21 +19,21 @@ export default function InventorySummary({ totalItems, folderCount, lowStockCoun
       <StatCard
         label="Items"
         value={totalItems}
-        icon={<InventoryIcon width={26} height={26} color={colors.inventory} />}
+        icon={<InventoryIcon width={22} height={22} color={colors.inventory} />}
         backgroundColor={colors.inventorySurface}
         borderColor={colors.inventoryBorder}
       />
       <StatCard
         label="Folders"
         value={folderCount}
-        icon={<FolderIcon width={26} height={26} color={colors.folder} />}
+        icon={<FolderIcon width={22} height={22} color={colors.folder} />}
         backgroundColor={colors.folderSurface}
         borderColor={colors.folderBorder}
       />
       <StatCard
         label="Low stock"
         value={lowStockCount}
-        icon={<WarningIcon width={26} height={26} color={stockColor} />}
+        icon={<WarningIcon width={22} height={22} color={stockColor} />}
         color={hasLowStock ? colors.danger : colors.text}
         backgroundColor={hasLowStock ? colors.dangerSurface : undefined}
         borderColor={hasLowStock ? colors.dangerBorder : undefined}

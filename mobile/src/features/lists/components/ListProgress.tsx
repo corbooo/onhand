@@ -2,7 +2,7 @@ import { StyleSheet, Text, View } from "react-native";
 
 import { colors } from "@/theme/colors";
 import { sharedStyles } from "@/theme/styles";
-import { fontSize, spacing } from "@/theme/tokens";
+import { spacing } from "@/theme/tokens";
 
 type ListProgressProps = { remaining: number; checked: number };
 
@@ -13,17 +13,14 @@ export default function ListProgress({ remaining, checked }: ListProgressProps) 
   return (
     <View style={[sharedStyles.card, styles.card]}>
       <View style={sharedStyles.rowBetween}>
-        <View>
-          <Text style={[sharedStyles.title, styles.remaining]}>{remaining}</Text>
-          <Text style={sharedStyles.itemTitle}>Remaining</Text>
+        <View style={sharedStyles.rowSmall}>
+          <Text style={styles.remaining}>{remaining}</Text>
+          <Text style={sharedStyles.itemTitle}>remaining</Text>
         </View>
 
-        <View style={styles.checked}>
-          <Text style={sharedStyles.itemTitle}>
-            {checked} of {total}
-          </Text>
-          <Text style={sharedStyles.caption}>Checked off</Text>
-        </View>
+        <Text style={sharedStyles.caption}>
+          {checked}/{total} checked
+        </Text>
       </View>
 
       <View style={styles.track}>
@@ -34,9 +31,8 @@ export default function ListProgress({ remaining, checked }: ListProgressProps) 
 }
 
 const styles = StyleSheet.create({
-  card: { gap: spacing.md },
-  remaining: { fontSize: fontSize.display, color: colors.primary },
-  checked: { alignItems: "flex-end", gap: spacing.xs },
-  track: { height: 5, backgroundColor: colors.border, borderRadius: 3, overflow: "hidden" },
-  fill: { height: "100%", backgroundColor: colors.secondary, borderRadius: 3 },
+  card: { padding: 12, gap: spacing.sm },
+  remaining: { ...sharedStyles.title, fontSize: 24, color: colors.primary },
+  track: { height: 4, backgroundColor: colors.border, borderRadius: 2, overflow: "hidden" },
+  fill: { height: "100%", backgroundColor: colors.secondary, borderRadius: 2 },
 });

@@ -42,7 +42,7 @@ export default function InventoryItemRow({
 }: InventoryItemRowProps) {
   return (
     <View style={[sharedStyles.itemRow, divider && sharedStyles.itemDivider]}>
-      <View style={sharedStyles.itemDetails}>
+      <View style={sharedStyles.itemRowDetails}>
         <Text style={sharedStyles.itemTitle}>{name}</Text>
 
         {!!notes && <Text style={sharedStyles.caption}>{notes}</Text>}

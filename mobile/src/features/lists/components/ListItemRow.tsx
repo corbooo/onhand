@@ -58,7 +58,7 @@ export default function ListItemRow({
         )}
       </Pressable>
 
-      <View style={sharedStyles.itemDetails}>
+      <View style={sharedStyles.itemRowDetails}>
         <Text style={[sharedStyles.itemTitle, !isActive && styles.secondaryText, checked && styles.checkedText]}>{name}</Text>
 
         {!!notes && <Text style={sharedStyles.caption}>{notes}</Text>}

@@ -41,9 +41,9 @@ export default function SortableGroup<T extends { id: string }>({
       overDrag="none"
       keyExtractor={keyExtractor}
       scrollableRef={scrollRef}
-      sortEnabled={!disabled}
-      dragActivationDelay={300}
-      activeItemScale={1.03}
+      sortEnabled={!disabled && data.length > 1}
+      dragActivationDelay={150}
+      activeItemScale={1.02}
       inactiveItemOpacity={1}
       showDropIndicator
       customHandle

@@ -125,6 +125,8 @@ export default function ExpandableMenu({ onAdd, addEnabled, connection }: Expand
           </View>
         </Pressable>
 
+        {showAdd && addButton}
+
         {showConnections && (
           <Pressable
             disabled={!connectionEnabled}
@@ -139,8 +141,6 @@ export default function ExpandableMenu({ onAdd, addEnabled, connection }: Expand
             {connected && <Text style={styles.connectionCount}>{connectionCount > 99 ? "99+" : connectionCount}</Text>}
           </Pressable>
         )}
-
-        {showAdd && addButton}
       </View>
     </View>
   );

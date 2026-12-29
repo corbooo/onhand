@@ -11,7 +11,7 @@ import SpaceBackButton from "@/components/navigation/SpaceBackButton";
 import CollapsibleTopBar, { useCollapsibleTopBar } from "@/components/ui/CollapsibleTopBar";
 import EmptyState from "@/components/ui/EmptyState";
 import FolderCard from "@/components/ui/FolderCard";
-import LinkedResourceCard from "@/components/ui/LinkedResourceCard";
+import LinkedResourceCards from "@/components/ui/LinkedResourceCards";
 import LoadingIndicator from "@/components/ui/LoadingIndicator";
 import ResourceHeader from "@/components/ui/ResourceHeader";
 import SectionHeading from "@/components/ui/SectionHeading";
@@ -257,14 +257,7 @@ export default function InventoryScreen() {
           <View style={sharedStyles.resourceSection}>
             <InventorySummary totalItems={totalItems} folderCount={inventory.folders.length} lowStockCount={lowStockCount} />
 
-            {linkedLists.map((list) => (
-              <LinkedResourceCard
-                key={list.id}
-                label="Linked list"
-                name={list.name}
-                onPress={() => router.replace({ pathname: "/lists/[listId]", params: { listId: list.id } })}
-              />
-            ))}
+            <LinkedResourceCards resources={linkedLists} onPress={(id) => router.replace({ pathname: "/lists/[listId]", params: { listId: id } })} />
           </View>
 
           {!activeFolder && folders.reorderError && (

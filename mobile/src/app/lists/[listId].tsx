@@ -13,7 +13,7 @@ import CollapsibleSection from "@/components/ui/CollapsibleSection";
 import CollapsibleTopBar, { useCollapsibleTopBar } from "@/components/ui/CollapsibleTopBar";
 import DropdownMenu from "@/components/ui/DropdownMenu";
 import EmptyState from "@/components/ui/EmptyState";
-import LinkedResourceCard from "@/components/ui/LinkedResourceCard";
+import LinkedResourceCards from "@/components/ui/LinkedResourceCards";
 import LoadingIndicator from "@/components/ui/LoadingIndicator";
 import ResourceHeader from "@/components/ui/ResourceHeader";
 import SectionHeading from "@/components/ui/SectionHeading";
@@ -319,14 +319,10 @@ export default function ListScreen() {
           <View style={sharedStyles.resourceSection}>
             <ListProgress remaining={activeItems.length} checked={checkedItems.length} />
 
-            {linkedInventories.map((inventory) => (
-              <LinkedResourceCard
-                key={inventory.id}
-                label="Linked inventory"
-                name={inventory.name}
-                onPress={() => router.replace({ pathname: "/inventories/[inventoryId]", params: { inventoryId: inventory.id } })}
-              />
-            ))}
+            <LinkedResourceCards
+              resources={linkedInventories}
+              onPress={(id) => router.replace({ pathname: "/inventories/[inventoryId]", params: { inventoryId: id } })}
+            />
           </View>
 
           {list.items.length === 0 ? (
