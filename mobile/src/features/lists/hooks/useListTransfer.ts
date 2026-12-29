@@ -7,7 +7,11 @@ import { getErrorMessage } from "@/lib/errors";
 
 type TransferPlan = { inventoryId: string; matches: ItemMatch[] };
 
-export function useListTransfer(busy: boolean, transferItems: (itemIds: string[], inventoryId: string, matches?: ItemMatch[]) => Promise<void>) {
+export function useListTransfer(
+  listId: string | undefined,
+  busy: boolean,
+  transferItems: (itemIds: string[], inventoryId: string, matches?: ItemMatch[]) => Promise<void>,
+) {
   const [items, setItems] = useState<ListItem[] | null>(null);
   const [plan, setPlan] = useState<TransferPlan | null>(null);
   const [pending, setPending] = useState(false);
@@ -32,7 +36,7 @@ export function useListTransfer(busy: boolean, transferItems: (itemIds: string[]
   }
 
   async function confirm(inventoryId: string) {
-    if (!items || busy || inFlight.current) return;
+    if (!listId || !items || busy || inFlight.current) return;
     if (plan && plan.inventoryId !== inventoryId) return;
 
     inFlight.current = true;
@@ -43,7 +47,7 @@ export function useListTransfer(busy: boolean, transferItems: (itemIds: string[]
       const itemIds = items.map((item) => item.id);
 
       if (!plan) {
-        const matches = (await getInventoryItemMatches(inventoryId)).filter((match) => itemIds.includes(match.list_item_id));
+        const matches = (await getInventoryItemMatches(inventoryId, listId)).filter((match) => itemIds.includes(match.list_item_id));
 
         if (matches.length > 0) {
           setPlan({ inventoryId, matches });

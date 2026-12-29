@@ -27,6 +27,8 @@ import ListProgress from "@/features/lists/components/ListProgress";
 import { useList } from "@/features/lists/hooks/useList";
 import { useListTransfer } from "@/features/lists/hooks/useListTransfer";
 import type { ListItem, ListItemChanges, ListItemSection } from "@/features/lists/types";
+import ResourceConnectionDialogs from "@/features/spaces/components/ResourceConnectionDialogs";
+import { useResourceConnections } from "@/features/spaces/hooks/useResourceConnections";
 import ResourcePinMenu from "@/features/spaces/components/ResourcePinMenu";
 import { usePinnedResources } from "@/context/PinnedResourcesContext";
 
@@ -60,6 +62,8 @@ export default function ListScreen() {
     updateItem,
     deleteItem,
     transferItems,
+    updateLink,
+    confirmMatch,
     restoreSection,
     deleteSection,
     reorderItems,
@@ -74,7 +78,7 @@ export default function ListScreen() {
     update: updateItem,
   });
 
-  const transfer = useListTransfer(busy, transferItems);
+  const transfer = useListTransfer(listId, busy, transferItems);
   const pins = usePinnedResources();
 
   const removal = useConfirmation<ListItem>(busy || !list, (item) => deleteItem(item.id), "Could not remove item");
@@ -94,6 +98,7 @@ export default function ListScreen() {
   const savedItems = list?.items.filter((item) => item.saved_for_later) ?? [];
   const totalItems = activeItems.length + checkedItems.length;
   const linkedInventories = list?.linked_inventories ?? [];
+  const connections = useResourceConnections(list, "inventory", linkedInventories, busy, updateLink);
 
   async function handleItemChange(itemId: string, changes: ListItemChanges) {
     if (!list || blocking || pendingItemIds.has(itemId)) return;
@@ -177,7 +182,11 @@ export default function ListScreen() {
     );
   }
 
-  useScreenActions([{ id: "add-item", label: "Add Item", enabled: !!list && !!userId && !loading && !error && !busy, onPress: () => editor.open() }]);
+  useScreenActions(
+    list && userId && !loading && !error
+      ? [{ id: "add-item", label: "Add Item", enabled: !busy, onPress: () => editor.open() }, ...connections.actions]
+      : [],
+  );
 
   const restoringSection = sectionAction?.action === "restore";
   const savedSection = sectionAction?.section === "saved_for_later";
@@ -237,6 +246,10 @@ export default function ListScreen() {
         onConfirm={sectionConfirmation.confirm}
         onClose={sectionConfirmation.close}
       />
+
+      {list && (
+        <ResourceConnectionDialogs resourceId={list.id} resourceType="list" connections={connections} {...dialogState} onMatch={confirmMatch} />
+      )}
 
       <SelectionDialog
         visible={transfer.items !== null}

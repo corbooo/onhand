@@ -21,6 +21,7 @@ type ResourceChange = {
   operation: ChangeOperation;
   summaryChanged?: boolean;
   linkedListIds?: string[];
+  linkedInventoryIds?: string[];
 };
 
 type SpaceChange = { type: "space"; spaceId: string; operation: ChangeOperation };
@@ -59,7 +60,9 @@ function isRealtimeChange(value: unknown): value is RealtimeChange {
     (change.type === "list" || change.type === "inventory") &&
     typeof change.resourceId === "string" &&
     (change.summaryChanged === undefined || typeof change.summaryChanged === "boolean") &&
-    (change.linkedListIds === undefined || (Array.isArray(change.linkedListIds) && change.linkedListIds.every((id) => typeof id === "string")))
+    (change.linkedListIds === undefined || (Array.isArray(change.linkedListIds) && change.linkedListIds.every((id) => typeof id === "string"))) &&
+    (change.linkedInventoryIds === undefined ||
+      (Array.isArray(change.linkedInventoryIds) && change.linkedInventoryIds.every((id) => typeof id === "string")))
   );
 }
 

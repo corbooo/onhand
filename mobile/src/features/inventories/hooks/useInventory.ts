@@ -6,7 +6,7 @@ import {
   deleteInventoryItem,
   getInventoryDetail,
   reorderInventoryItems,
-  setInventoryLinkedList,
+  setResourceLink,
   updateInventoryItem,
   createInventoryFolder,
   renameInventoryFolder,
@@ -91,17 +91,17 @@ export function useInventory(inventoryId: string | undefined) {
     }, reorder);
   }
 
-  function updateLinkedList(listId: string | null) {
+  function updateLink(listId: string, linked: boolean) {
     return mutate(async (current) => {
-      const result = await setInventoryLinkedList(current.id, listId);
+      await setResourceLink(current.id, listId, linked);
 
-      return { ...current, linked_list_id: result.linked_list_id };
+      return getInventoryDetail(current.id);
     });
   }
 
-  function confirmMatch(match: ItemMatch) {
+  function confirmMatch(listId: string, match: ItemMatch) {
     return mutate(async (current) => {
-      await confirmInventoryItemMatch(current.id, match);
+      await confirmInventoryItemMatch(current.id, listId, match);
 
       return getInventoryDetail(current.id);
     });
@@ -109,7 +109,7 @@ export function useInventory(inventoryId: string | undefined) {
 
   function restockItem(itemId: string, listId: string, quantity: number | null) {
     return mutate(async (current) => {
-      if (current.linked_list_id !== listId) {
+      if (!current.linked_lists.some((list) => list.id === listId)) {
         throw new Error("Linked list has changed. Please try again.");
       }
 
@@ -126,7 +126,7 @@ export function useInventory(inventoryId: string | undefined) {
     createItem,
     removeItem,
     reorderItems,
-    updateLinkedList,
+    updateLink,
     saveFolder,
     removeFolder,
     reorderFolders,

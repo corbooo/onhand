@@ -1,3 +1,4 @@
+import { confirmInventoryItemMatch, setResourceLink } from "@/features/inventories/api";
 import { useResourceDetail } from "@/hooks/useResourceDetail";
 
 import {
@@ -58,6 +59,20 @@ export function useList(listId: string | undefined) {
     });
   }
 
+  function updateLink(inventoryId: string, linked: boolean) {
+    return mutate(async (current) => {
+      await setResourceLink(inventoryId, current.id, linked);
+      return getListDetail(current.id);
+    });
+  }
+
+  function confirmMatch(inventoryId: string, match: ItemMatch) {
+    return mutate(async (current) => {
+      await confirmInventoryItemMatch(inventoryId, current.id, match);
+      return getListDetail(current.id);
+    });
+  }
+
   function restoreSection(section: ListItemSection) {
     return mutate(
       async (current) => {
@@ -87,5 +102,19 @@ export function useList(listId: string | undefined) {
     return reorderResourceItems(activeIds, reorderListItems, (item) => !item.checked && !item.saved_for_later);
   }
 
-  return { list, ...state, blocking, pendingItemIds, createItem, updateItem, deleteItem, transferItems, restoreSection, deleteSection, reorderItems };
+  return {
+    list,
+    ...state,
+    blocking,
+    pendingItemIds,
+    createItem,
+    updateItem,
+    deleteItem,
+    transferItems,
+    updateLink,
+    confirmMatch,
+    restoreSection,
+    deleteSection,
+    reorderItems,
+  };
 }

@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { Text, View, type ScrollView } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Animated, { useAnimatedRef } from "react-native-reanimated";
@@ -22,16 +21,16 @@ import InventoryFolderDialogs from "@/features/inventories/components/InventoryF
 import InventoryFolderPanel from "@/features/inventories/components/InventoryFolderPanel";
 import InventoryItemDialog from "@/features/inventories/components/InventoryItemDialog";
 import InventoryItemRow from "@/features/inventories/components/InventoryItemRow";
-import InventoryMatchDialog from "@/features/inventories/components/InventoryMatchDialog";
 import InventoryRestockDialog from "@/features/inventories/components/InventoryRestockDialog";
 import InventorySummary from "@/features/inventories/components/InventorySummary";
 import { useInventory } from "@/features/inventories/hooks/useInventory";
 import { useInventoryFolders } from "@/features/inventories/hooks/useInventoryFolders";
-import { useInventoryLink } from "@/features/inventories/hooks/useInventoryLink";
 import { useInventoryRestock } from "@/features/inventories/hooks/useInventoryRestock";
 import type { InventoryItem } from "@/features/inventories/types";
 import { EMPTY_DRAFT, isLowStock, parseInventoryDraft, toInventoryDraft } from "@/features/inventories/utils";
 import { useItemEditor } from "@/features/items/hooks/useItemEditor";
+import ResourceConnectionDialogs from "@/features/spaces/components/ResourceConnectionDialogs";
+import { useResourceConnections } from "@/features/spaces/hooks/useResourceConnections";
 import ResourcePinMenu from "@/features/spaces/components/ResourcePinMenu";
 import { usePinnedResources } from "@/context/PinnedResourcesContext";
 
@@ -61,7 +60,7 @@ export default function InventoryScreen() {
     updateItem,
     createItem: persistItem,
     removeItem: deleteItem,
-    updateLinkedList: persistLink,
+    updateLink: persistLink,
     confirmMatch,
     restockItem,
   } = inventoryState;
@@ -83,13 +82,9 @@ export default function InventoryScreen() {
 
   const removal = useConfirmation<InventoryItem>(busy || !inventory, (item) => deleteItem(item.id), "Could not remove item");
 
-  const link = useInventoryLink(inventory, busy, persistLink);
-  const { linkedListId } = link;
-
-  const [matchDialogKey, setMatchDialogKey] = useState<string | null>(null);
-  const matchKey = inventory && linkedListId ? `${inventory.id}:${linkedListId}` : null;
-
-  const restock = useInventoryRestock(busy, linkedListId, link.linkedListName, restockItem);
+  const linkedLists = inventory?.linked_lists ?? [];
+  const connections = useResourceConnections(inventory, "list", linkedLists, busy, persistLink);
+  const restock = useInventoryRestock(busy, linkedLists, restockItem);
 
   const totalItems = inventory?.items.length ?? 0;
   const lowStockCount = inventory?.items.filter(isLowStock).length ?? 0;
@@ -105,13 +100,7 @@ export default function InventoryScreen() {
       ? [
           { id: "add-item", label: "Add Item", enabled: !busy, onPress: () => editor.open() },
           { id: "create-folder", label: "New Folder", enabled: !busy, onPress: () => folders.openFolderDialog({ mode: "create" }) },
-          ...(matchKey ? [{ id: "match-items", label: "Match Items", enabled: !busy, onPress: () => setMatchDialogKey(matchKey) }] : []),
-          {
-            id: linkedListId ? "unlink-list" : "link-list",
-            label: linkedListId ? "Unlink List" : "Link List",
-            enabled: !busy,
-            onPress: () => link.open(linkedListId ? "unlink" : "link"),
-          },
+          ...connections.actions,
         ]
       : [],
   );
@@ -139,7 +128,7 @@ export default function InventoryScreen() {
               onMove={inventory?.folders.length ? () => folders.openMoveDialog(item) : undefined}
               onRemoveFromFolder={item.folder_id !== null ? () => void folders.moveToRoot(item) : undefined}
               onRemove={() => removal.open(item)}
-              onRestock={linkedListId ? () => restock.open(item) : undefined}
+              onRestock={linkedLists.length > 0 ? () => restock.open(item) : undefined}
             />
           )}
         />
@@ -177,7 +166,9 @@ export default function InventoryScreen() {
           visible
           title={editor.itemId ? "Edit item" : "Add item"}
           draft={editor.draft}
-          suggestionScope={!editor.itemId && inventory && linkedListId ? { resourceType: "inventory", resourceId: inventory.id } : undefined}
+          suggestionScope={
+            !editor.itemId && inventory && linkedLists.length > 0 ? { resourceType: "inventory", resourceId: inventory.id } : undefined
+          }
           confirmLabel={editor.itemId ? "Save" : "Add"}
           {...dialogState}
           error={editor.error}
@@ -201,41 +192,24 @@ export default function InventoryScreen() {
 
       <InventoryFolderDialogs folders={folders} {...dialogState} />
 
-      {inventory && linkedListId && matchKey && matchDialogKey === matchKey && (
-        <InventoryMatchDialog
-          inventoryId={inventory.id}
-          linkedListId={linkedListId}
-          busy={busy}
-          onConfirm={confirmMatch}
-          onClose={() => setMatchDialogKey(null)}
+      {inventory && (
+        <ResourceConnectionDialogs
+          resourceId={inventory.id}
+          resourceType="inventory"
+          connections={connections}
+          {...dialogState}
+          onMatch={confirmMatch}
         />
       )}
 
       <SelectionDialog
-        visible={link.dialog === "link"}
-        title="Link List"
-        options={link.options}
-        selectedId={linkedListId}
-        loading={link.loading}
+        visible={restock.selectingItem !== null}
+        title="Add to list"
+        description={`Choose a list for "${restock.selectingItem?.name ?? ""}".`}
+        options={linkedLists.map((list) => ({ id: list.id, label: list.name }))}
         {...dialogState}
-        error={link.selectionError}
-        emptyMessage={link.listsUnavailable ? "Lists are unavailable" : "No lists in this Space yet"}
-        onSelect={link.update}
-        onClose={link.close}
-      />
-
-      <MessageDialog
-        visible={link.dialog === "unlink"}
-        title={linkedListId ? "Unlink List?" : "No list linked"}
-        message={
-          linkedListId ? "Remove the connection? Both resources and their items will be preserved." : "This inventory is not linked to a list."
-        }
-        confirmLabel={linkedListId ? "Unlink" : "OK"}
-        destructive={!!linkedListId}
-        {...dialogState}
-        error={link.error}
-        onConfirm={linkedListId ? () => link.update(null) : undefined}
-        onClose={link.close}
+        onSelect={restock.selectList}
+        onClose={restock.close}
       />
 
       {restock.draft && (
@@ -283,13 +257,14 @@ export default function InventoryScreen() {
           <View style={sharedStyles.resourceSection}>
             <InventorySummary totalItems={totalItems} folderCount={inventory.folders.length} lowStockCount={lowStockCount} />
 
-            {linkedListId && (
+            {linkedLists.map((list) => (
               <LinkedResourceCard
+                key={list.id}
                 label="Linked list"
-                name={link.linkedListName}
-                onPress={() => router.replace({ pathname: "/lists/[listId]", params: { listId: linkedListId } })}
+                name={list.name}
+                onPress={() => router.replace({ pathname: "/lists/[listId]", params: { listId: list.id } })}
               />
-            )}
+            ))}
           </View>
 
           {!activeFolder && folders.reorderError && (

@@ -16,8 +16,9 @@ const optionDetails: Record<string, { Icon: typeof AddIcon; color: string }> = {
   "create-inventory": { Icon: InventoryIcon, color: colors.inventory },
   "create-folder": { Icon: FolderIcon, color: colors.folder },
   "create-space": { Icon: SpacesIcon, color: colors.secondary },
-  "link-list": { Icon: LinkIcon, color: colors.secondary },
-  "unlink-list": { Icon: UnlinkIcon, color: colors.secondary },
+  "link-resource": { Icon: LinkIcon, color: colors.secondary },
+  "unlink-resource": { Icon: UnlinkIcon, color: colors.secondary },
+  "match-items": { Icon: LinkIcon, color: colors.secondary },
   "join-space": { Icon: JoinIcon, color: colors.secondary },
   "invite-member": { Icon: InviteIcon, color: colors.secondary },
 };

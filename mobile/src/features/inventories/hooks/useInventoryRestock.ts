@@ -1,5 +1,6 @@
 import { useState } from "react";
 
+import type { ResourceSummary } from "@/types/resources";
 import type { InventoryItem } from "@/features/inventories/types";
 import { parseQuantity } from "@/features/items/utils";
 import { getErrorMessage } from "@/lib/errors";
@@ -8,18 +9,32 @@ type RestockDraft = { item: InventoryItem; listId: string; listName: string; qua
 
 export function useInventoryRestock(
   busy: boolean,
-  linkedListId: string | null | undefined,
-  linkedListName: string,
+  linkedLists: ResourceSummary[],
   restockItem: (itemId: string, listId: string, quantity: number | null) => Promise<void>,
 ) {
+  const [selectingItem, setSelectingItem] = useState<InventoryItem | null>(null);
   const [draft, setDraft] = useState<RestockDraft | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   function open(item: InventoryItem) {
-    if (busy || !linkedListId) return;
+    if (busy || linkedLists.length === 0) return;
 
     setError(null);
-    setDraft({ item, listId: linkedListId, listName: linkedListName, quantity: "" });
+    if (linkedLists.length === 1) {
+      prepare(item, linkedLists[0]);
+    } else {
+      setSelectingItem(item);
+    }
+  }
+
+  function prepare(item: InventoryItem, list: ResourceSummary) {
+    setSelectingItem(null);
+    setDraft({ item, listId: list.id, listName: list.name, quantity: "" });
+  }
+
+  function selectList(listId: string) {
+    const list = linkedLists.find((list) => list.id === listId);
+    if (!busy && selectingItem && list) prepare(selectingItem, list);
   }
 
   function changeQuantity(quantity: string) {
@@ -27,6 +42,7 @@ export function useInventoryRestock(
   }
 
   function close() {
+    setSelectingItem(null);
     setDraft(null);
   }
 
@@ -44,5 +60,5 @@ export function useInventoryRestock(
     }
   }
 
-  return { draft, error, open, changeQuantity, close, confirm };
+  return { selectingItem, draft, error, open, selectList, changeQuantity, close, confirm };
 }

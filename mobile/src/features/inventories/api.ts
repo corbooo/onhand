@@ -1,13 +1,6 @@
 import { apiDelete, apiGet, apiPatch, apiPost } from "@/lib/api";
 
-import type {
-  InventoryDetail,
-  InventoryItem,
-  InventoryItemChanges,
-  InventoryItemInput,
-  InventoryLinkResult,
-  InventoryFolder,
-} from "@/features/inventories/types";
+import type { InventoryDetail, InventoryItem, InventoryItemChanges, InventoryItemInput, InventoryFolder } from "@/features/inventories/types";
 
 import type { ItemMatch } from "@/features/items/types";
 import type { ListItem } from "@/features/lists/types";
@@ -32,16 +25,17 @@ export function reorderInventoryItems(inventoryId: string, itemIds: string[]): P
   return apiPatch<void>(`/inventories/${inventoryId}/items/reorder`, { item_ids: itemIds });
 }
 
-export function setInventoryLinkedList(inventoryId: string, linkedListId: string | null): Promise<InventoryLinkResult> {
-  return apiPatch<InventoryLinkResult>(`/inventories/${inventoryId}/linked-list`, { linked_list_id: linkedListId });
+export function setResourceLink(inventoryId: string, listId: string, linked: boolean): Promise<void> {
+  const path = `/inventories/${inventoryId}/lists/${listId}`;
+  return linked ? apiPost<void>(path, {}) : apiDelete<void>(path);
 }
 
-export function getInventoryItemMatches(inventoryId: string): Promise<ItemMatch[]> {
-  return apiGet<ItemMatch[]>(`/inventories/${inventoryId}/item-matches`);
+export function getInventoryItemMatches(inventoryId: string, listId: string): Promise<ItemMatch[]> {
+  return apiGet<ItemMatch[]>(`/inventories/${inventoryId}/lists/${listId}/item-matches`);
 }
 
-export function confirmInventoryItemMatch(inventoryId: string, match: ItemMatch): Promise<void> {
-  return apiPost<void>(`/inventories/${inventoryId}/item-matches`, match);
+export function confirmInventoryItemMatch(inventoryId: string, listId: string, match: ItemMatch): Promise<void> {
+  return apiPost<void>(`/inventories/${inventoryId}/lists/${listId}/item-matches`, match);
 }
 
 export function createInventoryFolder(inventoryId: string, name: string): Promise<InventoryFolder> {
