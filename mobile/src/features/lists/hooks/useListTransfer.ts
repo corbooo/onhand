@@ -1,39 +1,68 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 
+import { getInventoryItemMatches } from "@/features/inventories/api";
+import type { ItemMatch } from "@/features/items/types";
 import type { ListItem } from "@/features/lists/types";
 import { getErrorMessage } from "@/lib/errors";
 
-export function useListTransfer(busy: boolean, transferItems: (itemIds: string[], inventoryId: string) => Promise<void>) {
+type TransferPlan = { inventoryId: string; matches: ItemMatch[] };
+
+export function useListTransfer(busy: boolean, transferItems: (itemIds: string[], inventoryId: string, matches?: ItemMatch[]) => Promise<void>) {
   const [items, setItems] = useState<ListItem[] | null>(null);
+  const [plan, setPlan] = useState<TransferPlan | null>(null);
+  const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const inFlight = useRef(false);
+
   function open(items: ListItem[]) {
-    if (busy || items.length === 0) return;
+    if (busy || inFlight.current || items.length === 0) return;
 
     setError(null);
+    setPlan(null);
     setItems(items);
   }
 
   function close() {
+    if (inFlight.current) return;
+
     setItems(null);
+    setPlan(null);
+    setError(null);
   }
 
   async function confirm(inventoryId: string) {
-    if (!items || busy) return;
+    if (!items || busy || inFlight.current) return;
+    if (plan && plan.inventoryId !== inventoryId) return;
 
+    inFlight.current = true;
+    setPending(true);
     setError(null);
 
     try {
-      await transferItems(
-        items.map((item) => item.id),
-        inventoryId,
-      );
+      const itemIds = items.map((item) => item.id);
 
-      close();
+      if (!plan) {
+        const matches = (await getInventoryItemMatches(inventoryId)).filter((match) => itemIds.includes(match.list_item_id));
+
+        if (matches.length > 0) {
+          setPlan({ inventoryId, matches });
+          return;
+        }
+      }
+
+      await transferItems(itemIds, inventoryId, plan?.matches ?? []);
+
+      setItems(null);
+      setPlan(null);
     } catch (error) {
+      setPlan(null);
       setError(getErrorMessage(error, "Could not transfer items"));
+    } finally {
+      inFlight.current = false;
+      setPending(false);
     }
   }
 
-  return { items, error, open, close, confirm };
+  return { items, plan, pending, error, open, close, confirm };
 }

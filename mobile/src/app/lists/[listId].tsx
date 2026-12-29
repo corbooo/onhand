@@ -166,7 +166,7 @@ export default function ListScreen() {
                     },
                   ]
                 : []),
-              { label: saved ? "Restore all" : "Uncheck all", onPress: () => sectionConfirmation.open({ section, action: "restore" }) },
+              { label: saved ? "Restore all" : "Restore Checked Items", onPress: () => sectionConfirmation.open({ section, action: "restore" }) },
               { label: "Remove all", destructive: true, onPress: () => sectionConfirmation.open({ section, action: "remove" }) },
             ]}
           />
@@ -182,7 +182,7 @@ export default function ListScreen() {
   const restoringSection = sectionAction?.action === "restore";
   const savedSection = sectionAction?.section === "saved_for_later";
   const sectionName = savedSection ? "saved" : "checked";
-  const restoreLabel = savedSection ? "Restore all" : "Uncheck all";
+  const restoreLabel = savedSection ? "Restore all" : "Restore Checked Items";
 
   const dialogState = { busy: mutating, disabled: busy || !list };
 
@@ -240,12 +240,23 @@ export default function ListScreen() {
 
       <SelectionDialog
         visible={transfer.items !== null}
-        title="Add to inventory"
-        description={`Transfer ${transferSubject} to an inventory and remove the transferred items from this list.${
-          transfer.items?.some((item) => item.notes) ? " When restocking existing items, their current notes are kept instead." : ""
-        }`}
-        options={linkedInventories.map((inventory) => ({ id: inventory.id, label: inventory.name }))}
+        title={transfer.plan ? "Match items?" : "Add to inventory"}
+        description={
+          transfer.plan
+            ? `These items already exist in the inventory:\n\n${transfer.plan.matches
+                .map((match) => (match.list_name === match.inventory_name ? match.list_name : `${match.inventory_name} → ${match.list_name}`))
+                .join("\n")}\n\nConnect these items and complete the transfer?`
+            : `Transfer ${transferSubject} to an inventory and remove the transferred items from this list.${
+                transfer.items?.some((item) => item.notes) ? " When restocking existing items, their current notes are kept instead." : ""
+              }`
+        }
+        options={
+          transfer.plan
+            ? [{ id: transfer.plan.inventoryId, label: "Match & Transfer" }]
+            : linkedInventories.map((inventory) => ({ id: inventory.id, label: inventory.name }))
+        }
         {...dialogState}
+        busy={mutating || transfer.pending}
         error={transfer.error}
         onSelect={(id) => void transfer.confirm(id)}
         onClose={transfer.close}

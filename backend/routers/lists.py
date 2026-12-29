@@ -18,7 +18,7 @@ from schemas import (
     ResourceNameRequest,
     ResourceResponse,
 )
-from services.catalog import rename_item, resolve_item_for_creation
+from services.catalog import associate_item_match, rename_item, resolve_item_for_creation
 from services.items import insert_list_entry
 from services.reorder import reorder_collection
 from services.resources import create_resource, delete_resource, rename_resource
@@ -261,15 +261,44 @@ def transfer_item_to_inventory(list_id: UUID, item_id: UUID, data: ListItemTrans
 
 @router.post("/lists/{list_id}/items/sections/checked/transfer", status_code=204)
 def transfer_checked_items(list_id: UUID, data: ListItemsTransferRequest, user_id: UUID = Depends(get_current_user_id)):
-    if len(data.item_ids) != len(set(data.item_ids)):
+    item_ids = set(data.item_ids)
+
+    if len(data.item_ids) != len(item_ids):
         raise HTTPException(422, "Duplicate item IDs")
+
+    matches = {match.list_item_id: match for match in data.matches}
+
+    if len(matches) != len(data.matches):
+        raise HTTPException(422, "Duplicate item matches")
+
+    if len({match.inventory_item_id for match in data.matches}) != len(data.matches):
+        raise HTTPException(422, "Duplicate inventory matches")
+
+    if not matches.keys() <= item_ids:
+        raise HTTPException(422, "Matches must belong to items being transferred")
 
     with get_connection() as conn:
         with conn.cursor() as cursor:
             space_id = lock_linked_resources(cursor, list_id, data.inventory_id, user_id)
+            errors: list[tuple[int, str]] = []
 
-            for item_id in data.item_ids:
-                transfer_list_item(cursor, list_id, data.inventory_id, item_id, space_id)
+            for index, item_id in enumerate(data.item_ids, start=1):
+                try:
+                    with conn.transaction():
+                        if match := matches.get(item_id):
+                            associate_item_match(cursor, data.inventory_id, list_id, match)
+
+                        transfer_list_item(cursor, list_id, data.inventory_id, item_id, space_id)
+                except HTTPException as error:
+                    if error.status_code not in (404, 409):
+                        raise
+
+                    message = f"Item {index}: {error.detail}" if error.status_code == 404 else str(error.detail)
+                    errors.append((error.status_code, message))
+
+            if errors:
+                details = "\n".join(message for _, message in errors)
+                raise HTTPException(errors[0][0], f"No items were transferred.\n\n{details}")
 
 
 @router.delete("/lists/{list_id}/items/{item_id}", status_code=204)

@@ -190,7 +190,9 @@ class LocalIntegrationTests(unittest.TestCase):
         ip = f"/inventories/{inventory['id']}"
         folder = self.request("POST", f"{ip}/folders", owner, 201, {"name": "Shelf"})
         self.request("POST", f"{ip}/items", owner, 422, {"name": "Invalid", "low_stock_threshold": 2})
-        stock = self.request("POST", f"{ip}/items", member, 201, {"name": "Rice", "quantity": 3, "low_stock_threshold": 1, "folder_id": folder["id"]})
+        stock = self.request(
+            "POST", f"{ip}/items", member, 201, {"name": "Rice", "quantity": 3, "unit": "bags", "low_stock_threshold": 1, "folder_id": folder["id"]}
+        )
         self.request("PATCH", f"{ip}/items/{stock['id']}", owner, 422, {"quantity": None})
         self.request("DELETE", f"{ip}/folders/{folder['id']}", member, 204)
         self.assertIsNone(self.items_by_id(ip)[stock["id"]]["folder_id"])
@@ -242,32 +244,51 @@ class LocalIntegrationTests(unittest.TestCase):
         owner, member, outsider = self.owner, self.member, self.outsider
         list_id, inventory_id = self.create_list_and_inventory(linked=True)
         lp, ip = f"/lists/{list_id}", f"/inventories/{inventory_id}"
-        stock = self.request("POST", f"{ip}/items", member, 201, {"name": "Rice", "quantity": 3})
+
+        stock = self.request("POST", f"{ip}/items", member, 201, {"name": "Rice", "quantity": 3, "unit": "bags"})
+
         rice = self.request("GET", f"/items/suggestions?resource_type=list&resource_id={list_id}&q=ri", owner)[0]
+
         list_rice = self.request("POST", f"{lp}/items", owner, 200, {**rice, "quantity": 1})
+
         path = f"{lp}/items/{list_rice['id']}"
         transfer = f"{path}/transfer"
         destination = {"inventory_id": inventory_id}
 
+        # Unauthorized user.
         self.request("POST", transfer, outsider, 404, destination)
+
+        # Item is not checked.
         self.request("POST", transfer, member, 409, destination)
+
+        # Explicitly incompatible units.
         self.request("PATCH", path, owner, 200, {"checked": True, "unit": "kg"})
         self.request("POST", transfer, member, 409, destination)
+
         self.assertEqual(self.items_by_id(ip)[stock["id"]], stock)
         self.assertIn(list_rice["id"], self.items_by_id(lp))
 
-        self.request("PATCH", path, owner, 200, {"unit": None})
+        # Correct the unit and transfer.
+        self.request("PATCH", path, owner, 200, {"unit": "bags"})
         self.request("POST", transfer, member, 204, destination)
+
+        # Prevent duplicate transfers.
         self.request("POST", transfer, member, 404, destination)
-        self.assert_fields(self.items_by_id(ip)[stock["id"]], quantity=4)
+
+        self.assert_fields(self.items_by_id(ip)[stock["id"]], quantity=4, unit="bags")
         self.assertNotIn(list_rice["id"], self.items_by_id(lp))
 
+        # Transfer a new inventory item.
         fields = {"name": "Bread", "quantity": 2, "unit": "loaves", "notes": "Whole grain"}
+
         bread = self.request("POST", f"{lp}/items", owner, 200, fields)
         bread_path = f"{lp}/items/{bread['id']}"
+
         self.request("PATCH", bread_path, owner, 200, {"checked": True})
         self.request("POST", f"{bread_path}/transfer", member, 204, destination)
+
         new_stock = next(item for item in self.items_by_id(ip).values() if item["name"] == "Bread")
+
         self.assert_fields(new_stock, **fields)
         self.assertNotIn(bread["id"], self.items_by_id(lp))
 
@@ -275,7 +296,7 @@ class LocalIntegrationTests(unittest.TestCase):
         owner, member, outsider = self.owner, self.member, self.outsider
         list_id, inventory_id = self.create_list_and_inventory(linked=True)
         lp, ip = f"/lists/{list_id}", f"/inventories/{inventory_id}"
-        stock = self.request("POST", f"{ip}/items", member, 201, {"name": "Rice", "quantity": 4})
+        stock = self.request("POST", f"{ip}/items", member, 201, {"name": "Rice", "quantity": 4, "unit": "bags"})
         rice = self.request("GET", f"/items/suggestions?resource_type=list&resource_id={list_id}&q=ri", owner)[0]
         bulk_rice = self.request("POST", f"{lp}/items", owner, 200, {**rice, "quantity": 2, "unit": "kg"})
         apples = self.request("POST", f"{lp}/items", owner, 200, {"name": "Apples", "quantity": 3})
@@ -291,11 +312,17 @@ class LocalIntegrationTests(unittest.TestCase):
         self.request("POST", bulk_path, member, 422, {**payload, "item_ids": [ids[0], ids[0]]})
         self.request("POST", bulk_path, member, 409, payload)
 
+        result = self.request("POST", bulk_path, member, 409, {**payload, "item_ids": [*ids, milk["id"]]})
+
+        self.assertIn("Rice: Item units do not match", result["detail"])
+        self.assertIn("Milk: Check the item before transferring", result["detail"])
+        self.assertIn("No items were transferred.", result["detail"])
+
         # Earlier successful writes must roll back if a later transfer fails.
         self.assertEqual(self.items_by_id(ip), {stock["id"]: stock})
         self.assertTrue(set(ids).issubset(self.items_by_id(lp)))
 
-        self.request("PATCH", f"{lp}/items/{bulk_rice['id']}", owner, 200, {"unit": None})
+        self.request("PATCH", f"{lp}/items/{bulk_rice['id']}", owner, 200, {"unit": "bags"})
         self.request("POST", bulk_path, member, 204, payload)
         self.request("POST", bulk_path, member, 404, payload)
         inventory_items = self.items_by_id(ip)
@@ -562,3 +589,45 @@ class LocalIntegrationTests(unittest.TestCase):
 
         self.request("DELETE", f"/lists/{list_id}", owner, 204)
         self.assertEqual(self.request("GET", "/pins", member), [])
+
+    def test_match_and_transfer(self):
+        owner = self.owner
+        list_id, inventory_id = self.create_list_and_inventory(linked=True)
+        lp, ip = f"/lists/{list_id}", f"/inventories/{inventory_id}"
+
+        stock = self.request("POST", f"{ip}/items", owner, 201, {"name": "Rice", "quantity": 3, "unit": "bags"})
+
+        rice = self.request("POST", f"{lp}/items", owner, 200, {"name": "Rice", "quantity": 2, "unit": "kg"})
+
+        bread = self.request("POST", f"{lp}/items", owner, 200, {"name": "Bread", "quantity": 1})
+
+        for item in (rice, bread):
+            self.request("PATCH", f"{lp}/items/{item['id']}", owner, 200, {"checked": True})
+
+        match_path = f"{ip}/item-matches"
+        matches = self.request("GET", match_path, owner)
+
+        self.assertEqual(len(matches), 1)
+
+        transfer_path = f"{lp}/items/sections/checked/transfer"
+        payload = {"inventory_id": inventory_id, "item_ids": [bread["id"], rice["id"]], "matches": matches}
+
+        # Conflicting units must roll back transfers and matching.
+        self.request("POST", transfer_path, owner, 409, payload)
+
+        self.assertEqual(self.request("GET", match_path, owner), matches)
+        self.assertEqual(self.items_by_id(ip), {stock["id"]: stock})
+        self.assertEqual(set(self.items_by_id(lp)), {rice["id"], bread["id"]})
+
+        # Correct the conflict and retry.
+        self.request("PATCH", f"{lp}/items/{rice['id']}", owner, 200, {"unit": "bags"})
+
+        self.request("POST", transfer_path, owner, 204, payload)
+
+        inventory_items = self.items_by_id(ip)
+
+        self.assert_fields(inventory_items[stock["id"]], quantity=5, unit="bags")
+
+        self.assertEqual(len(inventory_items), 2)
+        self.assertEqual(self.items_by_id(lp), {})
+        self.assertEqual(self.request("GET", match_path, owner), [])

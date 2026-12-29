@@ -35,7 +35,11 @@ export default function SelectionDialog({
 
   return (
     <DialogFrame visible={visible} title={title} busy={busy} onClose={onClose}>
-      {description && <Text style={sharedStyles.subtitle}>{description}</Text>}
+      {description && (
+        <ScrollView style={styles.description}>
+          <Text style={sharedStyles.subtitle}>{description}</Text>
+        </ScrollView>
+      )}
 
       {loading ? (
         <ActivityIndicator color={colors.secondary} />
@@ -62,7 +66,11 @@ export default function SelectionDialog({
       )}
 
       {busy && !loading && <ActivityIndicator color={colors.secondary} />}
-      {error && <Text style={sharedStyles.errorText}>{error}</Text>}
+      {error && (
+        <ScrollView>
+          <Text style={sharedStyles.errorText}>{error}</Text>
+        </ScrollView>
+      )}
 
       <View style={styles.actions}>
         <DialogCancel busy={busy} onClose={onClose} />
@@ -86,4 +94,6 @@ const styles = StyleSheet.create({
   optionText: { ...sharedStyles.itemTitle, flex: 1, fontWeight: "500" },
   selected: { borderColor: colors.secondary },
   actions: { alignItems: "flex-end" },
+  description: { maxHeight: 180 },
+  errors: { maxHeight: 140 },
 });

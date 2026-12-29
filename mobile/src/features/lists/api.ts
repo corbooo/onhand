@@ -1,6 +1,7 @@
 import { apiDelete, apiGet, apiPatch, apiPost } from "@/lib/api";
 
-import type { ListItem, ListDetail, ListItemInput, ListItemChanges, ListItemSection } from "./types";
+import type { ItemMatch } from "@/features/items/types";
+import type { ListItem, ListDetail, ListItemInput, ListItemChanges, ListItemSection } from "@/features/lists/types";
 
 export function getListDetail(listId: string): Promise<ListDetail> {
   return apiGet<ListDetail>(`/lists/${listId}`);
@@ -30,6 +31,6 @@ export function reorderListItems(listId: string, itemIds: string[]): Promise<voi
   return apiPatch<void>(`/lists/${listId}/items/reorder`, { item_ids: itemIds });
 }
 
-export function transferListItems(listId: string, itemIds: string[], inventoryId: string): Promise<void> {
-  return apiPost<void>(`/lists/${listId}/items/sections/checked/transfer`, { item_ids: itemIds, inventory_id: inventoryId });
+export function transferListItems(listId: string, itemIds: string[], inventoryId: string, matches: ItemMatch[] = []): Promise<void> {
+  return apiPost<void>(`/lists/${listId}/items/sections/checked/transfer`, { item_ids: itemIds, inventory_id: inventoryId, matches });
 }

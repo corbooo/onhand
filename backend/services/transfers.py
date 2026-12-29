@@ -53,7 +53,7 @@ def transfer_list_item(cursor: Cursor[DictRow], list_id: UUID, inventory_id: UUI
     name = source["name"]
 
     if not source["checked"]:
-        raise HTTPException(409, "Check the item before transferring")
+        raise HTTPException(409, f"{name}: Check the item before transferring")
 
     cursor.execute(
         """
@@ -88,10 +88,13 @@ def transfer_list_item(cursor: Cursor[DictRow], list_id: UUID, inventory_id: UUI
     elif source["quantity"] is not None:
         target = matches[0]
 
+        source_unit = (source["unit"] or "").strip()
+        target_unit = (target["unit"] or "").strip()
+
         if target["quantity"] is None:
             raise HTTPException(409, f"{name}: Existing inventory quantity is unknown")
 
-        if (target["unit"] or "").casefold() != (source["unit"] or "").casefold():
+        if source_unit and target_unit and source_unit.casefold() != target_unit.casefold():
             raise HTTPException(409, f"{name}: Item units do not match")
 
         if not isfinite(float(target["quantity"] + source["quantity"])):
@@ -100,10 +103,11 @@ def transfer_list_item(cursor: Cursor[DictRow], list_id: UUID, inventory_id: UUI
         cursor.execute(
             """
             UPDATE public.inventory_items
-            SET quantity = quantity + %s
+            SET quantity = quantity + %s,
+                unit = %s
             WHERE id = %s AND inventory_id = %s;
             """,
-            (source["quantity"], target["id"], inventory_id),
+            (source["quantity"], target_unit or source_unit or None, target["id"], inventory_id),
         )
 
     cursor.execute(

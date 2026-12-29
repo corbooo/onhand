@@ -11,6 +11,7 @@ import {
   transferListItems,
 } from "@/features/lists/api";
 
+import type { ItemMatch } from "@/features/items/types";
 import type { ListItem, ListDetail, ListItemChanges, ListItemInput, ListItemSection } from "@/features/lists/types";
 
 export function useList(listId: string | undefined) {
@@ -47,9 +48,9 @@ export function useList(listId: string | undefined) {
     return removeResourceItem(itemId, (current) => deleteListItem(current.id, itemId));
   }
 
-  function transferItems(itemIds: string[], inventoryId: string) {
+  function transferItems(itemIds: string[], inventoryId: string, matches: ItemMatch[] = []) {
     return mutate(async (current) => {
-      await transferListItems(current.id, itemIds, inventoryId);
+      await transferListItems(current.id, itemIds, inventoryId, matches);
 
       const transferred = new Set(itemIds);
 

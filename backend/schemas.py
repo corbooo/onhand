@@ -116,8 +116,16 @@ class ListItemTransferRequest(BaseModel):
     inventory_id: UUID
 
 
+class ItemMatch(BaseModel):
+    list_item_id: UUID
+    inventory_item_id: UUID
+    list_name: str
+    inventory_name: str
+
+
 class ListItemsTransferRequest(ListItemTransferRequest):
     item_ids: list[UUID] = Field(min_length=1, max_length=2000)
+    matches: list[ItemMatch] = Field(default_factory=list, max_length=2000)
 
 
 # Inventories
@@ -130,13 +138,6 @@ class InventoryLinkUpdate(BaseModel):
 class InventoryItemRestockRequest(BaseModel):
     list_id: UUID
     quantity: Quantity | None = None
-
-
-class ItemMatch(BaseModel):
-    list_item_id: UUID
-    inventory_item_id: UUID
-    list_name: str
-    inventory_name: str
 
 
 class InventoryItemResponse(BaseModel):
