@@ -8,7 +8,7 @@ import { getErrorMessage } from "@/lib/errors";
 import type { MenuAction } from "@/context/MenuContext";
 import type { ResourceSummary, ResourceType } from "@/types/resources";
 
-type Mode = "manage" | "link" | "unlink" | "match";
+type Mode = "manage" | "link" | "unlink" | "match" | "auto-match";
 
 export function useResourceConnections(
   resource: ResourceSummary | null,
@@ -56,8 +56,8 @@ export function useResourceConnections(
     setError(null);
     try {
       await persistLink(item.id, connect);
-      // Offer matching immediately after a successful link.
-      setMode(connect ? "match" : "manage");
+
+      setMode(connect ? "auto-match" : "manage");
       setTarget(connect ? item : null);
     } catch (error) {
       setError(getErrorMessage(error, connect ? "Could not link resource" : "Could not unlink resource"));

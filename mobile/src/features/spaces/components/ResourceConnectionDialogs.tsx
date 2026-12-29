@@ -96,17 +96,18 @@ export default function ResourceConnectionDialogs({ resourceId, resourceType, co
     );
   }
 
-  if (mode === "match" && target) {
+  if ((mode === "match" || mode === "auto-match") && target) {
     const inventoryId = resourceType === "inventory" ? resourceId : target.id;
     const listId = resourceType === "list" ? resourceId : target.id;
 
     return (
       <InventoryMatchDialog
-        key={`${inventoryId}:${listId}`}
+        key={`${mode}:${inventoryId}:${listId}`}
         inventoryId={inventoryId}
         listId={listId}
         targetName={target.name}
         busy={disabled}
+        automatic={mode === "auto-match"}
         onConfirm={(match) => onMatch(target.id, match)}
         onClose={showManager}
       />

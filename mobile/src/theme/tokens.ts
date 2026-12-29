@@ -13,3 +13,5 @@ export const navigation = {
   height: navigationButtonSize + 2 * (spacing.xs + 1),
   bottomMargin: spacing.md,
 } as const;
+
+export const itemRowPadding = { compact: 0, standard: spacing.xs, comfortable: spacing.sm } as const;

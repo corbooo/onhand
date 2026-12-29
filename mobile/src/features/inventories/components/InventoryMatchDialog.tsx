@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 import SelectionDialog from "@/components/dialogs/SelectionDialog";
 
@@ -14,16 +14,36 @@ type InventoryMatchDialogProps = {
   listId: string;
   targetName: string;
   busy: boolean;
+  automatic?: boolean;
   onConfirm: (match: ItemMatch) => Promise<void>;
   onClose: () => void;
 };
 
-export default function InventoryMatchDialog({ inventoryId, listId, targetName, busy, onConfirm, onClose }: InventoryMatchDialogProps) {
+export default function InventoryMatchDialog({
+  inventoryId,
+  listId,
+  targetName,
+  busy,
+  automatic = false,
+  onConfirm,
+  onClose,
+}: InventoryMatchDialogProps) {
   const [error, setError] = useState<string | null>(null);
+  const [revealed, setRevealed] = useState(!automatic);
 
   const load = useCallback(() => getInventoryItemMatches(inventoryId, listId), [inventoryId, listId]);
 
   const matches = useLiveCollection(cacheKeys.resource("inventory", inventoryId), load, cacheKeys.resource("list", listId));
+
+  useEffect(() => {
+    if (revealed || matches.loading) return;
+
+    if (matches.error || matches.data.length > 0) {
+      setRevealed(true);
+    } else {
+      onClose();
+    }
+  }, [revealed, matches.loading, matches.error, matches.data.length, onClose()]);
 
   async function connect(itemId: string) {
     const match = matches.data.find((item) => item.inventory_item_id === itemId);
@@ -38,6 +58,8 @@ export default function InventoryMatchDialog({ inventoryId, listId, targetName, 
       setError(getErrorMessage(error, "Could not connect items"));
     }
   }
+
+  if (!revealed) return null;
 
   return (
     <SelectionDialog

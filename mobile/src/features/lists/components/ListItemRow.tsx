@@ -7,9 +7,11 @@ import DropdownMenu from "@/components/ui/DropdownMenu";
 import { deleteAction, editAction } from "@/components/ui/menuActions";
 import ItemQuantity from "@/features/items/components/ItemQuantity";
 
+import { usePreferences } from "@/context/PreferencesContext";
+
 import { colors } from "@/theme/colors";
 import { sharedStyles } from "@/theme/styles";
-import { spacing } from "@/theme/tokens";
+import { itemRowPadding } from "@/theme/tokens";
 
 type ListItemRowProps = {
   name: string;
@@ -45,9 +47,10 @@ export default function ListItemRow({
   onTransfer,
 }: ListItemRowProps) {
   const isActive = !checked && !savedForLater;
+  const { itemDensity } = usePreferences();
 
   return (
-    <View style={[sharedStyles.itemRow, !isActive && styles.secondaryRow, divider && sharedStyles.itemDivider]}>
+    <View style={[sharedStyles.itemRow, { paddingVertical: itemRowPadding[itemDensity] }, divider && sharedStyles.itemDivider]}>
       <Pressable style={sharedStyles.iconTarget} onPress={onToggle} disabled={toggleDisabled}>
         {savedForLater ? (
           <RestoreIcon width={26} height={26} color={colors.muted} />
@@ -100,5 +103,4 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   checkedCircle: { backgroundColor: colors.background, borderColor: colors.secondary },
-  secondaryRow: { minHeight: 56, paddingVertical: spacing.xs },
 });
