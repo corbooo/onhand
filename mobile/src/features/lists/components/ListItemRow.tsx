@@ -1,17 +1,15 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
-import { AddToInventoryIcon, CheckmarkIcon, RestoreIcon, SavedIcon } from "@/icons";
+import { CheckmarkIcon, RestoreIcon } from "@/icons";
 
 import DragHandle from "@/components/ui/DragHandle";
-import DropdownMenu from "@/components/ui/DropdownMenu";
-import { deleteAction, editAction } from "@/components/ui/menuActions";
 import ItemQuantity from "@/features/items/components/ItemQuantity";
 
 import { usePreferences } from "@/context/PreferencesContext";
 
 import { colors } from "@/theme/colors";
 import { sharedStyles } from "@/theme/styles";
-import { itemRowDensity } from "@/theme/tokens";
+import { itemRowDensity, spacing } from "@/theme/tokens";
 
 type ListItemRowProps = {
   name: string;
@@ -22,12 +20,9 @@ type ListItemRowProps = {
   savedForLater: boolean;
   divider?: boolean;
   toggleDisabled?: boolean;
-  disabled?: boolean;
+  showDragHandle?: boolean;
   onToggle: () => void;
-  onSaveForLater: () => void;
-  onEdit: () => void;
-  onRemove: () => void;
-  onTransfer?: () => void;
+  onOpen: () => void;
 };
 
 export default function ListItemRow({
@@ -38,13 +33,10 @@ export default function ListItemRow({
   checked,
   savedForLater,
   divider = false,
-  disabled = false,
   toggleDisabled = false,
+  showDragHandle = false,
   onToggle,
-  onSaveForLater,
-  onEdit,
-  onRemove,
-  onTransfer,
+  onOpen,
 }: ListItemRowProps) {
   const isActive = !checked && !savedForLater;
   const { itemDensity } = usePreferences();
@@ -61,36 +53,32 @@ export default function ListItemRow({
         )}
       </Pressable>
 
-      <View style={sharedStyles.itemRowDetails}>
-        <Text style={[sharedStyles.itemTitle, !isActive && styles.secondaryText, checked && styles.checkedText]}>{name}</Text>
+      <Pressable style={styles.itemBody} onPress={onOpen}>
+        <View style={sharedStyles.itemRowDetails}>
+          <Text
+            style={[sharedStyles.itemTitle, !isActive && styles.secondaryText, checked && styles.checkedText]}
+            numberOfLines={itemDensity === "spaced" ? undefined : 2}
+          >
+            {name}
+          </Text>
 
-        {!!notes && <Text style={sharedStyles.caption}>{notes}</Text>}
-      </View>
+          {!!notes && itemDensity !== "compact" && (
+            <Text style={sharedStyles.caption} numberOfLines={itemDensity === "standard" ? 1 : 2}>
+              {notes}
+            </Text>
+          )}
+        </View>
 
-      <ItemQuantity quantity={quantity} unit={unit} />
+        <ItemQuantity quantity={quantity} unit={unit} />
+      </Pressable>
 
-      <View style={sharedStyles.row}>
-        <DropdownMenu
-          disabled={disabled}
-          actions={[
-            editAction(onEdit),
-            ...(isActive
-              ? [{ label: "Save for later", icon: <SavedIcon width={20} height={20} color={colors.muted} />, onPress: onSaveForLater }]
-              : []),
-            deleteAction(onRemove, "Remove"),
-            ...(checked && onTransfer
-              ? [{ label: "Add to inventory", icon: <AddToInventoryIcon width={20} height={20} color={colors.inventory} />, onPress: onTransfer }]
-              : []),
-          ]}
-        />
-
-        {isActive && <DragHandle />}
-      </View>
+      {isActive && showDragHandle && <DragHandle />}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  itemBody: { ...sharedStyles.row, flex: 1, minWidth: 0, alignSelf: "stretch", gap: spacing.xs },
   secondaryText: { color: colors.muted, fontWeight: "400" },
   checkedText: { textDecorationLine: "line-through" },
   checkCircle: {

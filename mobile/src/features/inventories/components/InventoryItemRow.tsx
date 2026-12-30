@@ -1,10 +1,6 @@
-import { StyleSheet, Text, View } from "react-native";
-
-import { AddToListIcon, MoveIcon, RemoveIcon } from "@/icons";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import DragHandle from "@/components/ui/DragHandle";
-import DropdownMenu from "@/components/ui/DropdownMenu";
-import { deleteAction, editAction } from "@/components/ui/menuActions";
 import ItemQuantity from "@/features/items/components/ItemQuantity";
 
 import { usePreferences } from "@/context/PreferencesContext";
@@ -20,12 +16,8 @@ type InventoryItemRowProps = {
   notes: string | null;
   lowStock: boolean;
   divider?: boolean;
-  disabled?: boolean;
-  onEdit: () => void;
-  onMove?: () => void;
-  onRemoveFromFolder?: () => void;
-  onRemove: () => void;
-  onRestock?: () => void;
+  showDragHandle?: boolean;
+  onOpen: () => void;
 };
 
 export default function InventoryItemRow({
@@ -35,65 +27,44 @@ export default function InventoryItemRow({
   notes,
   lowStock,
   divider = false,
-  disabled = false,
-  onEdit,
-  onMove,
-  onRemoveFromFolder,
-  onRemove,
-  onRestock,
+  showDragHandle = false,
+  onOpen,
 }: InventoryItemRowProps) {
   const { itemDensity } = usePreferences();
 
   return (
     <View style={[sharedStyles.itemRow, itemRowDensity[itemDensity], divider && sharedStyles.itemDivider]}>
-      <View style={sharedStyles.itemRowDetails}>
-        <Text style={sharedStyles.itemTitle}>{name}</Text>
+      <Pressable style={styles.itemBody} onPress={onOpen}>
+        <View style={sharedStyles.itemRowDetails}>
+          <Text style={sharedStyles.itemTitle} numberOfLines={itemDensity === "spaced" ? undefined : 2}>
+            {name}
+          </Text>
 
-        {!!notes && <Text style={sharedStyles.caption}>{notes}</Text>}
+          {!!notes && itemDensity !== "compact" && (
+            <Text style={sharedStyles.caption} numberOfLines={itemDensity === "standard" ? 1 : 2}>
+              {notes}
+            </Text>
+          )}
 
-        {lowStock && (
-          <View style={styles.stockDetails}>
-            <View style={styles.stockBadge}>
-              <Text style={[sharedStyles.caption, styles.lowStock]}>Low stock</Text>
+          {lowStock && (
+            <View style={styles.stockDetails}>
+              <View style={styles.stockBadge}>
+                <Text style={[sharedStyles.caption, styles.lowStock]}>Low stock</Text>
+              </View>
             </View>
-          </View>
-        )}
-      </View>
+          )}
+        </View>
 
-      <ItemQuantity quantity={quantity} unit={unit} />
+        <ItemQuantity quantity={quantity} unit={unit} />
+      </Pressable>
 
-      <View style={sharedStyles.row}>
-        <DropdownMenu
-          disabled={disabled}
-          actions={[
-            editAction(onEdit),
-            ...(onRestock
-              ? [{ label: "Add to list", icon: <AddToListIcon width={20} height={20} color={colors.primary} />, onPress: onRestock }]
-              : []),
-            ...(onMove
-              ? [{ label: "Move to...", icon: <MoveIcon width={20} height={20} color={colors.folder} />, color: colors.folder, onPress: onMove }]
-              : []),
-            ...(onRemoveFromFolder
-              ? [
-                  {
-                    label: "Remove from folder",
-                    icon: <RemoveIcon width={20} height={20} color={colors.folder} />,
-                    color: colors.folder,
-                    onPress: onRemoveFromFolder,
-                  },
-                ]
-              : []),
-            deleteAction(onRemove, "Remove"),
-          ]}
-        />
-
-        <DragHandle />
-      </View>
+      {showDragHandle && <DragHandle />}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  itemBody: { ...sharedStyles.row, flex: 1, minWidth: 0, alignSelf: "stretch", gap: spacing.xs },
   stockDetails: { ...sharedStyles.row, flexWrap: "wrap", gap: spacing.sm },
   stockBadge: { backgroundColor: colors.dangerSurface, paddingHorizontal: spacing.sm, paddingVertical: spacing.xs, borderRadius: radius.sm },
   lowStock: { color: colors.danger },

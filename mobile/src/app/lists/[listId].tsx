@@ -4,14 +4,14 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import Animated, { useAnimatedRef } from "react-native-reanimated";
 import { useLocalSearchParams, useRouter } from "expo-router";
 
-import { AddToInventoryIcon, CheckmarkIcon, ListIcon, SavedIcon } from "@/icons";
+import { AddToInventoryIcon, CheckmarkIcon, ListIcon, RestoreIcon, SavedIcon } from "@/icons";
 
 import MessageDialog from "@/components/dialogs/MessageDialog";
 import SelectionDialog from "@/components/dialogs/SelectionDialog";
 import SpaceBackButton from "@/components/navigation/SpaceBackButton";
 import CollapsibleSection from "@/components/ui/CollapsibleSection";
 import CollapsibleTopBar, { useCollapsibleTopBar } from "@/components/ui/CollapsibleTopBar";
-import DropdownMenu from "@/components/ui/DropdownMenu";
+import DropdownMenu, { type DropdownAction } from "@/components/ui/DropdownMenu";
 import EmptyState from "@/components/ui/EmptyState";
 import LinkedResourceCards from "@/components/ui/LinkedResourceCards";
 import LoadingIndicator from "@/components/ui/LoadingIndicator";
@@ -19,6 +19,7 @@ import ResourceHeader from "@/components/ui/ResourceHeader";
 import SectionHeading from "@/components/ui/SectionHeading";
 import SortableGroup from "@/components/ui/SortableGroup";
 
+import ItemDetailsSheet from "@/features/items/components/ItemDetailsSheet";
 import { useItemEditor } from "@/features/items/hooks/useItemEditor";
 import { EMPTY_ITEM_DRAFT, parseItemDraft, toItemDraft } from "@/features/items/utils";
 import ItemDialog from "@/features/lists/components/ItemDialog";
@@ -92,6 +93,8 @@ export default function ListScreen() {
   const sectionAction = sectionConfirmation.target;
 
   const [message, setMessage] = useState<{ title: string; message: string } | null>(null);
+  const [focusedItemId, setFocusedItemId] = useState<string | null>(null);
+  const focusedItem = list?.items.find((item) => item.id === focusedItemId) ?? null;
 
   const activeItems = list?.items.filter((item) => !item.checked && !item.saved_for_later) ?? [];
   const checkedItems = list?.items.filter((item) => item.checked) ?? [];
@@ -124,6 +127,40 @@ export default function ListScreen() {
     setMessage({ title, message });
   }
 
+  function toggleItem(item: ListItem) {
+    return handleItemChange(item.id, item.saved_for_later ? { saved_for_later: false } : { checked: !item.checked });
+  }
+
+  function getItemActions(item: ListItem): DropdownAction[] {
+    const active = !item.checked && !item.saved_for_later;
+    const disabled = blocking || pendingItemIds.has(item.id);
+
+    return [
+      {
+        label: item.saved_for_later ? "Restore to list" : item.checked ? "Mark as not purchased" : "Mark as purchased",
+        icon: active ? <CheckmarkIcon width={20} height={20} color={colors.secondary} /> : <RestoreIcon width={20} height={20} color={colors.muted} />,
+        onPress: () => void toggleItem(item),
+        disabled,
+      },
+      ...(active
+        ? [{
+            label: "Save for later",
+            icon: <SavedIcon width={20} height={20} color={colors.muted} />,
+            onPress: () => void handleItemChange(item.id, { saved_for_later: true }),
+            disabled,
+          }]
+        : []),
+      ...(item.checked && linkedInventories.length > 0
+        ? [{
+            label: "Add to inventory",
+            icon: <AddToInventoryIcon width={20} height={20} color={colors.inventory} />,
+            onPress: () => transfer.open([item]),
+            disabled: busy,
+          }]
+        : []),
+    ];
+  }
+
   function renderItem(item: ListItem, index: number) {
     return (
       <ListItemRow
@@ -135,13 +172,10 @@ export default function ListScreen() {
         checked={item.checked}
         divider={index > 0 && !item.checked && !item.saved_for_later}
         toggleDisabled={blocking || pendingItemIds.has(item.id)}
-        disabled={busy}
+        showDragHandle={activeItems.length > 1}
         savedForLater={item.saved_for_later}
-        onToggle={() => handleItemChange(item.id, item.saved_for_later ? { saved_for_later: false } : { checked: !item.checked })}
-        onSaveForLater={() => handleItemChange(item.id, { saved_for_later: true })}
-        onEdit={() => editor.open(item)}
-        onRemove={() => removal.open(item)}
-        onTransfer={item.checked && linkedInventories.length > 0 ? () => transfer.open([item]) : undefined}
+        onToggle={() => toggleItem(item)}
+        onOpen={() => setFocusedItemId(item.id)}
       />
     );
   }
@@ -177,6 +211,7 @@ export default function ListScreen() {
           />
         }
       >
+        <Text style={[sharedStyles.caption, styles.expandHint]}>Tap to expand</Text>
         <View style={styles.secondaryGroup}>{items.map(renderItem)}</View>
       </CollapsibleSection>
     );
@@ -215,6 +250,17 @@ export default function ListScreen() {
             : undefined
         }
         animatedStyle={compactHeaderStyle}
+      />
+
+      <ItemDetailsSheet
+        item={focusedItem}
+        resourceType="list"
+        status={focusedItem?.saved_for_later ? "Saved for later" : focusedItem?.checked ? "Purchased" : undefined}
+        actions={focusedItem ? getItemActions(focusedItem) : []}
+        disabled={busy || !list}
+        onClose={() => setFocusedItemId(null)}
+        onEdit={() => focusedItem && editor.open(focusedItem)}
+        onRemove={() => focusedItem && removal.open(focusedItem)}
       />
 
       <MessageDialog visible={message !== null} title={message?.title ?? ""} message={message?.message ?? ""} onClose={() => setMessage(null)} />
@@ -329,7 +375,7 @@ export default function ListScreen() {
             <EmptyState title="Nothing here yet" hint="Add your first item" onPress={() => editor.open()} />
           ) : (
             <View style={styles.itemSections}>
-              {activeItems.length > 0 && <SectionHeading title="Active items" reorderable={activeItems.length > 1 && !busy} />}
+              {activeItems.length > 0 && <SectionHeading title="Active items" reorderable={activeItems.length > 1 && !busy} expandable />}
 
               {activeItems.length > 0 ? (
                 <View style={[sharedStyles.itemGroup, styles.activeGroup]}>
@@ -365,6 +411,7 @@ const styles = StyleSheet.create({
   itemSections: { gap: spacing.md },
   activeGroup: { ...sharedStyles.outline, borderColor: colors.borderWarm },
   secondaryGroup: { paddingHorizontal: spacing.md },
+  expandHint: { textAlign: "right", paddingHorizontal: spacing.sm },
   allChecked: { alignItems: "center", paddingVertical: spacing.lg, gap: spacing.sm },
   checkedHeader: { ...sharedStyles.outline, borderRadius: radius.lg, paddingHorizontal: spacing.sm },
 });

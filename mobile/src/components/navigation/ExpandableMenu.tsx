@@ -113,7 +113,7 @@ export default function ExpandableMenu({ onAdd, addEnabled, connection }: Expand
       </Animated.View>
 
       <View style={styles.dock}>
-        <Pressable accessibilityState={{ expanded }} style={styles.menu} onPress={() => setExpanded((value) => !value)}>
+        <Pressable style={styles.menu} onPress={() => setExpanded((value) => !value)}>
           {current && (
             <View style={styles.button}>
               <current.Icon width={23} height={23} color={current.color} />

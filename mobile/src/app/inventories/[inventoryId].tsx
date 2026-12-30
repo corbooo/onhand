@@ -1,14 +1,16 @@
+import { useState } from "react";
 import { Text, View, type ScrollView } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Animated, { useAnimatedRef } from "react-native-reanimated";
 import { useLocalSearchParams, useRouter } from "expo-router";
 
-import { InventoryIcon } from "@/icons";
+import { AddToListIcon, InventoryIcon, MoveIcon, RemoveIcon } from "@/icons";
 
 import MessageDialog from "@/components/dialogs/MessageDialog";
 import SelectionDialog from "@/components/dialogs/SelectionDialog";
 import SpaceBackButton from "@/components/navigation/SpaceBackButton";
 import CollapsibleTopBar, { useCollapsibleTopBar } from "@/components/ui/CollapsibleTopBar";
+import type { DropdownAction } from "@/components/ui/DropdownMenu";
 import EmptyState from "@/components/ui/EmptyState";
 import FolderCard from "@/components/ui/FolderCard";
 import LinkedResourceCards from "@/components/ui/LinkedResourceCards";
@@ -28,7 +30,9 @@ import { useInventoryFolders } from "@/features/inventories/hooks/useInventoryFo
 import { useInventoryRestock } from "@/features/inventories/hooks/useInventoryRestock";
 import type { InventoryItem } from "@/features/inventories/types";
 import { EMPTY_DRAFT, isLowStock, parseInventoryDraft, toInventoryDraft } from "@/features/inventories/utils";
+import ItemDetailsSheet from "@/features/items/components/ItemDetailsSheet";
 import { useItemEditor } from "@/features/items/hooks/useItemEditor";
+import { formatQuantity } from "@/features/items/utils";
 import ResourceConnectionDialogs from "@/features/spaces/components/ResourceConnectionDialogs";
 import { useResourceConnections } from "@/features/spaces/hooks/useResourceConnections";
 import ResourcePinMenu from "@/features/spaces/components/ResourcePinMenu";
@@ -70,6 +74,8 @@ export default function InventoryScreen() {
   const folders = useInventoryFolders(inventoryState);
   const { activeFolder, visibleItems, rootItems } = folders;
   const pins = usePinnedResources();
+  const [focusedItemId, setFocusedItemId] = useState<string | null>(null);
+  const focusedItem = inventory?.items.find((item) => item.id === focusedItemId) ?? null;
 
   const editor = useItemEditor({
     disabled: busy || !inventory,
@@ -105,6 +111,43 @@ export default function InventoryScreen() {
       : [],
   );
 
+  function getItemActions(item: InventoryItem): DropdownAction[] {
+    return [
+      ...(linkedLists.length > 0
+        ? [{
+            label: "Add to list",
+            icon: <AddToListIcon width={20} height={20} color={colors.primary} />,
+            onPress: () => restock.open(item),
+          }]
+        : []),
+      ...(inventory?.folders.length
+        ? [{
+            label: "Move to...",
+            icon: <MoveIcon width={20} height={20} color={colors.folder} />,
+            onPress: () => folders.openMoveDialog(item),
+          }]
+        : []),
+      ...(item.folder_id !== null
+        ? [{
+            label: "Remove from folder",
+            icon: <RemoveIcon width={20} height={20} color={colors.folder} />,
+            onPress: () => void folders.moveToRoot(item),
+          }]
+        : []),
+    ];
+  }
+
+  function getItemDetails(item: InventoryItem) {
+    const folder = inventory?.folders.find((folder) => folder.id === item.folder_id);
+
+    return [
+      ...(item.low_stock_threshold !== null
+        ? [{ label: "Low-stock threshold", value: formatQuantity(item.low_stock_threshold, item.unit) }]
+        : []),
+      ...(folder ? [{ label: "Folder", value: folder.name }] : []),
+    ];
+  }
+
   function renderItems(items: InventoryItem[], ref: typeof scrollRef, folderId: string | null) {
     const disabled = busy || (folderId === null && !!activeFolder);
 
@@ -123,12 +166,8 @@ export default function InventoryScreen() {
               notes={item.notes}
               lowStock={isLowStock(item)}
               divider={index > 0}
-              disabled={disabled}
-              onEdit={() => editor.open(item)}
-              onMove={inventory?.folders.length ? () => folders.openMoveDialog(item) : undefined}
-              onRemoveFromFolder={item.folder_id !== null ? () => void folders.moveToRoot(item) : undefined}
-              onRemove={() => removal.open(item)}
-              onRestock={linkedLists.length > 0 ? () => restock.open(item) : undefined}
+              showDragHandle={items.length > 1}
+              onOpen={() => setFocusedItemId(item.id)}
             />
           )}
         />
@@ -159,6 +198,19 @@ export default function InventoryScreen() {
             : undefined
         }
         animatedStyle={compactHeaderStyle}
+      />
+
+      <ItemDetailsSheet
+        item={focusedItem}
+        resourceType="inventory"
+        status={focusedItem && isLowStock(focusedItem) ? "Low stock" : undefined}
+        statusColor={colors.danger}
+        details={focusedItem ? getItemDetails(focusedItem) : []}
+        actions={focusedItem ? getItemActions(focusedItem) : []}
+        disabled={busy || !inventory}
+        onClose={() => setFocusedItemId(null)}
+        onEdit={() => focusedItem && editor.open(focusedItem)}
+        onRemove={() => focusedItem && removal.open(focusedItem)}
       />
 
       {editor.draft && (
@@ -296,7 +348,7 @@ export default function InventoryScreen() {
 
           {rootItems.length > 0 && (
             <View style={sharedStyles.resourceSection}>
-              <SectionHeading title="All Items" count={rootItems.length} reorderable={rootItems.length > 1 && !busy && !activeFolder} />
+              <SectionHeading title="All Items" count={rootItems.length} reorderable={rootItems.length > 1 && !busy && !activeFolder} expandable />
 
               {renderItems(rootItems, scrollRef, null)}
             </View>
@@ -318,7 +370,7 @@ export default function InventoryScreen() {
 
           {!folders.movingItem && folders.moveError && <Text style={sharedStyles.errorText}>{folders.moveError}</Text>}
 
-          {visibleItems.length > 1 && !busy && <SectionHeading title="Items" reorderable />}
+          {visibleItems.length > 0 && <SectionHeading title="Items" reorderable={visibleItems.length > 1 && !busy} expandable />}
 
           {visibleItems.length > 0 ? (
             renderItems(visibleItems, folderScrollRef, activeFolder.id)
