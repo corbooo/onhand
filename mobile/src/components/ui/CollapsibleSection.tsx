@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { ReactNode } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import type { StyleProp, ViewStyle } from "react-native";
+import type { StyleProp, TextStyle, ViewStyle } from "react-native";
 import Animated, { FadeIn, useAnimatedStyle, withTiming } from "react-native-reanimated";
 
 import { ForwardIcon } from "@/icons";
@@ -12,6 +12,8 @@ import { fontSize, layout, spacing } from "@/theme/tokens";
 type CollapsibleSectionProps = {
   title: string;
   defaultExpanded?: boolean;
+  count?: number;
+  titleStyle?: StyleProp<TextStyle>;
   headerStyle?: StyleProp<ViewStyle>;
   accentColor?: string;
   compact?: boolean;
@@ -23,6 +25,8 @@ type CollapsibleSectionProps = {
 export default function CollapsibleSection({
   title,
   defaultExpanded = true,
+  count,
+  titleStyle,
   headerStyle,
   accentColor: customAccent,
   compact = false,
@@ -47,7 +51,9 @@ export default function CollapsibleSection({
 
           {icon}
 
-          <Text style={[styles.title, { color: accentColor }]}>{title}</Text>
+          <Text style={[styles.title, { color: accentColor }, titleStyle]}>{title}</Text>
+
+          {count !== undefined && <Text style={sharedStyles.caption}>{count}</Text>}
         </Pressable>
 
         {action}

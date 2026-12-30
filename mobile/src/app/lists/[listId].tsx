@@ -40,7 +40,7 @@ import { useConfirmation } from "@/hooks/useConfirmation";
 import { getErrorMessage } from "@/lib/errors";
 
 import { createThemedStyles, useTheme } from "@/theme/styles";
-import { radius, spacing } from "@/theme/tokens";
+import { spacing } from "@/theme/tokens";
 
 type SectionAction = { section: ListItemSection; action: "restore" | "remove" };
 
@@ -202,11 +202,12 @@ export default function ListScreen() {
     return (
       <CollapsibleSection
         key={section}
-        title={`${saved ? "Saved for later" : "Checked"} (${items.length})`}
+        title={saved ? "Saved for later" : "Checked"}
+        count={items.length}
+        titleStyle={sharedStyles.sectionTitle}
         defaultExpanded={!saved}
-        headerStyle={[styles.secondaryHeader, !saved && styles.checkedHeader]}
-        accentColor={saved ? colors.muted : colors.secondary}
-        icon={saved ? <SavedIcon width={18} height={18} color={colors.muted} /> : <CheckmarkIcon width={18} height={18} color={colors.secondary} />}
+        accentColor={colors.muted}
+        icon={saved ? <SavedIcon width={20} height={20} color={colors.folder} /> : <CheckmarkIcon width={20} height={20} color={colors.secondary} />}
         action={
           <DropdownMenu
             disabled={busy}
@@ -220,13 +221,13 @@ export default function ListScreen() {
                     },
                   ]
                 : []),
-              { label: saved ? "Restore all" : "Restore Checked Items", onPress: () => sectionConfirmation.open({ section, action: "restore" }) },
+              { label: "Restore all", onPress: () => sectionConfirmation.open({ section, action: "restore" }) },
               { label: "Remove all", destructive: true, onPress: () => sectionConfirmation.open({ section, action: "remove" }) },
             ]}
           />
         }
       >
-        <View style={styles.secondaryGroup}>{items.map(renderItem)}</View>
+        <View style={sharedStyles.itemGroup}>{items.map(renderItem)}</View>
       </CollapsibleSection>
     );
   }
@@ -393,7 +394,7 @@ export default function ListScreen() {
               <EmptyState title="Nothing here yet" hint="Add your first item" onPress={() => editor.open()} />
             ) : (
               <View style={styles.itemSections}>
-                {activeItems.length > 0 && <SectionHeading title="Active items" />}
+                {activeItems.length > 0 && <SectionHeading title="Remaining" count={activeItems.length} />}
 
                 {activeItems.length > 0 ? (
                   <View style={[sharedStyles.itemGroup, styles.activeGroup]}>
@@ -431,10 +432,6 @@ const useStyles = createThemedStyles(({ colors, sharedStyles }) =>
     subtitle: { marginTop: spacing.xs },
     itemSections: { gap: spacing.md },
     activeGroup: { ...sharedStyles.outline, borderColor: colors.listBorder },
-    secondaryGroup: { ...sharedStyles.itemGroup, ...sharedStyles.outline },
-    expandHint: { textAlign: "right", paddingHorizontal: spacing.sm },
     allChecked: { alignItems: "center", paddingVertical: spacing.lg, gap: spacing.sm },
-    secondaryHeader: { ...sharedStyles.outline, borderRadius: radius.lg, paddingHorizontal: spacing.sm, backgroundColor: colors.surface },
-    checkedHeader: { backgroundColor: colors.spaceSurface, borderColor: colors.spaceBorder },
   }),
 );
