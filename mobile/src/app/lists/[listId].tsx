@@ -1,3 +1,4 @@
+import LoadError from "@/components/ui/LoadError";
 import { useState } from "react";
 import { StyleSheet, Text, View, type ScrollView } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -17,6 +18,7 @@ import LinkedResourceCards from "@/components/ui/LinkedResourceCards";
 import LoadingIndicator from "@/components/ui/LoadingIndicator";
 import ResourceHeader from "@/components/ui/ResourceHeader";
 import SectionHeading from "@/components/ui/SectionHeading";
+import { ReorderProvider } from "@/context/ReorderContext";
 import SortableGroup from "@/components/ui/SortableGroup";
 
 import ItemDetailsSheet from "@/features/items/components/ItemDetailsSheet";
@@ -30,27 +32,31 @@ import { useListTransfer } from "@/features/lists/hooks/useListTransfer";
 import type { ListItem, ListItemChanges, ListItemSection } from "@/features/lists/types";
 import ResourceConnectionDialogs from "@/features/spaces/components/ResourceConnectionDialogs";
 import { useResourceConnections } from "@/features/spaces/hooks/useResourceConnections";
-import ResourcePinMenu from "@/features/spaces/components/ResourcePinMenu";
+import ResourceMenu, { useResourceAccent } from "@/features/spaces/components/ResourceMenu";
 import { usePinnedResources } from "@/context/PinnedResourcesContext";
 
 import { useScreenActions } from "@/context/MenuContext";
 import { useConfirmation } from "@/hooks/useConfirmation";
 import { getErrorMessage } from "@/lib/errors";
 
-import { colors } from "@/theme/colors";
-import { sharedStyles } from "@/theme/styles";
+import { createThemedStyles, useTheme } from "@/theme/styles";
 import { radius, spacing } from "@/theme/tokens";
 
 type SectionAction = { section: ListItemSection; action: "restore" | "remove" };
 
 export default function ListScreen() {
+  const { colors, sharedStyles } = useTheme();
+  const styles = useStyles();
+
   const { listId } = useLocalSearchParams<{ listId: string }>();
+  const accent = useResourceAccent("list", listId);
   const router = useRouter();
-  const { handleScroll, handleHeaderLayout, compactHeaderStyle } = useCollapsibleTopBar();
+  const { handleScroll, handleHeaderLayout, collapseProgress } = useCollapsibleTopBar();
   const scrollRef = useAnimatedRef<ScrollView>();
   const {
     list,
     loading,
+    refresh,
     refreshing,
     error,
     refreshError,
@@ -138,25 +144,33 @@ export default function ListScreen() {
     return [
       {
         label: item.saved_for_later ? "Restore to list" : item.checked ? "Mark as not purchased" : "Mark as purchased",
-        icon: active ? <CheckmarkIcon width={20} height={20} color={colors.secondary} /> : <RestoreIcon width={20} height={20} color={colors.muted} />,
+        icon: active ? (
+          <CheckmarkIcon width={20} height={20} color={colors.secondary} />
+        ) : (
+          <RestoreIcon width={20} height={20} color={colors.muted} />
+        ),
         onPress: () => void toggleItem(item),
         disabled,
       },
       ...(active
-        ? [{
-            label: "Save for later",
-            icon: <SavedIcon width={20} height={20} color={colors.muted} />,
-            onPress: () => void handleItemChange(item.id, { saved_for_later: true }),
-            disabled,
-          }]
+        ? [
+            {
+              label: "Save for later",
+              icon: <SavedIcon width={20} height={20} color={colors.muted} />,
+              onPress: () => void handleItemChange(item.id, { saved_for_later: true }),
+              disabled,
+            },
+          ]
         : []),
       ...(item.checked && linkedInventories.length > 0
-        ? [{
-            label: "Add to inventory",
-            icon: <AddToInventoryIcon width={20} height={20} color={colors.inventory} />,
-            onPress: () => transfer.open([item]),
-            disabled: busy,
-          }]
+        ? [
+            {
+              label: "Add to inventory",
+              icon: <AddToInventoryIcon width={20} height={20} color={colors.inventory} />,
+              onPress: () => transfer.open([item]),
+              disabled: busy,
+            },
+          ]
         : []),
     ];
   }
@@ -234,188 +248,196 @@ export default function ListScreen() {
   const transferSubject = transfer.items?.length === 1 ? `"${transfer.items[0].name}"` : `${transfer.items?.length ?? 0} checked items`;
 
   return (
-    <SafeAreaView style={sharedStyles.screen}>
-      <CollapsibleTopBar
-        leading={<SpaceBackButton spaceId={list?.space_id} />}
-        trailing={list && <ResourcePinMenu resource={{ id: list.id, name: list.name, space_id: list.space_id, type: "list" }} />}
-        icon={<ListIcon width={26} height={26} color={colors.primary} />}
-        label={list?.space_name}
-        title={list?.name}
-        connection={
-          userId
-            ? {
-                refreshing: refreshing || pins.refreshing,
-                refreshError: refreshError ?? pins.refreshError,
-                ready: !!list && !loading && !error && !pins.loading && !pins.error,
-              }
-            : undefined
-        }
-        animatedStyle={compactHeaderStyle}
-      />
-
-      <ItemDetailsSheet
-        item={focusedItem}
-        resourceType="list"
-        status={focusedItem?.saved_for_later ? "Saved for later" : focusedItem?.checked ? "Purchased" : undefined}
-        actions={focusedItem ? getItemActions(focusedItem) : []}
-        disabled={busy || !list}
-        onClose={() => setFocusedItemId(null)}
-        onEdit={() => focusedItem && editor.open(focusedItem)}
-        onRemove={() => focusedItem && removal.open(focusedItem)}
-      />
-
-      <MessageDialog visible={message !== null} title={message?.title ?? ""} message={message?.message ?? ""} onClose={() => setMessage(null)} />
-
-      <MessageDialog
-        visible={removal.target !== null}
-        title="Remove item?"
-        message={`Remove "${removal.target?.name ?? ""}" from this list?`}
-        confirmLabel="Remove"
-        destructive
-        {...dialogState}
-        error={removal.error}
-        onConfirm={removal.confirm}
-        onClose={removal.close}
-      />
-
-      <MessageDialog
-        visible={sectionAction !== null}
-        title={restoringSection ? `${restoreLabel} items?` : `Remove ${sectionName} items?`}
-        message={
-          restoringSection
-            ? `All ${sectionName} items will be returned to the active list.`
-            : `All ${sectionName} items will be permanently removed from this list.`
-        }
-        confirmLabel={restoringSection ? restoreLabel : "Remove"}
-        destructive={sectionAction?.action === "remove"}
-        {...dialogState}
-        error={sectionConfirmation.error}
-        onConfirm={sectionConfirmation.confirm}
-        onClose={sectionConfirmation.close}
-      />
-
-      {list && (
-        <ResourceConnectionDialogs resourceId={list.id} resourceType="list" connections={connections} {...dialogState} onMatch={confirmMatch} />
-      )}
-
-      <SelectionDialog
-        visible={transfer.items !== null}
-        title={transfer.plan ? "Match items?" : "Add to inventory"}
-        description={
-          transfer.plan
-            ? `These items already exist in the inventory:\n\n${transfer.plan.matches
-                .map((match) => (match.list_name === match.inventory_name ? match.list_name : `${match.inventory_name} → ${match.list_name}`))
-                .join("\n")}\n\nConnect these items and complete the transfer?`
-            : `Transfer ${transferSubject} to an inventory and remove the transferred items from this list.${
-                transfer.items?.some((item) => item.notes) ? " When restocking existing items, their current notes are kept instead." : ""
-              }`
-        }
-        options={
-          transfer.plan
-            ? [{ id: transfer.plan.inventoryId, label: "Match & Transfer" }]
-            : linkedInventories.map((inventory) => ({ id: inventory.id, label: inventory.name }))
-        }
-        {...dialogState}
-        busy={mutating || transfer.pending}
-        error={transfer.error}
-        onSelect={(id) => void transfer.confirm(id)}
-        onClose={transfer.close}
-      />
-
-      {editor.draft && (
-        <ItemDialog
-          visible
-          title={editor.itemId ? "Edit item" : "Add item"}
-          draft={editor.draft}
-          suggestionScope={!editor.itemId && list && linkedInventories.length > 0 ? { resourceType: "list", resourceId: list.id } : undefined}
-          confirmLabel={editor.itemId ? "Save" : "Add"}
-          {...dialogState}
-          error={editor.error}
-          onChange={editor.changeDraft}
-          onConfirm={editor.save}
-          onClose={editor.close}
+    <ReorderProvider>
+      <SafeAreaView style={sharedStyles.screen}>
+        <CollapsibleTopBar
+          leading={<SpaceBackButton spaceId={list?.space_id} />}
+          trailing={list && <ResourceMenu resource={{ id: list.id, name: list.name, space_id: list.space_id, type: "list" }} />}
+          icon={<ListIcon width={26} height={26} color={accent.color} />}
+          label={list?.space_name}
+          title={list?.name}
+          connection={
+            userId
+              ? {
+                  refreshing: refreshing || pins.refreshing,
+                  refreshError: refreshError ?? pins.refreshError,
+                  error: error ?? pins.error,
+                  editingDisabled: !!(error || refreshError),
+                  ready: !!list && !loading && !pins.loading,
+                }
+              : undefined
+          }
+          collapseProgress={collapseProgress}
         />
-      )}
 
-      {loading ? (
-        <LoadingIndicator />
-      ) : error ? (
-        <Text style={[sharedStyles.subtitle, styles.subtitle]}>Error: {error}</Text>
-      ) : !userId ? (
-        <Text style={[sharedStyles.subtitle, styles.subtitle]}>Sign in to view this list.</Text>
-      ) : !list ? (
-        <Text style={[sharedStyles.subtitle, styles.subtitle]}>List not found.</Text>
-      ) : (
-        <Animated.ScrollView
-          ref={scrollRef}
-          style={sharedStyles.flexOne}
-          contentContainerStyle={sharedStyles.scrollContent}
-          onScroll={handleScroll}
-          scrollEventThrottle={16}
-          showsVerticalScrollIndicator={false}
-        >
-          {pins.message && <Text style={sharedStyles.errorText}>{pins.message}</Text>}
+        <ItemDetailsSheet
+          item={focusedItem}
+          resourceType="list"
+          status={focusedItem?.saved_for_later ? "Saved for later" : focusedItem?.checked ? "Purchased" : undefined}
+          actions={focusedItem ? getItemActions(focusedItem) : []}
+          disabled={busy || !list}
+          onClose={() => setFocusedItemId(null)}
+          onEdit={() => focusedItem && editor.open(focusedItem)}
+          onRemove={() => focusedItem && removal.open(focusedItem)}
+        />
 
-          <ResourceHeader
-            icon={<ListIcon width={22} height={22} color={colors.primary} />}
-            tone="list"
-            spaceName={list.space_name}
-            title={list.name}
-            onLayout={handleHeaderLayout}
+        <MessageDialog visible={message !== null} title={message?.title ?? ""} message={message?.message ?? ""} onClose={() => setMessage(null)} />
+
+        <MessageDialog
+          visible={removal.target !== null}
+          title="Remove item?"
+          message={`Remove "${removal.target?.name ?? ""}" from this list?`}
+          confirmLabel="Remove"
+          destructive
+          {...dialogState}
+          error={removal.error}
+          onConfirm={removal.confirm}
+          onClose={removal.close}
+        />
+
+        <MessageDialog
+          visible={sectionAction !== null}
+          title={restoringSection ? `${restoreLabel} items?` : `Remove ${sectionName} items?`}
+          message={
+            restoringSection
+              ? `All ${sectionName} items will be returned to the active list.`
+              : `All ${sectionName} items will be permanently removed from this list.`
+          }
+          confirmLabel={restoringSection ? restoreLabel : "Remove"}
+          destructive={sectionAction?.action === "remove"}
+          {...dialogState}
+          error={sectionConfirmation.error}
+          onConfirm={sectionConfirmation.confirm}
+          onClose={sectionConfirmation.close}
+        />
+
+        {list && (
+          <ResourceConnectionDialogs resourceId={list.id} resourceType="list" connections={connections} {...dialogState} onMatch={confirmMatch} />
+        )}
+
+        <SelectionDialog
+          visible={transfer.items !== null}
+          title={transfer.plan ? "Match items?" : "Add to inventory"}
+          description={
+            transfer.plan
+              ? `These items already exist in the inventory:\n\n${transfer.plan.matches
+                  .map((match) => (match.list_name === match.inventory_name ? match.list_name : `${match.inventory_name} → ${match.list_name}`))
+                  .join("\n")}\n\nConnect these items and complete the transfer?`
+              : `Transfer ${transferSubject} to an inventory and remove the transferred items from this list.${
+                  transfer.items?.some((item) => item.notes) ? " When restocking existing items, their current notes are kept instead." : ""
+                }`
+          }
+          options={
+            transfer.plan
+              ? [{ id: transfer.plan.inventoryId, label: "Match & Transfer" }]
+              : linkedInventories.map((inventory) => ({ id: inventory.id, label: inventory.name }))
+          }
+          {...dialogState}
+          busy={mutating || transfer.pending}
+          error={transfer.error}
+          onSelect={(id) => void transfer.confirm(id)}
+          onClose={transfer.close}
+        />
+
+        {editor.draft && (
+          <ItemDialog
+            visible
+            title={editor.itemId ? "Edit item" : "Add item"}
+            draft={editor.draft}
+            suggestionScope={!editor.itemId && list && linkedInventories.length > 0 ? { resourceType: "list", resourceId: list.id } : undefined}
+            confirmLabel={editor.itemId ? "Save" : "Add"}
+            {...dialogState}
+            error={editor.error}
+            onChange={editor.changeDraft}
+            onConfirm={editor.save}
+            onClose={editor.close}
           />
+        )}
 
-          <View style={sharedStyles.resourceSection}>
-            <ListProgress remaining={activeItems.length} checked={checkedItems.length} />
+        {loading ? (
+          <LoadingIndicator />
+        ) : error ? (
+          <LoadError error={error} retry={refresh} />
+        ) : !userId ? (
+          <Text style={[sharedStyles.subtitle, styles.subtitle]}>Sign in to view this list.</Text>
+        ) : !list ? (
+          <Text style={[sharedStyles.subtitle, styles.subtitle]}>List not found.</Text>
+        ) : (
+          <Animated.ScrollView
+            ref={scrollRef}
+            style={sharedStyles.flexOne}
+            contentContainerStyle={sharedStyles.scrollContent}
+            onScroll={handleScroll}
+            scrollEventThrottle={16}
+            showsVerticalScrollIndicator={false}
+          >
+            {pins.message && <Text style={sharedStyles.errorText}>{pins.message}</Text>}
 
-            <LinkedResourceCards
-              resources={linkedInventories}
-              onPress={(id) => router.replace({ pathname: "/inventories/[inventoryId]", params: { inventoryId: id } })}
+            <ResourceHeader
+              icon={<ListIcon width={38} height={38} color={accent.color} />}
+
+              spaceName={list.space_name}
+              title={list.name}
+              onLayout={handleHeaderLayout}
             />
-          </View>
 
-          {list.items.length === 0 ? (
-            <EmptyState title="Nothing here yet" hint="Add your first item" onPress={() => editor.open()} />
-          ) : (
-            <View style={styles.itemSections}>
-              {activeItems.length > 0 && <SectionHeading title="Active items" reorderable={activeItems.length > 1 && !busy} tapHint="Tap to expand" />}
+            <View style={sharedStyles.resourceSection}>
+              <ListProgress accent={accent} remaining={activeItems.length} checked={checkedItems.length} />
 
-              {activeItems.length > 0 ? (
-                <View style={[sharedStyles.itemGroup, styles.activeGroup]}>
-                  <SortableGroup
-                    data={activeItems}
-                    scrollRef={scrollRef}
-                    disabled={busy}
-                    holdToReorder
-                    onReorder={handleReorder}
-                    renderItem={renderItem}
-                  />
-                </View>
-              ) : (
-                <View style={styles.allChecked}>
-                  {checkedItems.length > 0 && <CheckmarkIcon width={24} height={24} color={colors.secondary} />}
-
-                  <Text style={sharedStyles.subtitle}>{totalItems === 0 ? "No active items." : "No remaining items."}</Text>
-                </View>
-              )}
-
-              {renderSection("checked", checkedItems)}
-
-              {renderSection("saved_for_later", savedItems)}
+              <LinkedResourceCards
+                resources={linkedInventories}
+                onPress={(id) => router.replace({ pathname: "/inventories/[inventoryId]", params: { inventoryId: id } })}
+              />
             </View>
-          )}
-        </Animated.ScrollView>
-      )}
-    </SafeAreaView>
+
+            {list.items.length === 0 ? (
+              <EmptyState title="Nothing here yet" hint="Add your first item" onPress={() => editor.open()} />
+            ) : (
+              <View style={styles.itemSections}>
+                {activeItems.length > 0 && (
+                  <SectionHeading title="Active items" reorderable={activeItems.length > 1 && !busy} tapHint="Tap to expand" />
+                )}
+
+                {activeItems.length > 0 ? (
+                  <View style={[sharedStyles.itemGroup, styles.activeGroup]}>
+                    <SortableGroup
+                      data={activeItems}
+                      scrollRef={scrollRef}
+                      disabled={busy}
+                      holdToReorder
+                      onReorder={handleReorder}
+                      renderItem={renderItem}
+                    />
+                  </View>
+                ) : (
+                  <View style={styles.allChecked}>
+                    {checkedItems.length > 0 && <CheckmarkIcon width={24} height={24} color={colors.secondary} />}
+
+                    <Text style={sharedStyles.subtitle}>{totalItems === 0 ? "No active items." : "No remaining items."}</Text>
+                  </View>
+                )}
+
+                {renderSection("checked", checkedItems)}
+
+                {renderSection("saved_for_later", savedItems)}
+              </View>
+            )}
+          </Animated.ScrollView>
+        )}
+      </SafeAreaView>
+    </ReorderProvider>
   );
 }
 
-const styles = StyleSheet.create({
-  subtitle: { marginTop: spacing.xs },
-  itemSections: { gap: spacing.md },
-  activeGroup: { ...sharedStyles.outline, borderColor: colors.listBorder },
-  secondaryGroup: { ...sharedStyles.itemGroup, ...sharedStyles.outline },
-  expandHint: { textAlign: "right", paddingHorizontal: spacing.sm },
-  allChecked: { alignItems: "center", paddingVertical: spacing.lg, gap: spacing.sm },
-  secondaryHeader: { ...sharedStyles.outline, borderRadius: radius.lg, paddingHorizontal: spacing.sm, backgroundColor: colors.surface },
-  checkedHeader: { backgroundColor: colors.spaceSurface, borderColor: colors.spaceBorder },
-});
+const useStyles = createThemedStyles(({ colors, sharedStyles }) =>
+  StyleSheet.create({
+    subtitle: { marginTop: spacing.xs },
+    itemSections: { gap: spacing.md },
+    activeGroup: { ...sharedStyles.outline, borderColor: colors.listBorder },
+    secondaryGroup: { ...sharedStyles.itemGroup, ...sharedStyles.outline },
+    expandHint: { textAlign: "right", paddingHorizontal: spacing.sm },
+    allChecked: { alignItems: "center", paddingVertical: spacing.lg, gap: spacing.sm },
+    secondaryHeader: { ...sharedStyles.outline, borderRadius: radius.lg, paddingHorizontal: spacing.sm, backgroundColor: colors.surface },
+    checkedHeader: { backgroundColor: colors.spaceSurface, borderColor: colors.spaceBorder },
+  }),
+);

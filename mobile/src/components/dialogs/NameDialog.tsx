@@ -7,7 +7,7 @@ export default function NameDialog({ value, onChangeText, ...dialog }: NameDialo
   const canSubmit = !!value.trim() && !dialog.busy && !dialog.disabled;
 
   return (
-    <Dialog {...dialog} confirmDisabled={!value.trim()}>
+    <Dialog {...dialog} form confirmDisabled={!value.trim()}>
       <FormInput
         placeholder="Name"
         value={value}

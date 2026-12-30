@@ -9,13 +9,15 @@ import Dialog from "@/components/dialogs/Dialog";
 import type { SpaceInvitation } from "@/features/spaces/api";
 import { getErrorMessage } from "@/lib/errors";
 
-import { colors } from "@/theme/colors";
-import { sharedStyles } from "@/theme/styles";
+import { createThemedStyles, useTheme } from "@/theme/styles";
 import { fontSize, radius, spacing } from "@/theme/tokens";
 
 type InvitationDialogProps = { invitation: SpaceInvitation; spaceName: string; onClose: () => void };
 
 export default function InvitationDialog({ invitation, spaceName, onClose }: InvitationDialogProps) {
+  const { colors, sharedStyles } = useTheme();
+  const styles = useStyles();
+
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -75,17 +77,19 @@ export default function InvitationDialog({ invitation, spaceName, onClose }: Inv
   );
 }
 
-const styles = StyleSheet.create({
-  codeCard: { ...sharedStyles.outlinedCard, ...sharedStyles.center, backgroundColor: colors.spaceSurface, borderColor: colors.spaceBorder },
-  code: { fontSize: fontSize.heading, fontWeight: "700", color: colors.secondary, textAlign: "center", letterSpacing: 1 },
-  inline: { ...sharedStyles.row, gap: spacing.sm },
-  action: {
-    ...sharedStyles.button,
-    ...sharedStyles.row,
-    ...sharedStyles.outline,
-    gap: spacing.sm,
-    borderRadius: radius.sm,
-    backgroundColor: colors.spaceSurface,
-    borderColor: colors.spaceBorder,
-  },
-});
+const useStyles = createThemedStyles(({ colors, sharedStyles }) =>
+  StyleSheet.create({
+    codeCard: { ...sharedStyles.outlinedCard, ...sharedStyles.center, backgroundColor: colors.spaceSurface, borderColor: colors.spaceBorder },
+    code: { fontSize: fontSize.heading, fontWeight: "700", color: colors.secondary, textAlign: "center", letterSpacing: 1 },
+    inline: { ...sharedStyles.row, gap: spacing.sm },
+    action: {
+      ...sharedStyles.button,
+      ...sharedStyles.row,
+      ...sharedStyles.outline,
+      gap: spacing.sm,
+      borderRadius: radius.sm,
+      backgroundColor: colors.spaceSurface,
+      borderColor: colors.spaceBorder,
+    },
+  }),
+);

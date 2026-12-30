@@ -1,25 +1,26 @@
 import type { ReactNode } from "react";
 import { StyleSheet, Text, View } from "react-native";
 
-import { colors } from "@/theme/colors";
-import { sharedStyles } from "@/theme/styles";
+import { createThemedStyles, useTheme } from "@/theme/styles";
 import { spacing } from "@/theme/tokens";
 
 type StatCardProps = { label: string; value: number; icon: ReactNode; color?: string; backgroundColor?: string; borderColor?: string };
 
-export default function StatCard({
-  label,
-  value,
-  icon,
-  color = colors.text,
-  backgroundColor = colors.surface,
-  borderColor = colors.border,
-}: StatCardProps) {
+export default function StatCard({ label, value, icon, color, backgroundColor, borderColor }: StatCardProps) {
+  const { colors, sharedStyles } = useTheme();
+  const styles = useStyles();
+
   return (
-    <View style={[sharedStyles.outlinedCard, styles.card, { backgroundColor, borderColor }]}>
+    <View
+      style={[
+        sharedStyles.outlinedCard,
+        styles.card,
+        { backgroundColor: backgroundColor ?? colors.surface, borderColor: borderColor ?? colors.border },
+      ]}
+    >
       <View style={sharedStyles.rowBetween}>
         {icon}
-        <Text style={[styles.value, { color }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.65}>
+        <Text style={[styles.value, { color: color ?? colors.text }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.65}>
           {value}
         </Text>
       </View>
@@ -30,7 +31,9 @@ export default function StatCard({
   );
 }
 
-const styles = StyleSheet.create({
-  card: { flex: 1, minWidth: 0, padding: spacing.sm, gap: spacing.xs },
-  value: { ...sharedStyles.title, fontSize: 24, flex: 1, minWidth: 0, textAlign: "center", fontVariant: ["tabular-nums"] },
-});
+const useStyles = createThemedStyles(({ sharedStyles }) =>
+  StyleSheet.create({
+    card: { flex: 1, minWidth: 0, padding: spacing.sm, gap: spacing.xs },
+    value: { ...sharedStyles.title, fontSize: 24, flex: 1, minWidth: 0, textAlign: "center", fontVariant: ["tabular-nums"] },
+  }),
+);

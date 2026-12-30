@@ -9,8 +9,7 @@ import { AddIcon, CloseIcon, OpenFolderIcon } from "@/icons";
 import DropdownMenu from "@/components/ui/DropdownMenu";
 import { deleteAction, editAction } from "@/components/ui/menuActions";
 
-import { colors } from "@/theme/colors";
-import { sharedStyles } from "@/theme/styles";
+import { createThemedStyles, useTheme } from "@/theme/styles";
 import { navigation, radius, spacing } from "@/theme/tokens";
 
 type InventoryFolderPanelProps = {
@@ -38,6 +37,9 @@ export default function InventoryFolderPanel({
   onDelete,
   onClose,
 }: InventoryFolderPanelProps) {
+  const { colors, sharedStyles } = useTheme();
+  const styles = useStyles();
+
   return (
     <Animated.View entering={FadeIn.duration(150)} style={styles.overlay}>
       <Pressable style={StyleSheet.absoluteFill} onPress={onClose} disabled={navigationDisabled} />
@@ -75,28 +77,38 @@ export default function InventoryFolderPanel({
   );
 }
 
-const styles = StyleSheet.create({
-  overlay: {
-    ...StyleSheet.absoluteFill,
-    backgroundColor: colors.overlay,
-    justifyContent: "center",
-    alignItems: "center",
-    padding: spacing.md,
-    paddingBottom: navigation.height + spacing.lg,
-    zIndex: 10,
-  },
-  panel: { ...sharedStyles.card, width: "100%", maxWidth: 500, maxHeight: "85%", borderWidth: 1, borderColor: colors.folderBorder, gap: spacing.md },
-  header: {
-    ...sharedStyles.row,
-    ...sharedStyles.outline,
-    backgroundColor: colors.folderSurface,
-    borderColor: colors.folderBorder,
-    borderRadius: radius.lg,
-    padding: spacing.sm,
-    gap: spacing.xs,
-  },
-  caption: { color: colors.folderMuted },
-  content: { flexGrow: 0, flexShrink: 1 },
-  contentInner: { gap: spacing.sm },
-  addButton: { ...sharedStyles.primaryButton, ...sharedStyles.row, justifyContent: "center", gap: spacing.sm, backgroundColor: colors.folder },
-});
+const useStyles = createThemedStyles(({ colors, sharedStyles }) =>
+  StyleSheet.create({
+    overlay: {
+      ...StyleSheet.absoluteFill,
+      backgroundColor: colors.overlay,
+      justifyContent: "center",
+      alignItems: "center",
+      padding: spacing.md,
+      paddingBottom: navigation.height + spacing.lg,
+      zIndex: 10,
+    },
+    panel: {
+      ...sharedStyles.card,
+      width: "100%",
+      maxWidth: 500,
+      maxHeight: "85%",
+      borderWidth: 1,
+      borderColor: colors.folderBorder,
+      gap: spacing.md,
+    },
+    header: {
+      ...sharedStyles.row,
+      ...sharedStyles.outline,
+      backgroundColor: colors.folderSurface,
+      borderColor: colors.folderBorder,
+      borderRadius: radius.lg,
+      padding: spacing.sm,
+      gap: spacing.xs,
+    },
+    caption: { color: colors.folderMuted },
+    content: { flexGrow: 0, flexShrink: 1 },
+    contentInner: { gap: spacing.sm },
+    addButton: { ...sharedStyles.primaryButton, ...sharedStyles.row, justifyContent: "center", gap: spacing.sm, backgroundColor: colors.folder },
+  }),
+);

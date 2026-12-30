@@ -1,22 +1,27 @@
 import { StyleSheet, Text, View } from "react-native";
 
+import Animated, { useAnimatedStyle, withTiming } from "react-native-reanimated";
 import { CheckmarkIcon } from "@/icons";
 
-import { colors } from "@/theme/colors";
-import { sharedStyles } from "@/theme/styles";
+import { createThemedStyles, useTheme } from "@/theme/styles";
 import { spacing } from "@/theme/tokens";
 
-type ListProgressProps = { remaining: number; checked: number };
+type ListProgressProps = { accent: { color: string; backgroundColor: string; borderColor: string }; remaining: number; checked: number };
 
-export default function ListProgress({ remaining, checked }: ListProgressProps) {
+export default function ListProgress({ accent, remaining, checked }: ListProgressProps) {
+  const { colors, sharedStyles } = useTheme();
+  const styles = useStyles();
+
   const total = remaining + checked;
   const progress = total > 0 ? checked / total : 0;
 
+  const fillStyle = useAnimatedStyle(() => ({ transform: [{ scaleX: withTiming(progress, { duration: 180 }) }] }));
+
   return (
-    <View style={[sharedStyles.outlinedCard, styles.card]}>
-      <View style={sharedStyles.rowBetween}>
+    <View style={[sharedStyles.outlinedCard, styles.card, { backgroundColor: accent.backgroundColor, borderColor: accent.borderColor }]}>
+      <View style={[sharedStyles.rowBetween, { flexWrap: "wrap", gap: spacing.xs }]}>
         <View style={sharedStyles.rowSmall}>
-          <Text style={styles.remaining}>{remaining}</Text>
+          <Text style={[styles.remaining, { color: accent.color }]}>{remaining}</Text>
           <Text style={sharedStyles.itemTitle}>remaining</Text>
         </View>
 
@@ -28,17 +33,19 @@ export default function ListProgress({ remaining, checked }: ListProgressProps) 
         </View>
       </View>
 
-      <View style={styles.track}>
-        <View style={[styles.fill, { width: `${progress * 100}%` }]} />
+      <View style={[styles.track, { backgroundColor: accent.borderColor }]}>
+        <Animated.View style={[styles.fill, fillStyle]} />
       </View>
     </View>
   );
 }
 
-const styles = StyleSheet.create({
-  card: { padding: spacing.md, gap: spacing.sm, backgroundColor: colors.listSurface, borderColor: colors.listBorder },
-  checked: { gap: spacing.xs },
-  remaining: { ...sharedStyles.title, fontSize: 24, color: colors.primary },
-  track: { height: 6, backgroundColor: colors.listBorder, borderRadius: 3, overflow: "hidden" },
-  fill: { height: "100%", backgroundColor: colors.secondary, borderRadius: 3 },
-});
+const useStyles = createThemedStyles(({ colors, sharedStyles }) =>
+  StyleSheet.create({
+    card: { padding: spacing.md, gap: spacing.sm },
+    checked: { gap: spacing.xs },
+    remaining: { ...sharedStyles.title, fontSize: 24 },
+    track: { height: 6, borderRadius: 3, overflow: "hidden" },
+    fill: { transformOrigin: "left center", height: "100%", backgroundColor: colors.secondary, borderRadius: 3 },
+  }),
+);

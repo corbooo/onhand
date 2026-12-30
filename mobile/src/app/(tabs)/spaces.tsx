@@ -1,3 +1,4 @@
+import LoadError from "@/components/ui/LoadError";
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import Animated from "react-native-reanimated";
@@ -21,14 +22,16 @@ import { useSpaces } from "@/features/spaces/hooks/useSpaces";
 import { createSpace, joinSpace } from "@/features/spaces/api";
 import { getErrorMessage } from "@/lib/errors";
 
-import { colors } from "@/theme/colors";
-import { sharedStyles } from "@/theme/styles";
+import { createThemedStyles, useTheme } from "@/theme/styles";
 import { radius, spacing } from "@/theme/tokens";
 
 export default function SpacesScreen() {
+  const { colors, sharedStyles } = useTheme();
+  const styles = useStyles();
+
   const router = useRouter();
-  const { spaces, loading, refreshing, error, refreshError, userId } = useSpaces();
-  const { handleScroll, handleHeaderLayout, compactHeaderStyle } = useCollapsibleTopBar();
+  const { spaces, loading, refreshing, error, refreshError, userId, refresh } = useSpaces();
+  const { handleScroll, handleHeaderLayout, collapseProgress } = useCollapsibleTopBar();
 
   const personalSpace = spaces.find((space) => space.is_personal);
   const sharedSpaces = spaces.filter((space) => !space.is_personal);
@@ -75,8 +78,8 @@ export default function SpacesScreen() {
       <CollapsibleTopBar
         title="Spaces"
         icon={<SpacesIcon width={26} height={26} color={colors.secondary} />}
-        connection={userId ? { refreshing, refreshError, ready: !loading && !error } : undefined}
-        animatedStyle={compactHeaderStyle}
+        connection={userId ? { refreshing, refreshError, error, editingDisabled: !!(error || refreshError), ready: !loading } : undefined}
+        collapseProgress={collapseProgress}
       />
 
       <NameDialog
@@ -124,7 +127,7 @@ export default function SpacesScreen() {
       >
         <PageHeader
           title="Spaces"
-          subtitle="Everything, organized."
+
           icon={<SpacesIcon width={36} height={36} color={colors.secondary} />}
           onLayout={handleHeaderLayout}
         />
@@ -140,11 +143,10 @@ export default function SpacesScreen() {
             variant="page"
           />
         ) : error ? (
-          <Text style={sharedStyles.errorText}>{error}</Text>
+          <LoadError error={error} retry={refresh} />
         ) : (
           <>
             <View style={sharedStyles.pageSection}>
-              <Text style={sharedStyles.sectionLabel}>Your workspace</Text>
               {personalSpace ? (
                 <SpaceCard space={personalSpace} featured expanded />
               ) : (
@@ -194,15 +196,17 @@ export default function SpacesScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  page: { flexGrow: 1 },
-  joinButton: {
-    ...sharedStyles.button,
-    ...sharedStyles.row,
-    ...sharedStyles.outline,
-    gap: spacing.sm,
-    borderColor: colors.spaceBorder,
-    backgroundColor: colors.spaceSurface,
-  },
-  createButton: { ...sharedStyles.iconTarget, borderRadius: radius.sm, backgroundColor: colors.primary },
-});
+const useStyles = createThemedStyles(({ colors, sharedStyles }) =>
+  StyleSheet.create({
+    page: { flexGrow: 1 },
+    joinButton: {
+      ...sharedStyles.button,
+      ...sharedStyles.row,
+      ...sharedStyles.outline,
+      gap: spacing.sm,
+      borderColor: colors.spaceBorder,
+      backgroundColor: colors.spaceSurface,
+    },
+    createButton: { ...sharedStyles.iconTarget, borderRadius: radius.sm, backgroundColor: colors.primary },
+  }),
+);

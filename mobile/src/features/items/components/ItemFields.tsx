@@ -7,8 +7,7 @@ import FormInput from "@/components/ui/FormInput";
 import type { ItemDraft, ItemSuggestionScope } from "@/features/items/types";
 import ItemNameField from "@/features/items/components/ItemNameField";
 
-import { colors } from "@/theme/colors";
-import { sharedStyles } from "@/theme/styles";
+import { useTheme } from "@/theme/styles";
 
 type ItemFieldsProps<T extends ItemDraft> = {
   draft: T;
@@ -27,6 +26,8 @@ export default function ItemFields<T extends ItemDraft>({
   children,
   suggestionScope,
 }: ItemFieldsProps<T>) {
+  const { colors, sharedStyles } = useTheme();
+
   function updateField(key: keyof ItemDraft, value: string) {
     onChange({ ...draft, [key]: value });
   }

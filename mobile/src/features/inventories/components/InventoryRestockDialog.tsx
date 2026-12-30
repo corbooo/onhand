@@ -4,7 +4,7 @@ import Dialog, { type FormDialogProps } from "@/components/dialogs/Dialog";
 import FormInput from "@/components/ui/FormInput";
 import type { InventoryItem } from "@/features/inventories/types";
 
-import { sharedStyles } from "@/theme/styles";
+import { useTheme } from "@/theme/styles";
 
 type InventoryRestockDialogProps = FormDialogProps & {
   item: InventoryItem;
@@ -14,6 +14,8 @@ type InventoryRestockDialogProps = FormDialogProps & {
 };
 
 export default function InventoryRestockDialog({ item, listName, quantity, onChangeQuantity, ...dialog }: InventoryRestockDialogProps) {
+  const { sharedStyles } = useTheme();
+
   return (
     <Dialog {...dialog}>
       <Text style={sharedStyles.paragraph}>

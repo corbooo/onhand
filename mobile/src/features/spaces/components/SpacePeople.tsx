@@ -22,13 +22,15 @@ import { liveReadKeys } from "@/hooks/useRealtimeRead";
 
 import { getErrorMessage } from "@/lib/errors";
 
-import { colors } from "@/theme/colors";
-import { sharedStyles } from "@/theme/styles";
+import { createThemedStyles, useTheme } from "@/theme/styles";
 import { spacing } from "@/theme/tokens";
 
 type SpacePeopleProps = { spaceId: string; spaceName: string; userId: string; isOwner: boolean };
 
 export default function SpacePeople({ spaceId, spaceName, userId, isOwner }: SpacePeopleProps) {
+  const { colors, sharedStyles } = useTheme();
+  const styles = useStyles();
+
   const [generated, setGenerated] = useState<SpaceInvitation | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
 
@@ -146,7 +148,9 @@ export default function SpacePeople({ spaceId, spaceName, userId, isOwner }: Spa
   );
 }
 
-const styles = StyleSheet.create({
-  inviteButton: { ...sharedStyles.button, ...sharedStyles.row, gap: spacing.sm, backgroundColor: colors.spaceSurface },
-  empty: { ...sharedStyles.center, padding: spacing.md, gap: spacing.sm },
-});
+const useStyles = createThemedStyles(({ colors, sharedStyles }) =>
+  StyleSheet.create({
+    inviteButton: { ...sharedStyles.button, ...sharedStyles.row, gap: spacing.sm, backgroundColor: colors.spaceSurface },
+    empty: { ...sharedStyles.center, padding: spacing.md, gap: spacing.sm },
+  }),
+);

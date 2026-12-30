@@ -2,12 +2,11 @@ import { useState } from "react";
 import type { ReactNode } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import type { StyleProp, ViewStyle } from "react-native";
-import Animated, { useAnimatedStyle, withTiming } from "react-native-reanimated";
+import Animated, { FadeIn, useAnimatedStyle, withTiming } from "react-native-reanimated";
 
 import { ForwardIcon } from "@/icons";
 
-import { colors } from "@/theme/colors";
-import { sharedStyles } from "@/theme/styles";
+import { useTheme } from "@/theme/styles";
 import { fontSize, layout, spacing } from "@/theme/tokens";
 
 type CollapsibleSectionProps = {
@@ -25,12 +24,15 @@ export default function CollapsibleSection({
   title,
   defaultExpanded = true,
   headerStyle,
-  accentColor = colors.muted,
+  accentColor: customAccent,
   compact = false,
   icon,
   action,
   children,
 }: CollapsibleSectionProps) {
+  const { colors, sharedStyles } = useTheme();
+
+  const accentColor = customAccent ?? colors.muted;
   const [expanded, setExpanded] = useState(defaultExpanded);
 
   const arrowStyle = useAnimatedStyle(() => ({ transform: [{ rotate: withTiming(expanded ? "90deg" : "0deg", { duration: 180 }) }] }));
@@ -51,7 +53,11 @@ export default function CollapsibleSection({
         {action}
       </View>
 
-      {expanded && <View style={sharedStyles.section}>{children}</View>}
+      {expanded && (
+        <Animated.View entering={FadeIn.duration(135)} style={sharedStyles.section}>
+          {children}
+        </Animated.View>
+      )}
     </View>
   );
 }

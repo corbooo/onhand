@@ -1,14 +1,20 @@
 import type { ReactNode } from "react";
 import type { LayoutChangeEvent } from "react-native";
 import { StyleSheet, Text, View } from "react-native";
-import Animated, { Extrapolation, interpolate, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue } from "react-native-reanimated";
+import Animated, {
+  Extrapolation,
+  interpolate,
+  useDerivedValue,
+  useAnimatedScrollHandler,
+  useAnimatedStyle,
+  useSharedValue,
+} from "react-native-reanimated";
 
 import ConnectionIndicator from "@/components/ui/ConnectionIndicator";
 import type { ConnectionIndicatorProps } from "@/components/ui/ConnectionIndicator";
 
-import { colors } from "@/theme/colors";
-import { sharedStyles } from "@/theme/styles";
-import { layout, radius, spacing } from "@/theme/tokens";
+import { createThemedStyles, useTheme } from "@/theme/styles";
+import { layout, spacing } from "@/theme/tokens";
 
 export function useCollapsibleTopBar() {
   const scrollY = useSharedValue(0);
@@ -25,14 +31,11 @@ export function useCollapsibleTopBar() {
     },
   });
 
-  const compactHeaderStyle = useAnimatedStyle(() => ({
-    opacity:
-      headerBottom.value > 0
-        ? interpolate(scrollY.value, [Math.max(0, headerBottom.value - 48), headerBottom.value], [0, 1], Extrapolation.CLAMP)
-        : 0,
-  }));
+  const collapseProgress = useDerivedValue(() =>
+    headerBottom.value > 0 ? interpolate(scrollY.value, [Math.max(0, headerBottom.value - 48), headerBottom.value], [0, 1], Extrapolation.CLAMP) : 0,
+  );
 
-  return { handleScroll, handleHeaderLayout, compactHeaderStyle };
+  return { handleScroll, handleHeaderLayout, collapseProgress };
 }
 
 type CollapsibleTopBarProps = {
@@ -43,17 +46,22 @@ type CollapsibleTopBarProps = {
   connection?: ConnectionIndicatorProps;
   leading?: ReactNode;
   trailing?: ReactNode;
-  animatedStyle: ReturnType<typeof useCollapsibleTopBar>["compactHeaderStyle"];
+  collapseProgress: ReturnType<typeof useCollapsibleTopBar>["collapseProgress"];
 };
 
-export default function CollapsibleTopBar({ icon, title, label, summary, connection, leading, trailing, animatedStyle }: CollapsibleTopBarProps) {
+export default function CollapsibleTopBar({ icon, title, label, summary, connection, leading, trailing, collapseProgress }: CollapsibleTopBarProps) {
+  const { sharedStyles } = useTheme();
+  const styles = useStyles();
+
+  const titleStyle = useAnimatedStyle(() => ({ opacity: collapseProgress.value }));
+
   return (
     <View style={[styles.topBar, !leading && styles.tabBar]}>
       {leading}
 
       {title && (
-        <Animated.View style={[styles.content, animatedStyle]}>
-          <View style={styles.icon}>{icon}</View>
+        <Animated.View style={[styles.content, titleStyle]}>
+          {!leading && <View style={styles.icon}>{icon}</View>}
 
           <View style={styles.details}>
             {label && (
@@ -75,16 +83,23 @@ export default function CollapsibleTopBar({ icon, title, label, summary, connect
         </Animated.View>
       )}
 
-      {connection && <ConnectionIndicator {...connection} />}
+      {connection && (
+        <View pointerEvents="none" style={styles.status}>
+          <ConnectionIndicator {...connection} />
+        </View>
+      )}
       {trailing}
     </View>
   );
 }
 
-const styles = StyleSheet.create({
-  topBar: { ...sharedStyles.row, gap: spacing.sm, minHeight: 64 },
-  tabBar: { minHeight: layout.touchTarget },
-  content: { ...sharedStyles.row, flex: 1, minWidth: 0, gap: spacing.md },
-  icon: { ...sharedStyles.center, ...sharedStyles.outline, width: 44, height: 44, backgroundColor: colors.surface, borderRadius: radius.sm },
-  details: { ...sharedStyles.itemDetails, gap: 2 },
-});
+const useStyles = createThemedStyles(({ sharedStyles }) =>
+  StyleSheet.create({
+    status: { marginLeft: "auto", flexShrink: 0 },
+    topBar: { ...sharedStyles.row, gap: spacing.sm, minHeight: 52 },
+    tabBar: { minHeight: layout.touchTarget },
+    content: { ...sharedStyles.row, flex: 1, minWidth: 0, gap: spacing.xs },
+    icon: { ...sharedStyles.center },
+    details: { ...sharedStyles.itemDetails, gap: 2 },
+  }),
+);

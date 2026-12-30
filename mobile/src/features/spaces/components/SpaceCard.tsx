@@ -5,25 +5,18 @@ import { ForwardIcon, OwnerIcon, PersonalIcon, SharedIcon } from "@/icons";
 
 import type { Space } from "@/features/spaces/api";
 
-import { colors } from "@/theme/colors";
-import { sharedStyles } from "@/theme/styles";
-import { radius, spacing } from "@/theme/tokens";
+import { createThemedStyles, useTheme } from "@/theme/styles";
+import { spacing } from "@/theme/tokens";
 
 type SpaceCardProps = { space: Space; featured?: boolean; expanded?: boolean };
 
 export default function SpaceCard({ space, featured = false, expanded = false }: SpaceCardProps) {
+  const { colors, sharedStyles } = useTheme();
+  const styles = useStyles();
+
   const Icon = space.is_personal ? PersonalIcon : SharedIcon;
   const name = space.is_personal ? "Personal Space" : space.name;
-  const description = space.is_personal
-    ? expanded
-      ? "Your lists and inventories, all in one place."
-      : "Your private workspace"
-    : space.is_owner === true
-      ? "Owner"
-      : space.is_owner === false
-        ? "Member"
-        : "Shared workspace";
-
+  const description = space.is_owner ? "Owner" : space.is_owner === false ? "Member" : "Shared";
   const iconSize = expanded ? 36 : 32;
   const arrowSize = expanded ? 20 : 16;
 
@@ -31,16 +24,18 @@ export default function SpaceCard({ space, featured = false, expanded = false }:
   const arrow = <ForwardIcon width={arrowSize} height={arrowSize} color={featured ? colors.secondary : colors.muted} />;
 
   const details = (
-    <View style={featured ? styles.details : sharedStyles.itemDetails}>
-      <Text style={expanded ? sharedStyles.title : featured ? sharedStyles.sectionTitle : sharedStyles.itemTitle} numberOfLines={2}>
+    <View style={sharedStyles.itemDetails}>
+      <Text style={expanded ? sharedStyles.sectionTitle : sharedStyles.itemTitle} numberOfLines={2}>
         {name}
       </Text>
 
-      <View style={styles.description}>
-        {!space.is_personal && space.is_owner === true && <OwnerIcon width={14} height={14} color={colors.primary} />}
+      {!space.is_personal && (
+        <View style={styles.description}>
+          {space.is_owner === true && <OwnerIcon width={14} height={14} color={colors.primary} />}
 
-        <Text style={[expanded ? sharedStyles.subtitle : sharedStyles.caption, featured && styles.featuredCaption]}>{description}</Text>
-      </View>
+          <Text style={sharedStyles.caption}>{description}</Text>
+        </View>
+      )}
     </View>
   );
 
@@ -49,37 +44,26 @@ export default function SpaceCard({ space, featured = false, expanded = false }:
       <Pressable
         style={StyleSheet.flatten([
           sharedStyles.outlinedCard,
-          featured ? sharedStyles.workspaceTile : styles.compact,
+          styles.compact,
+          featured && sharedStyles.workspaceTile,
           featured && styles.featured,
           expanded && styles.expanded,
         ])}
       >
-        {featured ? (
-          <>
-            <View style={sharedStyles.rowBetween}>
-              {icon}
-              {arrow}
-            </View>
-            {details}
-          </>
-        ) : (
-          <>
-            <View style={styles.icon}>{icon}</View>
-            {details}
-            {arrow}
-          </>
-        )}
+        {icon}
+        {details}
+        {(!featured || expanded) && arrow}
       </Pressable>
     </Link>
   );
 }
 
-const styles = StyleSheet.create({
-  featured: { backgroundColor: colors.spaceSurface, borderColor: colors.spaceBorder },
-  expanded: { minHeight: 160 },
-  featuredCaption: { color: colors.spaceMuted },
-  compact: { ...sharedStyles.row, gap: spacing.md },
-  icon: { ...sharedStyles.iconTarget, borderRadius: radius.sm, backgroundColor: colors.spaceSurface },
-  description: { ...sharedStyles.row, gap: spacing.xs },
-  details: { gap: spacing.xs },
-});
+const useStyles = createThemedStyles(({ colors, sharedStyles }) =>
+  StyleSheet.create({
+    featured: { backgroundColor: colors.spaceSurface, borderColor: colors.spaceBorder },
+    expanded: { minHeight: 84 },
+
+    compact: { ...sharedStyles.row, gap: spacing.sm },
+    description: { ...sharedStyles.row, gap: spacing.xs },
+  }),
+);

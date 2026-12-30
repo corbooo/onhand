@@ -3,10 +3,11 @@ import Sortable from "react-native-sortables";
 
 import { DragIcon } from "@/icons";
 
-import { colors } from "@/theme/colors";
-import { sharedStyles } from "@/theme/styles";
+import { useTheme } from "@/theme/styles";
 
 export default function DragHandle() {
+  const { colors, sharedStyles } = useTheme();
+
   return (
     <Sortable.Handle>
       <View style={[sharedStyles.iconTarget, { width: 56 }]}>

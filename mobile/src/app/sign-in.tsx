@@ -12,11 +12,13 @@ import MessageDialog from "@/components/dialogs/MessageDialog";
 
 import { supabase } from "@/lib/supabase";
 
-import { colors } from "@/theme/colors";
-import { sharedStyles } from "@/theme/styles";
+import { createThemedStyles, useTheme } from "@/theme/styles";
 import { spacing } from "@/theme/tokens";
 
 export default function SignInScreen() {
+  const { colors, sharedStyles } = useTheme();
+  const styles = useStyles();
+
   const router = useRouter();
 
   const [isSignUp, setIsSignUp] = useState(false);
@@ -119,10 +121,7 @@ export default function SignInScreen() {
             <View style={styles.hero}>
               <OnHandWordmark width="100%" height={76} />
 
-              <Text style={[sharedStyles.title, sharedStyles.centeredText]}>{isSignUp ? "Make it yours." : "Welcome back."}</Text>
-              <Text style={[sharedStyles.paragraph, sharedStyles.centeredText]}>
-                {isSignUp ? "A little more organized. A little more you." : "Everything you need, right where you left it."}
-              </Text>
+              <Text style={[sharedStyles.title, sharedStyles.centeredText]}>{isSignUp ? "Create account" : "Sign in"}</Text>
             </View>
 
             <TextInput
@@ -178,20 +177,22 @@ export default function SignInScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  content: { flexGrow: 1, justifyContent: "center", alignItems: "center", paddingVertical: spacing.lg },
-  form: { width: "100%", maxWidth: 400, gap: spacing.md },
-  hero: { alignItems: "center", gap: spacing.sm, marginBottom: spacing.md },
-  separator: { flexDirection: "row", alignItems: "center", gap: spacing.md },
-  separatorLine: { flex: 1, height: 1, backgroundColor: colors.border },
-  googleButton: {
-    ...sharedStyles.button,
-    ...sharedStyles.row,
-    ...sharedStyles.outline,
-    justifyContent: "center",
-    gap: spacing.md,
-    backgroundColor: colors.surface,
-  },
-  googleIcon: { width: 20, height: 20 },
-  switchButton: { paddingVertical: spacing.sm },
-});
+const useStyles = createThemedStyles(({ colors, sharedStyles }) =>
+  StyleSheet.create({
+    content: { flexGrow: 1, justifyContent: "center", alignItems: "center", paddingVertical: spacing.lg },
+    form: { width: "100%", maxWidth: 400, gap: spacing.md },
+    hero: { alignItems: "center", gap: spacing.sm, marginBottom: spacing.md },
+    separator: { flexDirection: "row", alignItems: "center", gap: spacing.md },
+    separatorLine: { flex: 1, height: 1, backgroundColor: colors.border },
+    googleButton: {
+      ...sharedStyles.button,
+      ...sharedStyles.row,
+      ...sharedStyles.outline,
+      justifyContent: "center",
+      gap: spacing.md,
+      backgroundColor: colors.surface,
+    },
+    googleIcon: { width: 20, height: 20 },
+    switchButton: { paddingVertical: spacing.sm },
+  }),
+);

@@ -1,12 +1,13 @@
-import { Pressable } from "react-native";
+import { Pressable, Text } from "react-native";
 import { useRouter } from "expo-router";
 
 import { BackIcon } from "@/icons";
 
-import { colors } from "@/theme/colors";
-import { sharedStyles } from "@/theme/styles";
+import { useTheme } from "@/theme/styles";
 
 export default function SpaceBackButton({ spaceId }: { spaceId?: string }) {
+  const { colors, sharedStyles } = useTheme();
+
   const router = useRouter();
 
   function goBack() {
@@ -20,8 +21,9 @@ export default function SpaceBackButton({ spaceId }: { spaceId?: string }) {
   }
 
   return (
-    <Pressable style={sharedStyles.backTarget} onPress={goBack}>
-      <BackIcon width={20} height={20} color={colors.muted} />
+    <Pressable style={[sharedStyles.row, { height: 48, gap: 2 }]} onPress={goBack}>
+      <BackIcon width={20} height={20} color={colors.secondary} />
+      <Text style={sharedStyles.actionText}>Back</Text>
     </Pressable>
   );
 }

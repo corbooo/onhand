@@ -1,72 +1,81 @@
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
+import Animated, { useSharedValue, useAnimatedStyle, withDelay, withTiming, cancelAnimation } from "react-native-reanimated";
 import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
-import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
 
-import { SyncIcon, SyncErrorIcon, WarningIcon } from "@/icons";
-
-import { colors } from "@/theme/colors";
-import { sharedStyles } from "@/theme/styles";
+import { SyncIcon, SyncErrorIcon } from "@/icons";
+import { createThemedStyles, useTheme } from "@/theme/styles";
 import { spacing } from "@/theme/tokens";
 
-export type ConnectionIndicatorProps = { refreshing: boolean; refreshError: string | null; ready: boolean };
+export type ConnectionIndicatorProps = {
+  refreshing: boolean;
+  refreshError: string | null;
+  error: string | null;
+  editingDisabled: boolean;
+  ready: boolean;
+};
 
-const SUCCESS_DURATION = 1_800;
+export default function ConnectionIndicator({ refreshing, refreshError, error, editingDisabled, ready }: ConnectionIndicatorProps) {
+  const { colors } = useTheme();
+  const styles = useStyles();
 
-export default function ConnectionIndicator({ refreshing, refreshError, ready }: ConnectionIndicatorProps) {
-  const [showSuccess, setShowSuccess] = useState(false);
+  // A failed refresh can leave a usable cached copy. A failed initial load cannot.
+  const failed = !!error;
+  const cached = !failed && !!refreshError;
+  const pending = !failed && !cached && (refreshing || !ready);
+  const label = failed ? "Sync failed" : cached ? "Saved copy" : pending ? "Syncing" : "Up to date";
+  const color = failed ? colors.danger : cached ? colors.folder : pending ? colors.muted : colors.secondary;
+
+  const connected = !failed && !cached && !pending && !editingDisabled;
+  const opacity = useSharedValue(1);
+  const fade = useAnimatedStyle(() => ({ opacity: opacity.value }));
 
   useEffect(() => {
-    if (refreshing || refreshError || !ready) {
-      setShowSuccess(false);
-      return;
-    }
-
-    setShowSuccess(true);
-
-    const timer = setTimeout(() => setShowSuccess(false), SUCCESS_DURATION);
-
-    return () => clearTimeout(timer);
-  }, [refreshing, refreshError, ready]);
-
-  const status = refreshing ? "syncing" : refreshError ? "saved" : ready && showSuccess ? "synced" : null;
-
-  const color = status === "syncing" ? colors.folder : status === "synced" ? colors.secondary : colors.muted;
-
-  const label = status === "syncing" ? "Syncing" : status === "synced" ? "Up to date" : "Saved data";
+    opacity.value = 1;
+    if (connected) opacity.value = withDelay(1000, withTiming(0, { duration: 220 }));
+    return () => cancelAnimation(opacity);
+  }, [connected, opacity]);
 
   return (
-    <View style={styles.slot} pointerEvents="none">
-      {status && (
-        <Animated.View entering={FadeIn.duration(180)} exiting={FadeOut.duration(180)} style={styles.status}>
-          <View style={styles.indicator}>
-            {status === "syncing" ? (
-              <ActivityIndicator size="small" color={color} />
-            ) : status === "synced" ? (
-              <SyncIcon width={16} height={16} color={color} />
-            ) : (
-              <SyncErrorIcon width={16} height={16} color={color} />
-            )}
-
-            <Text style={[sharedStyles.caption, { color }]}>{label}</Text>
-          </View>
-
-          {status === "syncing" && <Text style={sharedStyles.caption}>Editing paused</Text>}
-
-          {status === "saved" && (
-            <View style={styles.indicator}>
-              <WarningIcon width={12} height={12} color={colors.danger} />
-              <Text style={styles.error}>Editing disabled</Text>
-            </View>
+    <Animated.View style={[styles.badge, fade, failed && styles.failed, cached && styles.cached]} pointerEvents="none">
+      <View style={styles.line}>
+        <View style={styles.icon}>
+          {failed || cached ? (
+            <SyncErrorIcon width={16} height={16} color={color} />
+          ) : pending ? (
+            <ActivityIndicator size="small" color={color} />
+          ) : (
+            <SyncIcon width={16} height={16} color={color} />
           )}
-        </Animated.View>
+        </View>
+        <Text numberOfLines={1} adjustsFontSizeToFit style={[styles.label, { color }]}>
+          {label}
+        </Text>
+      </View>
+      {editingDisabled && (
+        <Text style={[styles.detail, { color }]} numberOfLines={1} adjustsFontSizeToFit>
+          Editing disabled
+        </Text>
       )}
-    </View>
+    </Animated.View>
   );
 }
 
-const styles = StyleSheet.create({
-  slot: { width: 120, flexShrink: 0, alignItems: "flex-end", justifyContent: "center", marginLeft: "auto" },
-  status: { alignItems: "flex-end", gap: 2 },
-  indicator: { ...sharedStyles.row, gap: spacing.xs },
-  error: { ...sharedStyles.caption, color: colors.danger },
-});
+const useStyles = createThemedStyles(({ colors, sharedStyles }) =>
+  StyleSheet.create({
+    badge: {
+      ...sharedStyles.center,
+      width: 120,
+      height: 44,
+      flexShrink: 0,
+      paddingHorizontal: spacing.sm,
+      borderRadius: 17,
+      backgroundColor: colors.spaceSurface,
+    },
+    line: { ...sharedStyles.row, justifyContent: "center", gap: spacing.xs },
+    detail: { ...sharedStyles.caption, fontSize: 11, textAlign: "center" },
+    icon: { ...sharedStyles.center, width: 20, height: 20 },
+    label: { ...sharedStyles.caption, flexShrink: 1, fontWeight: "600" },
+    cached: { backgroundColor: colors.folderSurface },
+    failed: { backgroundColor: colors.dangerSurface },
+  }),
+);

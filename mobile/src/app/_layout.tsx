@@ -1,3 +1,4 @@
+import { useReducedMotion } from "react-native-reanimated";
 import { Stack } from "expo-router";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 
@@ -6,26 +7,43 @@ import AddMenuHost from "@/components/navigation/AddMenuHost";
 import { AuthProvider } from "@/context/AuthContext";
 import { MenuProvider } from "@/context/MenuContext";
 import { PinnedResourcesProvider } from "@/context/PinnedResourcesContext";
-import { PreferencesProvider } from "@/context/PreferencesContext";
+import { StatusBar } from "expo-status-bar";
+import { PreferencesProvider, usePreferences } from "@/context/PreferencesContext";
 import { RealtimeProvider } from "@/context/RealtimeContext";
 
-import { colors } from "@/theme/colors";
-import { sharedStyles } from "@/theme/styles";
+import { useTheme } from "@/theme/styles";
 
 export default function RootLayout() {
+  return (
+    <PreferencesProvider>
+      <Navigation />
+    </PreferencesProvider>
+  );
+}
+
+function Navigation() {
+  const { colors, sharedStyles } = useTheme();
+
+  const reduced = useReducedMotion();
+  const { mode } = usePreferences();
   return (
     <GestureHandlerRootView style={sharedStyles.screenRoot}>
       <AuthProvider>
         <RealtimeProvider>
-          <PreferencesProvider>
-            <PinnedResourcesProvider>
-              <MenuProvider>
-                <AddMenuHost>
-                  <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }} />
-                </AddMenuHost>
-              </MenuProvider>
-            </PinnedResourcesProvider>
-          </PreferencesProvider>
+          <StatusBar style={mode === "dark" ? "light" : "dark"} />
+          <PinnedResourcesProvider>
+            <MenuProvider>
+              <AddMenuHost>
+                <Stack
+                  screenOptions={{
+                    headerShown: false,
+                    animation: reduced ? "none" : "default",
+                    contentStyle: { backgroundColor: colors.background },
+                  }}
+                />
+              </AddMenuHost>
+            </MenuProvider>
+          </PinnedResourcesProvider>
         </RealtimeProvider>
       </AuthProvider>
     </GestureHandlerRootView>

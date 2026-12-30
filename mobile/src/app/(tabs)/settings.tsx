@@ -6,43 +6,56 @@ import * as Application from "expo-application";
 import Constants from "expo-constants";
 import { Link } from "expo-router";
 
-import { AccountIcon, ForwardIcon, InventoryIcon, ListIcon, LogoutIcon, SettingsIcon, SharedIcon } from "@/icons";
+import { AccountIcon, LogoutIcon, SettingsIcon, RestoreIcon } from "@/icons";
 import CMLogo from "@/assets/images/CM_Logo.svg";
-import OnHandWordmark from "@/assets/images/wordmark.svg";
 
 import CollapsibleTopBar, { useCollapsibleTopBar } from "@/components/ui/CollapsibleTopBar";
 import LoadingIndicator from "@/components/ui/LoadingIndicator";
 import MessageDialog from "@/components/dialogs/MessageDialog";
 import PageHeader from "@/components/ui/PageHeader";
-import SelectionDialog from "@/components/dialogs/SelectionDialog";
 
 import { useAuth } from "@/context/AuthContext";
-import { usePreferences, RESOURCE_LAYOUTS, ITEM_DENSITIES } from "@/context/PreferencesContext";
+import { usePreferences, RESOURCE_LAYOUTS, ITEM_DENSITIES, MODES, TEXT_SIZES, HOLD_TIMES } from "@/context/PreferencesContext";
 import { supabase } from "@/lib/supabase";
 
-import { colors } from "@/theme/colors";
-import { sharedStyles } from "@/theme/styles";
-import { fontSize, layout, spacing } from "@/theme/tokens";
+import { createThemedStyles, useTheme } from "@/theme/styles";
+import { itemRowDensity, radius, layout, spacing } from "@/theme/tokens";
 
-const features = [
-  { Icon: ListIcon, color: colors.primary, title: "Plan with purpose", description: "Create lists for whatever life has in store." },
-  {
-    Icon: InventoryIcon,
-    color: colors.inventory,
-    title: "Know what you have",
-    description: "Organize collections, track quantities, and know when stock runs low.",
-  },
-  {
-    Icon: SharedIcon,
-    color: colors.secondary,
-    title: "Stay connected",
-    description: "Share spaces, collaborate on lists, and keep inventories synchronized.",
-  },
-];
-
+function Choices<T extends string>({
+  title,
+  options,
+  value,
+  onSelect,
+}: {
+  title: string;
+  options: readonly { value: T; label: string }[];
+  value: T;
+  onSelect: (value: T) => void;
+}) {
+  const { sharedStyles } = useTheme();
+  const styles = useStyles();
+  return (
+    <View style={sharedStyles.section}>
+      <Text style={sharedStyles.itemTitle}>{title}</Text>
+      <View style={styles.choices}>
+        {options.map((option) => {
+          const selected = option.value === value;
+          return (
+            <Pressable key={option.value} onPress={() => onSelect(option.value)} style={[styles.choice, selected && styles.selected]}>
+              <Text style={[styles.choiceText, selected && styles.selectedText]}>{option.label}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
+    </View>
+  );
+}
 export default function SettingsScreen() {
+  const { colors, sharedStyles } = useTheme();
+  const styles = useStyles();
+
   const { session, loading } = useAuth();
-  const { handleScroll, handleHeaderLayout, compactHeaderStyle } = useCollapsibleTopBar();
+  const { handleScroll, handleHeaderLayout, collapseProgress } = useCollapsibleTopBar();
 
   const appVersion = Application.nativeApplicationVersion ?? Constants.expoConfig?.version ?? "Unknown";
   const buildVersion = Application.nativeBuildVersion;
@@ -51,12 +64,8 @@ export default function SettingsScreen() {
   const [signingOut, setSigningOut] = useState(false);
   const [signOutError, setSignOutError] = useState<string | null>(null);
 
-  const { resourceLayout, itemDensity, setResourceLayout, setItemDensity } = usePreferences();
-
-  const [displayPreference, setDisplayPreference] = useState<"layout" | "density" | null>(null);
-
-  const selectingLayout = displayPreference === "layout";
-
+  const prefs = usePreferences();
+  const [resetOpen, setResetOpen] = useState(false);
   async function handleSignOut() {
     if (signingOut) return;
 
@@ -76,23 +85,9 @@ export default function SettingsScreen() {
     }
   }
 
-  function selectPreference(id: string) {
-    if (selectingLayout) {
-      const option = RESOURCE_LAYOUTS.find((item) => item.value === id);
-
-      if (option) setResourceLayout(option.value);
-    } else {
-      const option = ITEM_DENSITIES.find((item) => item.value === id);
-
-      if (option) setItemDensity(option.value);
-    }
-
-    setDisplayPreference(null);
-  }
-
   return (
     <SafeAreaView style={[sharedStyles.screen, sharedStyles.topLevelScreen]}>
-      <CollapsibleTopBar title="Settings" icon={<SettingsIcon width={26} height={26} color={colors.text} />} animatedStyle={compactHeaderStyle} />
+      <CollapsibleTopBar title="Settings" icon={<SettingsIcon width={26} height={26} color={colors.text} />} collapseProgress={collapseProgress} />
 
       <MessageDialog
         visible={signOutOpen}
@@ -109,16 +104,17 @@ export default function SettingsScreen() {
         }}
       />
 
-      <SelectionDialog
-        visible={displayPreference !== null}
-        title={selectingLayout ? "Resource layout" : "Item spacing"}
-        options={(selectingLayout ? RESOURCE_LAYOUTS : ITEM_DENSITIES).map(({ value, label }) => ({ id: value, label }))}
-        selectedId={selectingLayout ? resourceLayout : itemDensity}
-        onSelect={selectPreference}
-        onClose={() => setDisplayPreference(null)}
-        closeLabel="Cancel"
+      <MessageDialog
+        visible={resetOpen}
+        title="Restore defaults?"
+        message="Reset appearance, spacing, drag timing and all custom resource colors on this device? Your items and pins will stay unchanged."
+        confirmLabel="Reset"
+        onConfirm={() => {
+          prefs.reset();
+          setResetOpen(false);
+        }}
+        onClose={() => setResetOpen(false)}
       />
-
       <Animated.ScrollView
         contentContainerStyle={[sharedStyles.scrollContent, styles.content]}
         onScroll={handleScroll}
@@ -127,11 +123,9 @@ export default function SettingsScreen() {
       >
         <View onLayout={handleHeaderLayout}>
           <PageHeader title="Settings" icon={<SettingsIcon width={30} height={30} color={colors.text} />} />
-
-          <View style={sharedStyles.divider} />
         </View>
 
-        <Text style={[sharedStyles.sectionLabel, styles.sectionLabel]}>Account</Text>
+        <Text style={sharedStyles.sectionLabel}>Account</Text>
 
         {loading ? (
           <LoadingIndicator />
@@ -172,58 +166,31 @@ export default function SettingsScreen() {
           </View>
         )}
 
-        <Text style={[sharedStyles.sectionLabel, styles.sectionLabel]}>Display</Text>
-
+        <Text style={sharedStyles.sectionLabel}>Appearance</Text>
         <View style={[sharedStyles.card, styles.card]}>
-          <Pressable style={[sharedStyles.rowBetween, styles.action]} onPress={() => setDisplayPreference("layout")}>
-            <View style={sharedStyles.itemDetails}>
-              <Text style={sharedStyles.itemTitle}>Resource layout</Text>
-
-              <Text style={sharedStyles.caption}>{RESOURCE_LAYOUTS.find((item) => item.value === resourceLayout)?.label}</Text>
-            </View>
-
-            <ForwardIcon width={18} height={18} color={colors.muted} />
-          </Pressable>
-
-          <View style={sharedStyles.separator} />
-
-          <Pressable style={[sharedStyles.rowBetween, styles.action]} onPress={() => setDisplayPreference("density")}>
-            <View style={sharedStyles.itemDetails}>
-              <Text style={sharedStyles.itemTitle}>Item spacing</Text>
-
-              <Text style={sharedStyles.caption}>{ITEM_DENSITIES.find((item) => item.value === itemDensity)?.label}</Text>
-            </View>
-
-            <ForwardIcon width={18} height={18} color={colors.muted} />
-          </Pressable>
+          <Choices title="Theme" options={MODES} value={prefs.mode} onSelect={(value) => prefs.update("mode", value)} />
+          <Choices
+            title="Resource layout"
+            options={RESOURCE_LAYOUTS}
+            value={prefs.resourceLayout}
+            onSelect={(value) => prefs.update("resourceLayout", value)}
+          />
+          <Text style={sharedStyles.caption}>Use a resource’s three-dot menu to change its color on this device.</Text>
         </View>
-
-        <Text style={[sharedStyles.sectionLabel, styles.sectionLabel]}>About onhand</Text>
-
+        <Text style={sharedStyles.sectionLabel}>Lists and inventories</Text>
         <View style={[sharedStyles.card, styles.card]}>
-          <View style={styles.brand}>
-            <OnHandWordmark width="100%" height={64} />
-            <Text style={styles.tagline}>Everything in its place.</Text>
+          <Choices title="Item text" options={TEXT_SIZES} value={prefs.textSize} onSelect={(value) => prefs.update("textSize", value)} />
+          <Choices title="Item spacing" options={ITEM_DENSITIES} value={prefs.itemDensity} onSelect={(value) => prefs.update("itemDensity", value)} />
+          <View style={[styles.preview, itemRowDensity[prefs.itemDensity]]}>
+            <Text style={[sharedStyles.itemTitle, { fontSize: prefs.itemSize }]}>Milk</Text>
+            <Text style={[sharedStyles.itemQuantity, { fontSize: prefs.itemSize }]}>2 L</Text>
           </View>
-
-          <Text style={sharedStyles.paragraph}>
-            Your lists, inventories, and everyday essentials - together in one connected workspace. Onhand is built to help you spend less time
-            organizing the little things.
-          </Text>
-
-          <View style={sharedStyles.separator} />
-
-          {features.map(({ Icon, color, title, description }) => (
-            <View key={title} style={sharedStyles.rowMedium}>
-              <Icon width={26} height={26} color={color} />
-              <View style={sharedStyles.itemDetails}>
-                <Text style={sharedStyles.itemTitle}>{title}</Text>
-                <Text style={sharedStyles.paragraph}>{description}</Text>
-              </View>
-            </View>
-          ))}
+          <Choices title="Hold to reorder" options={HOLD_TIMES} value={prefs.holdTime} onSelect={(value) => prefs.update("holdTime", value)} />
         </View>
-
+        <Pressable style={[sharedStyles.rowSmall, sharedStyles.button]} onPress={() => setResetOpen(true)}>
+          <RestoreIcon width={20} height={20} color={colors.secondary} />
+          <Text style={sharedStyles.actionText}>Restore defaults</Text>
+        </Pressable>
         <View style={styles.footer}>
           <CMLogo width={44} height={44} />
 
@@ -241,13 +208,19 @@ export default function SettingsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  content: { flexGrow: 1, gap: spacing.md },
-  sectionLabel: { marginTop: spacing.md },
-  card: { gap: spacing.md },
-  accountIcon: { ...sharedStyles.roundIconTarget, ...sharedStyles.outline, borderColor: colors.borderCool },
-  action: { minHeight: layout.touchTarget },
-  brand: { width: "100%", maxWidth: 220, alignSelf: "center", alignItems: "center", gap: spacing.sm },
-  tagline: { color: colors.text, fontSize: fontSize.body, fontWeight: "600", textAlign: "center" },
-  footer: { marginTop: "auto", paddingTop: spacing.lg, alignItems: "center", gap: spacing.sm },
-});
+const useStyles = createThemedStyles(({ colors, sharedStyles }) =>
+  StyleSheet.create({
+    content: { flexGrow: 1, gap: spacing.md },
+
+    card: { gap: spacing.md },
+    accountIcon: { ...sharedStyles.roundIconTarget, ...sharedStyles.outline, borderColor: colors.borderCool },
+    action: { minHeight: layout.touchTarget },
+    choices: { ...sharedStyles.row, flexWrap: "wrap", gap: spacing.xs, alignItems: "stretch" },
+    choice: { ...sharedStyles.center, ...sharedStyles.outline, flexGrow: 1, flexBasis: 80, borderRadius: radius.sm, padding: 6, minHeight: 44 },
+    choiceText: { color: colors.muted, fontSize: 14, fontWeight: "600", textAlign: "center" },
+    selected: { backgroundColor: colors.spaceSurface, borderColor: colors.secondary },
+    selectedText: { color: colors.secondary },
+    preview: { ...sharedStyles.rowBetween, backgroundColor: colors.background, borderRadius: radius.sm, paddingHorizontal: spacing.md },
+    footer: { marginTop: "auto", paddingTop: spacing.lg, alignItems: "center", gap: spacing.sm },
+  }),
+);

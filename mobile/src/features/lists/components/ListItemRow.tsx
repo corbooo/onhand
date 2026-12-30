@@ -7,8 +7,7 @@ import ItemQuantity from "@/features/items/components/ItemQuantity";
 
 import { usePreferences } from "@/context/PreferencesContext";
 
-import { colors } from "@/theme/colors";
-import { sharedStyles } from "@/theme/styles";
+import { createThemedStyles, useTheme } from "@/theme/styles";
 import { itemRowDensity } from "@/theme/tokens";
 
 type ListItemRowProps = {
@@ -38,8 +37,11 @@ export default function ListItemRow({
   onToggle,
   onOpen,
 }: ListItemRowProps) {
+  const { colors, sharedStyles } = useTheme();
+  const styles = useStyles();
+
   const isActive = !checked && !savedForLater;
-  const { itemDensity } = usePreferences();
+  const { itemDensity, itemSize } = usePreferences();
 
   return (
     <View style={[sharedStyles.itemRow, itemRowDensity[itemDensity], divider && sharedStyles.itemDivider]}>
@@ -56,14 +58,14 @@ export default function ListItemRow({
       <ItemRowBody onOpen={onOpen} reorderable={isActive && reorderable}>
         <View style={sharedStyles.itemRowDetails}>
           <Text
-            style={[sharedStyles.itemTitle, !isActive && styles.secondaryText, checked && styles.checkedText]}
+            style={[sharedStyles.itemTitle, { fontSize: itemSize }, !isActive && styles.secondaryText, checked && styles.checkedText]}
             numberOfLines={itemDensity === "spaced" ? undefined : 2}
           >
             {name}
           </Text>
 
           {!!notes && itemDensity !== "compact" && (
-            <Text style={sharedStyles.caption} numberOfLines={itemDensity === "standard" ? 1 : 2}>
+            <Text style={[sharedStyles.caption, { fontSize: itemSize - 3 }]} numberOfLines={itemDensity === "standard" ? 1 : 2}>
               {notes}
             </Text>
           )}
@@ -75,17 +77,19 @@ export default function ListItemRow({
   );
 }
 
-const styles = StyleSheet.create({
-  secondaryText: { color: colors.muted, fontWeight: "400" },
-  checkedText: { textDecorationLine: "line-through" },
-  checkCircle: {
-    width: 20,
-    height: 20,
-    borderRadius: 10,
-    borderWidth: 1.5,
-    borderColor: colors.muted,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  checkedCircle: { backgroundColor: colors.background, borderColor: colors.secondary },
-});
+const useStyles = createThemedStyles(({ colors }) =>
+  StyleSheet.create({
+    secondaryText: { color: colors.muted, fontWeight: "400" },
+    checkedText: { textDecorationLine: "line-through" },
+    checkCircle: {
+      width: 20,
+      height: 20,
+      borderRadius: 10,
+      borderWidth: 1.5,
+      borderColor: colors.muted,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    checkedCircle: { backgroundColor: colors.background, borderColor: colors.secondary },
+  }),
+);

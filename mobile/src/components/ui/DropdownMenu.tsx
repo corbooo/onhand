@@ -4,12 +4,11 @@ import { Modal, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View
 
 import { MoreIcon } from "@/icons";
 
-import { colors } from "@/theme/colors";
-import { sharedStyles } from "@/theme/styles";
+import { createThemedStyles, useTheme } from "@/theme/styles";
 import { fontSize, layout, radius, spacing } from "@/theme/tokens";
 
 export type DropdownAction = { label: string; onPress: () => void; icon?: ReactNode; color?: string; destructive?: boolean; disabled?: boolean };
-type DropdownMenuProps = { trigger?: ReactNode; actions: DropdownAction[]; disabled?: boolean };
+type DropdownMenuProps = { trigger?: ReactNode; compact?: boolean; actions: DropdownAction[]; disabled?: boolean };
 
 type Anchor = { x: number; y: number; width: number; height: number };
 
@@ -19,11 +18,10 @@ const SCREEN_MARGIN = spacing.md;
 const MENU_GAP = spacing.sm;
 const MENU_PADDING = spacing.sm;
 
-export default function DropdownMenu({
-  trigger = <MoreIcon width={24} height={24} color={colors.muted} />,
-  actions,
-  disabled = false,
-}: DropdownMenuProps) {
+export default function DropdownMenu({ trigger, actions, disabled = false, compact = false }: DropdownMenuProps) {
+  const { colors, sharedStyles } = useTheme();
+  const styles = useStyles();
+
   const { width, height } = useWindowDimensions();
 
   const triggerRef = useRef<React.ComponentRef<typeof View>>(null);
@@ -68,8 +66,8 @@ export default function DropdownMenu({
 
   return (
     <View ref={triggerRef} collapsable={false}>
-      <Pressable style={sharedStyles.iconTarget} onPress={openMenu} disabled={disabled}>
-        {trigger}
+      <Pressable hitSlop={compact ? 6 : undefined} style={[sharedStyles.iconTarget, compact && { width: 36 }]} onPress={openMenu} disabled={disabled}>
+        {trigger ?? <MoreIcon width={22} height={22} color={colors.muted} />}
       </Pressable>
 
       <Modal visible={anchor !== null} transparent animationType="fade" onRequestClose={() => setAnchor(null)} onDismiss={handleDismiss}>
@@ -100,18 +98,20 @@ export default function DropdownMenu({
   );
 }
 
-const styles = StyleSheet.create({
-  overlay: { flex: 1 },
-  menu: {
-    position: "absolute",
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.lg,
-    padding: MENU_PADDING,
-    elevation: 8,
-  },
-  action: { ...sharedStyles.row, height: ACTION_HEIGHT, gap: spacing.md, paddingHorizontal: spacing.sm, borderRadius: radius.sm },
-  actionText: { flex: 1, fontSize: fontSize.body, fontWeight: "500" },
-  pressed: { backgroundColor: colors.border },
-});
+const useStyles = createThemedStyles(({ colors, sharedStyles }) =>
+  StyleSheet.create({
+    overlay: { flex: 1 },
+    menu: {
+      position: "absolute",
+      backgroundColor: colors.surface,
+      borderWidth: 1,
+      borderColor: colors.border,
+      borderRadius: radius.lg,
+      padding: MENU_PADDING,
+      elevation: 8,
+    },
+    action: { ...sharedStyles.row, height: ACTION_HEIGHT, gap: spacing.md, paddingHorizontal: spacing.sm, borderRadius: radius.sm },
+    actionText: { flex: 1, fontSize: fontSize.body, fontWeight: "500" },
+    pressed: { backgroundColor: colors.border },
+  }),
+);

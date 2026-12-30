@@ -1,3 +1,4 @@
+import LoadError from "@/components/ui/LoadError";
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import Animated from "react-native-reanimated";
@@ -13,10 +14,9 @@ import LoadingIndicator from "@/components/ui/LoadingIndicator";
 import MessageDialog from "@/components/dialogs/MessageDialog";
 import NameDialog from "@/components/dialogs/NameDialog";
 import ResourceCard from "@/features/spaces/components/ResourceCard";
-import ResourceHeader from "@/components/ui/ResourceHeader";
+
 import SectionHeading from "@/components/ui/SectionHeading";
 import SpaceBackButton from "@/components/navigation/SpaceBackButton";
-import StatCard from "@/components/ui/StatCard";
 
 import { useScreenActions } from "@/context/MenuContext";
 import { usePinnedResources } from "@/context/PinnedResourcesContext";
@@ -26,8 +26,7 @@ import { useSpaceResources } from "@/features/spaces/hooks/useSpaceResources";
 import type { ResourceType, SpaceResource } from "@/features/spaces/api";
 import { useConfirmation } from "@/hooks/useConfirmation";
 
-import { colors } from "@/theme/colors";
-import { sharedStyles } from "@/theme/styles";
+import { createThemedStyles, useTheme } from "@/theme/styles";
 import { radius, spacing } from "@/theme/tokens";
 
 type SortOrder = "default" | "asc" | "desc";
@@ -41,11 +40,14 @@ const RESOURCE_FILTERS = [
 ] as const;
 
 export default function SpaceDetailScreen() {
+  const { colors, sharedStyles } = useTheme();
+  const styles = useStyles();
+
   const { spaceId } = useLocalSearchParams<{ spaceId: string }>();
   const { spaces, userId, authLoading } = useSpaces();
   const { resourceLayout } = usePreferences();
-  const { handleScroll, handleHeaderLayout, compactHeaderStyle } = useCollapsibleTopBar();
-  const { resources, loading, refreshing, error, refreshError, busy, mutating, saveResource, removeResource } = useSpaceResources(spaceId);
+  const { handleScroll, handleHeaderLayout, collapseProgress } = useCollapsibleTopBar();
+  const { resources, refresh, loading, refreshing, error, refreshError, busy, mutating, saveResource, removeResource } = useSpaceResources(spaceId);
   const pins = usePinnedResources();
 
   const [editor, setEditor] = useState<ResourceEditor | null>(null);
@@ -57,15 +59,12 @@ export default function SpaceDetailScreen() {
 
   const space = spaces.find((item) => item.id === spaceId);
   const SpaceIcon = space?.is_personal ? PersonalIcon : SharedIcon;
-  const workspaceDescription = space?.is_personal ? "Your private workspace" : space ? "Shared workspace" : "Workspace";
-
+  const workspaceDescription = !space ? "Space" : space.is_personal ? "Personal space" : "Shared space";
   const sortedResources =
     sortOrder === "default"
       ? resources
       : [...resources].sort((a, b) => (sortOrder === "asc" ? a.name.localeCompare(b.name) : b.name.localeCompare(a.name)));
 
-  const listCount = resources.filter((resource) => resource.type === "list").length;
-  const inventoryCount = resources.length - listCount;
   const canCreate = !!userId && !!spaceId && !authLoading && !loading && !error && !busy;
   const filteredResources = filter === "all" ? sortedResources : sortedResources.filter((resource) => resource.type === filter);
   const visibleResources = [...filteredResources.filter(pins.isPinned), ...filteredResources.filter((resource) => !pins.isPinned(resource))];
@@ -131,11 +130,13 @@ export default function SpaceDetailScreen() {
             ? {
                 refreshing: refreshing || pins.refreshing,
                 refreshError: refreshError ?? pins.refreshError,
-                ready: !loading && !error && !pins.loading && !pins.error,
+                error: error ?? pins.error,
+                editingDisabled: !!(error || refreshError),
+                ready: !loading && !pins.loading,
               }
             : undefined
         }
-        animatedStyle={compactHeaderStyle}
+        collapseProgress={collapseProgress}
         trailing={
           userId && space && !space.is_personal ? (
             <Link href={{ pathname: "/spaces/[spaceId]/manage", params: { spaceId } }} asChild>
@@ -180,13 +181,30 @@ export default function SpaceDetailScreen() {
         scrollEventThrottle={16}
         showsVerticalScrollIndicator={false}
       >
-        <ResourceHeader
-          icon={<SpaceIcon width={26} height={26} color={colors.secondary} />}
-          spaceName={workspaceDescription}
-          title={space?.name ?? "Space"}
-          onLayout={handleHeaderLayout}
-        />
-
+        <View style={styles.hero} onLayout={handleHeaderLayout}>
+          <SpaceIcon width={42} height={42} color={colors.secondary} />
+          <View style={sharedStyles.itemDetails}>
+            {space && !space.is_personal && <Text style={sharedStyles.resourceLabel}>{workspaceDescription}</Text>}
+            <Text style={sharedStyles.title} numberOfLines={3}>
+              {space?.name ?? "Resources"}
+            </Text>
+            {userId && !authLoading && !loading && !error && (
+              <View style={styles.counts}>
+                {RESOURCE_FILTERS.map(({ value }) => {
+                  if (value === "all") return null;
+                  const count = resources.filter((resource) => resource.type === value).length;
+                  const Icon = value === "list" ? ListIcon : InventoryIcon;
+                  return (
+                    <View key={value}>
+                      <Icon width={17} height={17} color={value === "list" ? colors.primary : colors.inventory} />
+                      <Text style={styles.count}>{count}</Text>
+                    </View>
+                  );
+                })}
+              </View>
+            )}
+          </View>
+        </View>
         {authLoading || loading ? (
           <LoadingIndicator />
         ) : !userId ? (
@@ -194,43 +212,23 @@ export default function SpaceDetailScreen() {
             Sign in to access your workspace.
           </Link>
         ) : error ? (
-          <Text style={sharedStyles.errorText}>{error}</Text>
+          <LoadError error={error} retry={refresh} />
         ) : (
           <>
-            <View style={styles.summary}>
-              <StatCard
-                label="Lists"
-                value={listCount}
-                icon={<ListIcon width={26} height={26} color={colors.primary} />}
-                backgroundColor={colors.listSurface}
-                borderColor={colors.listBorder}
-              />
-              <StatCard
-                label="Inventories"
-                value={inventoryCount}
-                icon={<InventoryIcon width={26} height={26} color={colors.inventory} />}
-                backgroundColor={colors.inventorySurface}
-                borderColor={colors.inventoryBorder}
-              />
-            </View>
-
             <View style={sharedStyles.section}>
-              <View style={sharedStyles.rowBetween}>
-                <SectionHeading
-                  title="Resources"
-                  count={visibleResources.length}
-                  action={
-                    <DropdownMenu
-                      trigger={<SortIcon width={24} height={24} color={colors.muted} />}
-                      actions={[
-                        { label: "Default", onPress: () => setSortOrder("default") },
-                        { label: "Name: A-Z", onPress: () => setSortOrder("asc") },
-                        { label: "Name: Z-A", onPress: () => setSortOrder("desc") },
-                      ]}
-                    />
-                  }
-                />
-              </View>
+              <SectionHeading
+                title="Resources"
+                action={
+                  <DropdownMenu
+                    trigger={<SortIcon width={24} height={24} color={colors.muted} />}
+                    actions={[
+                      { label: "Default", onPress: () => setSortOrder("default") },
+                      { label: "Name: A-Z", onPress: () => setSortOrder("asc") },
+                      { label: "Name: Z-A", onPress: () => setSortOrder("desc") },
+                    ]}
+                  />
+                }
+              />
 
               <View style={styles.filters}>
                 {RESOURCE_FILTERS.map(({ value, label }) => {
@@ -291,29 +289,44 @@ export default function SpaceDetailScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  summary: { ...sharedStyles.row, gap: spacing.sm, marginBottom: spacing.lg },
-  manageButton: {
-    ...sharedStyles.iconTarget,
-    ...sharedStyles.outline,
-    borderRadius: radius.sm,
-    backgroundColor: colors.spaceSurface,
-    borderColor: colors.spaceBorder,
-  },
-  filters: { ...sharedStyles.row, gap: spacing.sm, marginBottom: spacing.sm, flexWrap: "wrap" },
-  filter: {
-    ...sharedStyles.outline,
-    backgroundColor: colors.surface,
-    borderRadius: radius.lg,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    minHeight: 36,
-    justifyContent: "center",
-  },
-  selectedFilter: { backgroundColor: colors.selection, borderColor: colors.borderCool },
-  selectedFilterText: { color: colors.secondary, fontWeight: "600" },
-  resourceColumns: { flexDirection: "row", alignItems: "flex-start", gap: spacing.sm },
-  resourceColumn: { flex: 1, minWidth: 0, gap: spacing.sm },
-  columnHeading: { ...sharedStyles.row, gap: spacing.sm, paddingVertical: spacing.xs },
-  columnTitle: { ...sharedStyles.itemTitle, fontWeight: "600" },
-});
+const useStyles = createThemedStyles(({ colors, sharedStyles }) =>
+  StyleSheet.create({
+    hero: {
+      ...sharedStyles.outlinedCard,
+      ...sharedStyles.row,
+      gap: spacing.md,
+      marginTop: spacing.sm,
+      paddingVertical: 20,
+      backgroundColor: colors.spaceSurface,
+      borderColor: colors.spaceBorder,
+      marginBottom: spacing.md,
+    },
+    counts: { ...sharedStyles.row, flexWrap: "wrap", gap: spacing.md, marginTop: spacing.xs },
+    metric: { ...sharedStyles.row, gap: 5 },
+    count: { ...sharedStyles.itemTitle, fontSize: 14, fontVariant: ["tabular-nums"] },
+    manageButton: {
+      ...sharedStyles.iconTarget,
+      ...sharedStyles.outline,
+      borderRadius: radius.sm,
+      backgroundColor: colors.spaceSurface,
+      borderColor: colors.spaceBorder,
+    },
+    filters: { ...sharedStyles.row, gap: spacing.sm, marginBottom: spacing.sm, flexWrap: "wrap" },
+    filter: {
+      ...sharedStyles.outline,
+      backgroundColor: colors.surface,
+      borderRadius: radius.lg,
+      ...sharedStyles.row,
+      paddingHorizontal: 14,
+      paddingVertical: spacing.sm,
+      minHeight: 42,
+      justifyContent: "center",
+    },
+    selectedFilter: { backgroundColor: colors.selection, borderColor: colors.borderCool },
+    selectedFilterText: { color: colors.secondary, fontWeight: "600" },
+    resourceColumns: { flexDirection: "row", alignItems: "flex-start", gap: spacing.sm },
+    resourceColumn: { flex: 1, minWidth: 0, gap: 12 },
+    columnHeading: { ...sharedStyles.row, gap: spacing.sm, paddingVertical: spacing.xs },
+    columnTitle: { flexShrink: 1, ...sharedStyles.itemTitle, fontWeight: "600" },
+  }),
+);

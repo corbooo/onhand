@@ -1,13 +1,15 @@
 import type { ReactNode } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
-import { colors } from "@/theme/colors";
-import { sharedStyles } from "@/theme/styles";
+import { createThemedStyles, useTheme } from "@/theme/styles";
 import { radius, spacing } from "@/theme/tokens";
 
 type EmptyStateProps = { icon?: ReactNode; title: string; hint: string; onPress?: () => void; variant?: "card" | "page" };
 
 export default function EmptyState({ icon, title, hint, onPress, variant = "card" }: EmptyStateProps) {
+  const { sharedStyles } = useTheme();
+  const styles = useStyles();
+
   return (
     <View style={[styles.container, variant === "card" ? styles.card : styles.page]}>
       {icon}
@@ -24,8 +26,10 @@ export default function EmptyState({ icon, title, hint, onPress, variant = "card
   );
 }
 
-const styles = StyleSheet.create({
-  container: { alignItems: "center", justifyContent: "center", padding: spacing.lg, gap: spacing.md },
-  card: { borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border },
-  page: { flex: 1 },
-});
+const useStyles = createThemedStyles(({ colors }) =>
+  StyleSheet.create({
+    container: { alignItems: "center", justifyContent: "center", padding: spacing.lg, gap: spacing.md },
+    card: { borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border },
+    page: { flex: 1 },
+  }),
+);

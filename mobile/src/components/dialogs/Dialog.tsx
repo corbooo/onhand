@@ -1,9 +1,7 @@
 import type { ReactNode } from "react";
-import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
-import Animated, { LinearTransition } from "react-native-reanimated";
+import { KeyboardAvoidingView, Platform, ScrollView, Modal, Pressable, StyleSheet, Text, View } from "react-native";
 
-import { colors } from "@/theme/colors";
-import { sharedStyles } from "@/theme/styles";
+import { createThemedStyles, useTheme } from "@/theme/styles";
 import { spacing } from "@/theme/tokens";
 
 export type DialogBaseProps = { visible: boolean; title: string; busy?: boolean; disabled?: boolean; error?: string | null; onClose: () => void };
@@ -12,15 +10,19 @@ export type FormDialogProps = DialogBaseProps & { confirmLabel: string; onConfir
 
 export type DialogProps = DialogBaseProps & {
   children: ReactNode;
+  form?: boolean;
   confirmLabel?: string;
   destructive?: boolean;
   confirmDisabled?: boolean;
   onConfirm?: () => void;
 };
 
-type DialogFrameProps = Pick<DialogBaseProps, "visible" | "title" | "busy" | "onClose"> & { children: ReactNode };
+type DialogFrameProps = Pick<DialogBaseProps, "visible" | "title" | "busy" | "onClose"> & { children: ReactNode; form?: boolean };
 
-export function DialogFrame({ visible, title, children, busy = false, onClose }: DialogFrameProps) {
+export function DialogFrame({ visible, title, children, form = false, busy = false, onClose }: DialogFrameProps) {
+  const { sharedStyles } = useTheme();
+  const styles = useStyles();
+
   return (
     <Modal
       visible={visible}
@@ -30,19 +32,22 @@ export function DialogFrame({ visible, title, children, busy = false, onClose }:
         if (!busy) onClose();
       }}
     >
-      <View style={styles.overlay}>
+      <KeyboardAvoidingView enabled={form && Platform.OS === "ios"} behavior="padding" style={styles.overlay}>
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} disabled={busy} />
 
-        <Animated.View style={styles.panel} layout={LinearTransition.duration(200)}>
+        <View style={[styles.panel, form && styles.formPanel]}>
           <Text style={sharedStyles.sectionTitle}>{title}</Text>
           {children}
-        </Animated.View>
-      </View>
+        </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }
 
 export function DialogCancel({ busy = false, onClose, label = "Cancel" }: Pick<DialogBaseProps, "busy" | "onClose"> & { label?: string }) {
+  const { sharedStyles } = useTheme();
+  const styles = useStyles();
+
   return (
     <Pressable style={[sharedStyles.button, styles.button, busy && sharedStyles.disabled]} onPress={onClose} disabled={busy}>
       <Text style={styles.cancelText}>{label}</Text>
@@ -54,6 +59,7 @@ export default function Dialog({
   visible,
   title,
   children,
+  form = false,
   confirmLabel = "OK",
   destructive = false,
   busy = false,
@@ -63,16 +69,29 @@ export default function Dialog({
   onConfirm,
   onClose,
 }: DialogProps) {
+  const { sharedStyles } = useTheme();
+  const styles = useStyles();
+
   const blocked = busy || (!!onConfirm && (disabled || confirmDisabled));
 
-  return (
-    <DialogFrame visible={visible} title={title} busy={busy} onClose={onClose}>
+  const fields = (
+    <>
       {children}
 
       {error && <Text style={sharedStyles.errorText}>{error}</Text>}
 
       {disabled && !busy && onConfirm && !error && <Text style={sharedStyles.caption}>Changes are temporarily unavailable.</Text>}
-
+    </>
+  );
+  return (
+    <DialogFrame visible={visible} title={title} busy={busy} onClose={onClose} form={form}>
+      {form ? (
+        <ScrollView style={styles.scroller} contentContainerStyle={styles.fields} keyboardShouldPersistTaps="handled" nestedScrollEnabled>
+          {fields}
+        </ScrollView>
+      ) : (
+        fields
+      )}
       <View style={styles.actions}>
         {onConfirm && <DialogCancel busy={busy} onClose={onClose} />}
 
@@ -88,11 +107,16 @@ export default function Dialog({
   );
 }
 
-const styles = StyleSheet.create({
-  overlay: { ...sharedStyles.center, flex: 1, backgroundColor: colors.overlay, padding: spacing.md },
-  panel: { ...sharedStyles.outlinedCard, width: "100%", maxWidth: 380, gap: spacing.md },
-  actions: { ...sharedStyles.row, justifyContent: "flex-end", gap: spacing.sm },
-  button: { paddingVertical: spacing.sm },
-  cancelText: { ...sharedStyles.itemTitle, color: colors.muted },
-  destructive: { backgroundColor: colors.danger },
-});
+const useStyles = createThemedStyles(({ colors, sharedStyles }) =>
+  StyleSheet.create({
+    overlay: { ...sharedStyles.center, flex: 1, backgroundColor: colors.overlay, padding: spacing.md },
+    formPanel: { maxHeight: "100%", flexShrink: 1 },
+    scroller: { flexGrow: 0, flexShrink: 1 },
+    fields: { gap: spacing.md },
+    panel: { ...sharedStyles.outlinedCard, width: "100%", maxWidth: 380, gap: spacing.md },
+    actions: { ...sharedStyles.row, justifyContent: "flex-end", gap: spacing.sm },
+    button: { paddingVertical: spacing.sm },
+    cancelText: { ...sharedStyles.itemTitle, color: colors.muted },
+    destructive: { backgroundColor: colors.danger },
+  }),
+);

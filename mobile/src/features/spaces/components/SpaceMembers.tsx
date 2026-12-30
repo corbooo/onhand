@@ -12,12 +12,14 @@ import { useConfirmation } from "@/hooks/useConfirmation";
 import { useLiveCollection } from "@/hooks/useLiveCollection";
 import { liveReadKeys } from "@/hooks/useRealtimeRead";
 
-import { colors } from "@/theme/colors";
-import { sharedStyles } from "@/theme/styles";
+import { createThemedStyles, useTheme } from "@/theme/styles";
 
 type SpaceMembersProps = { spaceId: string; userId: string; isOwner: boolean; action?: ReactNode };
 
 export default function SpaceMembers({ spaceId, userId, isOwner, action }: SpaceMembersProps) {
+  const { colors, sharedStyles } = useTheme();
+  const styles = useStyles();
+
   const {
     data: members,
     loading,
@@ -103,4 +105,6 @@ export default function SpaceMembers({ spaceId, userId, isOwner, action }: Space
   );
 }
 
-const styles = StyleSheet.create({ avatar: { ...sharedStyles.roundIconTarget, backgroundColor: colors.spaceSurface } });
+const useStyles = createThemedStyles(({ colors, sharedStyles }) =>
+  StyleSheet.create({ avatar: { ...sharedStyles.roundIconTarget, backgroundColor: colors.spaceSurface } }),
+);

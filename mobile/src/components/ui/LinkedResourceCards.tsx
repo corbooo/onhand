@@ -3,13 +3,15 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { LinkIcon } from "@/icons";
 import type { ResourceSummary } from "@/types/resources";
 
-import { colors } from "@/theme/colors";
-import { sharedStyles } from "@/theme/styles";
+import { createThemedStyles, useTheme } from "@/theme/styles";
 import { layout, spacing } from "@/theme/tokens";
 
 type LinkedResourceCardsProps = { resources: ResourceSummary[]; onPress: (id: string) => void };
 
 export default function LinkedResourceCards({ resources, onPress }: LinkedResourceCardsProps) {
+  const { colors, sharedStyles } = useTheme();
+  const styles = useStyles();
+
   if (resources.length === 0) return null;
 
   const rows: ResourceSummary[][] = [];
@@ -41,22 +43,24 @@ export default function LinkedResourceCards({ resources, onPress }: LinkedResour
   );
 }
 
-const styles = StyleSheet.create({
-  row: { flexDirection: "row", gap: spacing.sm },
-  card: {
-    ...sharedStyles.card,
-    ...sharedStyles.row,
-    ...sharedStyles.center,
-    ...sharedStyles.outline,
-    backgroundColor: colors.spaceSurface,
-    borderColor: colors.spaceBorder,
-    flex: 1,
-    minWidth: 0,
-    minHeight: layout.touchTarget,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: spacing.sm,
-    gap: spacing.xs,
-  },
-  compact: { flexDirection: "column" },
-  name: { ...sharedStyles.actionText, fontSize: 14, flexShrink: 1, textAlign: "center" },
-});
+const useStyles = createThemedStyles(({ colors, sharedStyles }) =>
+  StyleSheet.create({
+    row: { flexDirection: "row", gap: spacing.sm },
+    card: {
+      ...sharedStyles.card,
+      ...sharedStyles.row,
+      ...sharedStyles.center,
+      ...sharedStyles.outline,
+      backgroundColor: colors.spaceSurface,
+      borderColor: colors.spaceBorder,
+      flex: 1,
+      minWidth: 0,
+      minHeight: layout.touchTarget,
+      paddingHorizontal: spacing.sm,
+      paddingVertical: spacing.sm,
+      gap: spacing.xs,
+    },
+    compact: { flexDirection: "column" },
+    name: { ...sharedStyles.actionText, fontSize: 14, flexShrink: 1, textAlign: "center" },
+  }),
+);

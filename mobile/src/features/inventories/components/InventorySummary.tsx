@@ -4,13 +4,19 @@ import { FolderIcon, InventoryIcon, WarningIcon } from "@/icons";
 
 import StatCard from "@/components/ui/StatCard";
 
-import { colors } from "@/theme/colors";
-import { sharedStyles } from "@/theme/styles";
+import { useTheme } from "@/theme/styles";
 import { spacing } from "@/theme/tokens";
 
-type InventorySummaryProps = { totalItems: number; folderCount: number; lowStockCount: number };
+type InventorySummaryProps = {
+  accent: { color: string; backgroundColor: string; borderColor: string };
+  totalItems: number;
+  folderCount: number;
+  lowStockCount: number;
+};
 
-export default function InventorySummary({ totalItems, folderCount, lowStockCount }: InventorySummaryProps) {
+export default function InventorySummary({ accent, totalItems, folderCount, lowStockCount }: InventorySummaryProps) {
+  const { colors, sharedStyles } = useTheme();
+
   const hasLowStock = lowStockCount > 0;
   const stockColor = hasLowStock ? colors.danger : colors.muted;
 
@@ -19,9 +25,9 @@ export default function InventorySummary({ totalItems, folderCount, lowStockCoun
       <StatCard
         label="Items"
         value={totalItems}
-        icon={<InventoryIcon width={22} height={22} color={colors.inventory} />}
-        backgroundColor={colors.inventorySurface}
-        borderColor={colors.inventoryBorder}
+        icon={<InventoryIcon width={22} height={22} color={accent.color} />}
+        backgroundColor={accent.backgroundColor}
+        borderColor={accent.borderColor}
       />
       <StatCard
         label="Folders"

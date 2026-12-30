@@ -7,8 +7,7 @@ import { AddIcon, CloseIcon, HomeIcon, LinkIcon, MenuIcon, SettingsIcon, SpacesI
 
 import { MenuAction } from "@/context/MenuContext";
 
-import { colors } from "@/theme/colors";
-import { sharedStyles } from "@/theme/styles";
+import { createThemedStyles, useTheme } from "@/theme/styles";
 import { navigation, radius, spacing } from "@/theme/tokens";
 
 type ExpandableMenuProps = { onAdd: () => void; addEnabled: boolean; connection?: MenuAction };
@@ -17,12 +16,15 @@ const BUTTON_SIZE = navigation.buttonSize;
 const ADD_WIDTH = 88;
 
 const destinations = [
-  { id: "home", label: "Home", path: "/", Icon: HomeIcon, color: colors.primary },
-  { id: "spaces", label: "Spaces", path: "/spaces", Icon: SpacesIcon, color: colors.secondary },
-  { id: "settings", label: "Settings", path: "/settings", Icon: SettingsIcon, color: colors.text },
+  { id: "home", label: "Home", path: "/", Icon: HomeIcon, color: "primary" },
+  { id: "spaces", label: "Spaces", path: "/spaces", Icon: SpacesIcon, color: "secondary" },
+  { id: "settings", label: "Settings", path: "/settings", Icon: SettingsIcon, color: "text" },
 ] as const;
 
 export default function ExpandableMenu({ onAdd, addEnabled, connection }: ExpandableMenuProps) {
+  const { colors, sharedStyles } = useTheme();
+  const styles = useStyles();
+
   const pathname = usePathname();
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -92,7 +94,7 @@ export default function ExpandableMenu({ onAdd, addEnabled, connection }: Expand
         {destinations.map((destination) => {
           const Icon = destination.Icon;
           const active = current?.id === destination.id;
-          const color = active ? destination.color : colors.muted;
+          const color = active ? colors[destination.color] : colors.muted;
 
           return (
             <Pressable
@@ -116,7 +118,7 @@ export default function ExpandableMenu({ onAdd, addEnabled, connection }: Expand
         <Pressable style={styles.menu} onPress={() => setExpanded((value) => !value)}>
           {current && (
             <View style={styles.button}>
-              <current.Icon width={23} height={23} color={current.color} />
+              <current.Icon width={23} height={23} color={colors[current.color]} />
             </View>
           )}
 
@@ -146,46 +148,48 @@ export default function ExpandableMenu({ onAdd, addEnabled, connection }: Expand
   );
 }
 
-const styles = StyleSheet.create({
-  container: { position: "absolute", left: 0, right: 0, alignItems: "center", gap: spacing.sm },
-  menu: {
-    ...sharedStyles.row,
-    ...sharedStyles.outline,
-    padding: spacing.xs,
-    backgroundColor: colors.surface,
-    borderRadius: navigation.height / 2,
-    overflow: "hidden",
-  },
-  navigation: {
-    ...sharedStyles.row,
-    ...sharedStyles.outline,
-    backgroundColor: colors.surface,
-    borderRadius: radius.lg,
-    padding: spacing.xs,
-    gap: spacing.xs,
-  },
-  button: { ...sharedStyles.center, width: BUTTON_SIZE, height: BUTTON_SIZE },
-  dock: { ...sharedStyles.row, gap: spacing.sm },
-  addBubble: {
-    ...sharedStyles.center,
-    width: ADD_WIDTH,
-    height: navigation.height,
-    borderRadius: navigation.height / 2,
-    backgroundColor: colors.primary,
-  },
-  connectionBubble: {
-    ...sharedStyles.row,
-    ...sharedStyles.outline,
-    justifyContent: "center",
-    width: navigation.height,
-    height: navigation.height,
-    borderRadius: navigation.height / 2,
-    backgroundColor: colors.surface,
-    gap: spacing.xs,
-  },
-  connectedBubble: { backgroundColor: colors.secondary, borderColor: colors.secondary },
-  connectionCount: { ...sharedStyles.itemTitle, color: colors.onPrimary, fontSize: 14 },
-  destination: { ...sharedStyles.center, width: 80, height: 64, borderRadius: radius.sm, gap: spacing.xs },
-  activeDestination: { backgroundColor: colors.selection },
-  destinationLabel: { fontSize: 12, fontWeight: "600" },
-});
+const useStyles = createThemedStyles(({ colors, sharedStyles }) =>
+  StyleSheet.create({
+    container: { position: "absolute", left: 0, right: 0, alignItems: "center", gap: spacing.sm },
+    menu: {
+      ...sharedStyles.row,
+      ...sharedStyles.outline,
+      padding: spacing.xs,
+      backgroundColor: colors.surface,
+      borderRadius: navigation.height / 2,
+      overflow: "hidden",
+    },
+    navigation: {
+      ...sharedStyles.row,
+      ...sharedStyles.outline,
+      backgroundColor: colors.surface,
+      borderRadius: radius.lg,
+      padding: spacing.xs,
+      gap: spacing.xs,
+    },
+    button: { ...sharedStyles.center, width: BUTTON_SIZE, height: BUTTON_SIZE },
+    dock: { ...sharedStyles.row, gap: spacing.sm },
+    addBubble: {
+      ...sharedStyles.center,
+      width: ADD_WIDTH,
+      height: navigation.height,
+      borderRadius: navigation.height / 2,
+      backgroundColor: colors.primary,
+    },
+    connectionBubble: {
+      ...sharedStyles.row,
+      ...sharedStyles.outline,
+      justifyContent: "center",
+      width: navigation.height,
+      height: navigation.height,
+      borderRadius: navigation.height / 2,
+      backgroundColor: colors.surface,
+      gap: spacing.xs,
+    },
+    connectedBubble: { backgroundColor: colors.secondary, borderColor: colors.secondary },
+    connectionCount: { ...sharedStyles.itemTitle, color: colors.onPrimary, fontSize: 14 },
+    destination: { ...sharedStyles.center, width: 80, height: 64, borderRadius: radius.sm, gap: spacing.xs },
+    activeDestination: { backgroundColor: colors.selection },
+    destinationLabel: { fontSize: 12, fontWeight: "600" },
+  }),
+);

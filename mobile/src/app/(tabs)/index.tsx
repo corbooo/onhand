@@ -1,9 +1,10 @@
+import LoadError from "@/components/ui/LoadError";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Link, useRouter } from "expo-router";
 
-import { AccountIcon, ForwardIcon, HomeIcon, PersonalIcon, SpacesIcon } from "@/icons";
+import { AccountIcon, HomeIcon, PersonalIcon, SpacesIcon } from "@/icons";
 import OnHandWordmark from "@/assets/images/wordmark.svg";
 
 import CollapsibleTopBar, { useCollapsibleTopBar } from "@/components/ui/CollapsibleTopBar";
@@ -17,14 +18,16 @@ import { useSpaces } from "@/features/spaces/hooks/useSpaces";
 import { usePinnedResources } from "@/context/PinnedResourcesContext";
 import { useRecentResources } from "@/features/spaces/hooks/useRecentResources";
 
-import { colors } from "@/theme/colors";
-import { sharedStyles } from "@/theme/styles";
+import { createThemedStyles, useTheme } from "@/theme/styles";
 import { spacing } from "@/theme/tokens";
 
 export default function HomeScreen() {
+  const { colors, sharedStyles } = useTheme();
+  const styles = useStyles();
+
   const router = useRouter();
-  const { spaces, loading, refreshing, error, refreshError, userId } = useSpaces();
-  const { handleScroll, handleHeaderLayout, compactHeaderStyle } = useCollapsibleTopBar();
+  const { spaces, loading, refreshing, error, refreshError, userId, refresh } = useSpaces();
+  const { handleScroll, handleHeaderLayout, collapseProgress } = useCollapsibleTopBar();
 
   const personalSpace = spaces.find((space) => space.is_personal);
   const {
@@ -32,6 +35,7 @@ export default function HomeScreen() {
     loading: resourcesLoading,
     refreshing: resourcesRefreshing,
     error: resourcesError,
+    refresh: refreshRecent,
     refreshError: resourcesRefreshError,
   } = useRecentResources();
   const pins = usePinnedResources();
@@ -48,11 +52,13 @@ export default function HomeScreen() {
             ? {
                 refreshing: refreshing || resourcesRefreshing || pins.refreshing,
                 refreshError: refreshError ?? resourcesRefreshError ?? pins.refreshError,
-                ready: !loading && !resourcesLoading && !pins.loading && !error && !resourcesError && !pins.error,
+                error: error ?? resourcesError ?? pins.error,
+                editingDisabled: !!(error || refreshError || resourcesRefreshError),
+                ready: !loading && !resourcesLoading && !pins.loading,
               }
             : undefined
         }
-        animatedStyle={compactHeaderStyle}
+        collapseProgress={collapseProgress}
         trailing={
           <Link href={userId ? "/(tabs)/settings" : "/sign-in"} asChild>
             <Pressable style={styles.account}>
@@ -70,11 +76,10 @@ export default function HomeScreen() {
       >
         <View style={styles.header} onLayout={handleHeaderLayout}>
           <View style={styles.brand}>
-            <OnHandWordmark width="100%" height={112} />
+            <OnHandWordmark width="100%" height={80} />
           </View>
-
-          <Text style={styles.tagline}>
-            Life, <Text style={styles.accent}>within reach.</Text>
+          <Text style={styles.caption}>
+            Life, <Text style={{ color: colors.primary }}>within reach.</Text>
           </Text>
         </View>
 
@@ -88,7 +93,7 @@ export default function HomeScreen() {
             onPress={() => router.push("/sign-in")}
           />
         ) : error ? (
-          <Text style={sharedStyles.errorText}>{error}</Text>
+          <LoadError error={error} retry={refresh} />
         ) : (
           <>
             <View style={sharedStyles.pageSection}>
@@ -104,15 +109,8 @@ export default function HomeScreen() {
                 <View style={styles.workspaceColumn}>
                   <Link href="/(tabs)/spaces" asChild>
                     <Pressable style={StyleSheet.flatten([sharedStyles.card, sharedStyles.workspaceTile, styles.allSpaces])}>
-                      <View style={sharedStyles.rowBetween}>
-                        <SpacesIcon width={32} height={32} color={colors.secondary} />
-                        <ForwardIcon width={16} height={16} color={colors.muted} />
-                      </View>
-
-                      <View style={styles.tileDetails}>
-                        <Text style={sharedStyles.sectionTitle}>All spaces</Text>
-                        <Text style={sharedStyles.caption}>Explore spaces</Text>
-                      </View>
+                      <SpacesIcon width={32} height={32} color={colors.secondary} />
+                      <Text style={[sharedStyles.itemTitle, { flex: 1 }]}>All spaces</Text>
                     </Pressable>
                   </Link>
                 </View>
@@ -142,7 +140,7 @@ export default function HomeScreen() {
                 {resourcesLoading ? (
                   <LoadingIndicator />
                 ) : resourcesError ? (
-                  <Text style={sharedStyles.caption}>{resourcesError}</Text>
+                  <LoadError error={resourcesError} retry={refreshRecent} />
                 ) : visibleRecent.length === 0 && pins.resources.length > 0 ? (
                   <Text style={sharedStyles.caption}>No other recently updated resources.</Text>
                 ) : visibleRecent.length === 0 ? (
@@ -162,18 +160,6 @@ export default function HomeScreen() {
                 )}
               </View>
             )}
-
-            <View style={styles.footer}>
-              <Text style={sharedStyles.sectionTitle}>Make room for what matters.</Text>
-
-              <Text style={styles.footerDescription}>Plan what you need. Organize what you have.</Text>
-
-              {personalSpace && (
-                <Link href={{ pathname: "/spaces/[spaceId]", params: { spaceId: personalSpace.id } }} style={sharedStyles.actionText}>
-                  Start Organizing
-                </Link>
-              )}
-            </View>
           </>
         )}
       </Animated.ScrollView>
@@ -181,16 +167,14 @@ export default function HomeScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  header: { alignItems: "center", marginTop: spacing.lg, marginBottom: spacing.lg, gap: spacing.sm },
-  brand: { width: "90%", maxWidth: 320 },
-  tagline: { ...sharedStyles.sectionTitle, textAlign: "center" },
-  accent: { color: colors.primary },
-  account: { ...sharedStyles.roundIconTarget, ...sharedStyles.outline, backgroundColor: colors.surface },
-  workspaceGrid: { flexDirection: "row", alignItems: "stretch", gap: spacing.sm },
-  workspaceColumn: { flex: 1, minWidth: 0 },
-  allSpaces: { borderColor: colors.border },
-  tileDetails: { gap: spacing.xs },
-  footer: { alignItems: "center", gap: spacing.sm, paddingVertical: spacing.lg },
-  footerDescription: { ...sharedStyles.subtitle, textAlign: "center" },
-});
+const useStyles = createThemedStyles(({ colors, sharedStyles }) =>
+  StyleSheet.create({
+    header: { alignItems: "center", marginBottom: spacing.lg, gap: spacing.xs },
+    caption: { ...sharedStyles.itemTitle, color: colors.muted, fontSize: 17 },
+    brand: { width: "90%", maxWidth: 240 },
+    account: { ...sharedStyles.roundIconTarget, ...sharedStyles.outline, backgroundColor: colors.surface },
+    workspaceGrid: { flexDirection: "row", alignItems: "stretch", gap: spacing.sm },
+    workspaceColumn: { flex: 1, minWidth: 0 },
+    allSpaces: { borderColor: colors.border },
+  }),
+);

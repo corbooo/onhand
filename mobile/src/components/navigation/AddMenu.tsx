@@ -4,23 +4,25 @@ import { AddIcon, FolderIcon, InventoryIcon, InviteIcon, JoinIcon, ListIcon, Spa
 
 import type { MenuAction } from "@/context/MenuContext";
 
-import { colors } from "@/theme/colors";
-import { sharedStyles } from "@/theme/styles";
+import { createThemedStyles, useTheme } from "@/theme/styles";
 import { radius, spacing } from "@/theme/tokens";
 
 type AddMenuProps = { actions: MenuAction[]; onSelect: (action: MenuAction) => void };
 
-const optionDetails: Record<string, { Icon: typeof AddIcon; color: string }> = {
-  "add-item": { Icon: AddIcon, color: colors.primary },
-  "create-list": { Icon: ListIcon, color: colors.primary },
-  "create-inventory": { Icon: InventoryIcon, color: colors.inventory },
-  "create-folder": { Icon: FolderIcon, color: colors.folder },
-  "create-space": { Icon: SpacesIcon, color: colors.secondary },
-  "join-space": { Icon: JoinIcon, color: colors.secondary },
-  "invite-member": { Icon: InviteIcon, color: colors.secondary },
-};
-
 export default function AddMenu({ actions, onSelect }: AddMenuProps) {
+  const { colors, sharedStyles } = useTheme();
+  const styles = useStyles();
+
+  const optionDetails: Record<string, { Icon: typeof AddIcon; color: string }> = {
+    "add-item": { Icon: AddIcon, color: colors.primary },
+    "create-list": { Icon: ListIcon, color: colors.primary },
+    "create-inventory": { Icon: InventoryIcon, color: colors.inventory },
+    "create-folder": { Icon: FolderIcon, color: colors.folder },
+    "create-space": { Icon: SpacesIcon, color: colors.secondary },
+    "join-space": { Icon: JoinIcon, color: colors.secondary },
+    "invite-member": { Icon: InviteIcon, color: colors.secondary },
+  };
+
   return (
     <View style={styles.panel}>
       {actions.map((action) => {
@@ -40,7 +42,9 @@ export default function AddMenu({ actions, onSelect }: AddMenuProps) {
   );
 }
 
-const styles = StyleSheet.create({
-  panel: { ...sharedStyles.outlinedCard, width: 280, padding: spacing.sm, gap: spacing.sm },
-  option: { ...sharedStyles.outline, ...sharedStyles.row, gap: spacing.md, minHeight: 56, paddingHorizontal: spacing.md, borderRadius: radius.sm },
-});
+const useStyles = createThemedStyles(({ sharedStyles }) =>
+  StyleSheet.create({
+    panel: { ...sharedStyles.outlinedCard, width: 280, padding: spacing.sm, gap: spacing.sm },
+    option: { ...sharedStyles.outline, ...sharedStyles.row, gap: spacing.md, minHeight: 56, paddingHorizontal: spacing.md, borderRadius: radius.sm },
+  }),
+);

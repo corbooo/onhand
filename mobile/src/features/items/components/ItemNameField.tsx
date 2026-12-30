@@ -6,8 +6,8 @@ import { useItemSuggestions } from "@/features/items/hooks/useItemSuggestions";
 import type { ItemSuggestionScope } from "@/features/items/types";
 
 import { LinkIcon } from "@/icons";
-import { colors } from "@/theme/colors";
-import { sharedStyles } from "@/theme/styles";
+
+import { useTheme } from "@/theme/styles";
 
 type ItemNameFieldProps = {
   name: string;
@@ -18,6 +18,8 @@ type ItemNameFieldProps = {
 };
 
 export default function ItemNameField({ name, catalogId, scope, editable, onChange }: ItemNameFieldProps) {
+  const { colors, sharedStyles } = useTheme();
+
   const suggestions = useItemSuggestions(scope, name, editable && !catalogId);
 
   return (
@@ -37,7 +39,7 @@ export default function ItemNameField({ name, catalogId, scope, editable, onChan
         <View style={sharedStyles.section}>
           <Text style={sharedStyles.caption}>From linked resources</Text>
 
-          <ScrollView style={{ maxHeight: 160 }} keyboardShouldPersistTaps="handled">
+          <ScrollView nestedScrollEnabled style={{ maxHeight: 160 }} keyboardShouldPersistTaps="handled">
             {suggestions.map((item) => (
               <Pressable
                 key={item.catalog_id}

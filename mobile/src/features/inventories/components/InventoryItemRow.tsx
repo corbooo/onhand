@@ -5,8 +5,7 @@ import ItemQuantity from "@/features/items/components/ItemQuantity";
 
 import { usePreferences } from "@/context/PreferencesContext";
 
-import { colors } from "@/theme/colors";
-import { sharedStyles } from "@/theme/styles";
+import { createThemedStyles, useTheme } from "@/theme/styles";
 import { itemRowDensity, radius, spacing } from "@/theme/tokens";
 
 type InventoryItemRowProps = {
@@ -30,18 +29,21 @@ export default function InventoryItemRow({
   reorderable = false,
   onOpen,
 }: InventoryItemRowProps) {
-  const { itemDensity } = usePreferences();
+  const { sharedStyles } = useTheme();
+  const styles = useStyles();
+
+  const { itemDensity, itemSize } = usePreferences();
 
   return (
     <View style={[sharedStyles.itemRow, itemRowDensity[itemDensity], divider && sharedStyles.itemDivider]}>
       <ItemRowBody onOpen={onOpen} reorderable={reorderable}>
         <View style={sharedStyles.itemRowDetails}>
-          <Text style={sharedStyles.itemTitle} numberOfLines={itemDensity === "spaced" ? undefined : 2}>
+          <Text style={[sharedStyles.itemTitle, { fontSize: itemSize }]} numberOfLines={itemDensity === "spaced" ? undefined : 2}>
             {name}
           </Text>
 
           {!!notes && itemDensity !== "compact" && (
-            <Text style={sharedStyles.caption} numberOfLines={itemDensity === "standard" ? 1 : 2}>
+            <Text style={[sharedStyles.caption, { fontSize: itemSize - 3 }]} numberOfLines={itemDensity === "standard" ? 1 : 2}>
               {notes}
             </Text>
           )}
@@ -61,8 +63,10 @@ export default function InventoryItemRow({
   );
 }
 
-const styles = StyleSheet.create({
-  stockDetails: { ...sharedStyles.row, flexWrap: "wrap", gap: spacing.sm },
-  stockBadge: { backgroundColor: colors.dangerSurface, paddingHorizontal: spacing.sm, paddingVertical: spacing.xs, borderRadius: radius.sm },
-  lowStock: { color: colors.danger },
-});
+const useStyles = createThemedStyles(({ colors, sharedStyles }) =>
+  StyleSheet.create({
+    stockDetails: { ...sharedStyles.row, flexWrap: "wrap", gap: spacing.sm },
+    stockBadge: { backgroundColor: colors.dangerSurface, paddingHorizontal: spacing.sm, paddingVertical: spacing.xs, borderRadius: radius.sm },
+    lowStock: { color: colors.danger },
+  }),
+);

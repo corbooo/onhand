@@ -1,3 +1,4 @@
+import LoadError from "@/components/ui/LoadError";
 import { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -17,11 +18,13 @@ import { useConfirmation } from "@/hooks/useConfirmation";
 import { invalidateSpaceCache } from "@/lib/cache";
 import { getErrorMessage } from "@/lib/errors";
 
-import { colors } from "@/theme/colors";
-import { sharedStyles } from "@/theme/styles";
+import { createThemedStyles, useTheme } from "@/theme/styles";
 import { spacing } from "@/theme/tokens";
 
 export default function ManageSpaceScreen() {
+  const { colors, sharedStyles } = useTheme();
+  const styles = useStyles();
+
   const { spaceId } = useLocalSearchParams<{ spaceId: string }>();
   const router = useRouter();
 
@@ -132,7 +135,7 @@ export default function ManageSpaceScreen() {
         {authLoading || loading ? (
           <LoadingIndicator />
         ) : error ? (
-          <Text style={sharedStyles.errorText}>{error}</Text>
+          <LoadError error={error} retry={refresh} />
         ) : !userId || !space || space.is_personal ? (
           <Text style={sharedStyles.errorText}>Shared space unavailable.</Text>
         ) : (
@@ -184,14 +187,16 @@ export default function ManageSpaceScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  content: { gap: spacing.md },
-  general: { ...sharedStyles.card, gap: spacing.md },
-  dangerAction: {
-    ...sharedStyles.outlinedCard,
-    ...sharedStyles.row,
-    gap: spacing.md,
-    backgroundColor: colors.dangerSurface,
-    borderColor: colors.dangerBorder,
-  },
-});
+const useStyles = createThemedStyles(({ colors, sharedStyles }) =>
+  StyleSheet.create({
+    content: { gap: spacing.md },
+    general: { ...sharedStyles.card, gap: spacing.md },
+    dangerAction: {
+      ...sharedStyles.outlinedCard,
+      ...sharedStyles.row,
+      gap: spacing.md,
+      backgroundColor: colors.dangerSurface,
+      borderColor: colors.dangerBorder,
+    },
+  }),
+);

@@ -2,11 +2,10 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from
 
 import { DialogCancel, DialogFrame, type DialogBaseProps } from "@/components/dialogs/Dialog";
 
-import { colors } from "@/theme/colors";
-import { sharedStyles } from "@/theme/styles";
+import { createThemedStyles, useTheme } from "@/theme/styles";
 import { radius, spacing } from "@/theme/tokens";
 
-type SelectionOption = { id: string; label: string };
+type SelectionOption = { id: string; label: string; swatch?: string };
 
 type SelectionDialogProps = DialogBaseProps & {
   options: SelectionOption[];
@@ -35,6 +34,9 @@ export default function SelectionDialog({
   onClose,
   closeLabel,
 }: SelectionDialogProps) {
+  const { colors, sharedStyles } = useTheme();
+  const styles = useStyles();
+
   const blocked = busy || disabled || loading;
 
   return (
@@ -65,6 +67,7 @@ export default function SelectionDialog({
                 onPress={() => onSelect(option.id)}
                 disabled={blocked}
               >
+                {option.swatch && <View style={{ width: 18, height: 18, borderRadius: 9, backgroundColor: option.swatch }} />}
                 <Text style={styles.optionText}>{option.label}</Text>
                 {selected && <Text style={sharedStyles.actionText}>✓</Text>}
               </Pressable>
@@ -87,23 +90,25 @@ export default function SelectionDialog({
   );
 }
 
-const styles = StyleSheet.create({
-  options: { maxHeight: 280 },
-  option: {
-    ...sharedStyles.button,
-    ...sharedStyles.row,
-    ...sharedStyles.outline,
-    justifyContent: "flex-start",
-    borderRadius: radius.sm,
-    paddingVertical: spacing.sm,
-    marginBottom: spacing.sm,
-    gap: spacing.md,
-  },
-  optionText: { ...sharedStyles.itemTitle, flex: 1, fontWeight: "500" },
-  selected: { borderColor: colors.secondary },
-  actions: { alignItems: "flex-end" },
-  description: { maxHeight: 180 },
-  errors: { maxHeight: 140 },
-  emptyState: { ...sharedStyles.outline, borderRadius: radius.sm, padding: spacing.md, gap: spacing.xs },
-  helperText: { fontSize: 14, lineHeight: 20, color: colors.muted },
-});
+const useStyles = createThemedStyles(({ colors, sharedStyles }) =>
+  StyleSheet.create({
+    options: { maxHeight: 280 },
+    option: {
+      ...sharedStyles.button,
+      ...sharedStyles.row,
+      ...sharedStyles.outline,
+      justifyContent: "flex-start",
+      borderRadius: radius.sm,
+      paddingVertical: spacing.sm,
+      marginBottom: spacing.sm,
+      gap: spacing.md,
+    },
+    optionText: { ...sharedStyles.itemTitle, flex: 1, fontWeight: "500" },
+    selected: { borderColor: colors.secondary },
+    actions: { alignItems: "flex-end" },
+    description: { maxHeight: 180 },
+    errors: { maxHeight: 140 },
+    emptyState: { ...sharedStyles.outline, borderRadius: radius.sm, padding: spacing.md, gap: spacing.xs },
+    helperText: { fontSize: 14, lineHeight: 20, color: colors.muted },
+  }),
+);

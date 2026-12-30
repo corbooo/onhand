@@ -189,5 +189,5 @@ export function useSpaceResources(spaceId: string | undefined) {
     );
   }
 
-  return { resources: data ?? [], loading, refreshing, error, refreshError, busy, mutating, saveResource, removeResource };
+  return { refresh: requestRefresh, resources: data ?? [], loading, refreshing, error, refreshError, busy, mutating, saveResource, removeResource };
 }

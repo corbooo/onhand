@@ -2,9 +2,11 @@ import type { ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
 import type { ScrollView } from "react-native";
 import type { AnimatedRef } from "react-native-reanimated";
+import { useReorder } from "@/context/ReorderContext";
+import { usePreferences } from "@/context/PreferencesContext";
 import Sortable from "react-native-sortables";
 
-import { colors } from "@/theme/colors";
+import { createThemedStyles } from "@/theme/styles";
 import { radius } from "@/theme/tokens";
 
 type SortableGroupProps<T> = {
@@ -34,8 +36,11 @@ export default function SortableGroup<T extends { id: string }>({
   onReorder,
   renderItem,
 }: SortableGroupProps<T>) {
-  // Item drags start after the tap recognizer's 500 ms window.
-  const dragActivationDelay = holdToReorder ? 550 : 150;
+  const styles = useStyles();
+
+  const reorder = useReorder();
+  const { holdDelay } = usePreferences();
+  const dragActivationDelay = holdToReorder ? holdDelay : 150;
 
   return (
     <Sortable.Grid
@@ -48,12 +53,20 @@ export default function SortableGroup<T extends { id: string }>({
       scrollableRef={scrollRef}
       sortEnabled={!disabled && data.length > 1}
       dragActivationDelay={dragActivationDelay}
-      activeItemScale={1.02}
-      inactiveItemOpacity={1}
+      activeItemScale={1.035}
+      activeItemShadowOpacity={0.35}
+      inactiveItemOpacity={0.56}
       showDropIndicator
       customHandle
       dropIndicatorStyle={styles.dropIndicator}
+      onDragStart={() => {
+        if (reorder) {
+          reorder.dragged.current = true;
+          reorder.setDragging(true);
+        }
+      }}
       onDragEnd={({ data, fromIndex, toIndex }) => {
+        reorder?.setDragging(false);
         if (fromIndex !== toIndex) {
           void onReorder(data);
         }
@@ -63,7 +76,9 @@ export default function SortableGroup<T extends { id: string }>({
   );
 }
 
-const styles = StyleSheet.create({
-  draggableItem: { backgroundColor: colors.surface, borderRadius: radius.lg },
-  dropIndicator: { backgroundColor: colors.selection, borderColor: colors.secondary, borderRadius: radius.lg },
-});
+const useStyles = createThemedStyles(({ colors }) =>
+  StyleSheet.create({
+    draggableItem: { backgroundColor: colors.surface, borderRadius: radius.lg },
+    dropIndicator: { borderWidth: 1, backgroundColor: colors.selection, borderColor: colors.secondary, borderRadius: radius.lg },
+  }),
+);

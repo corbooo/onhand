@@ -265,7 +265,7 @@ export function useResourceDetail<Item extends { id: string }, T extends { id: s
 
   return {
     data,
-    state: { loading, refreshing, error, refreshError, userId, mutating, busy: mutating || readOnly },
+    state: { refresh: requestRefresh, loading, refreshing, error, refreshError, userId, mutating, busy: mutating || readOnly },
     blocking: blocking || readOnly,
     pendingItemIds,
     mutate,

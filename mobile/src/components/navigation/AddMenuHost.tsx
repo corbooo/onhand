@@ -3,18 +3,22 @@ import { BackHandler, Pressable, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { usePathname } from "expo-router";
 import { BlurTargetView, BlurView } from "expo-blur";
-import Animated, { FadeIn, FadeInDown } from "react-native-reanimated";
+import Animated, { FadeIn } from "react-native-reanimated";
 
 import AddMenu from "@/components/navigation/AddMenu";
 import ExpandableMenu from "@/components/navigation/ExpandableMenu";
 
+import { usePreferences } from "@/context/PreferencesContext";
 import { useMenu, type MenuAction } from "@/context/MenuContext";
 
-import { colors } from "@/theme/colors";
-import { sharedStyles } from "@/theme/styles";
+import { createThemedStyles, useTheme } from "@/theme/styles";
 import { navigation, spacing } from "@/theme/tokens";
 
 export default function AddMenuHost({ children }: { children: ReactNode }) {
+  const { sharedStyles } = useTheme();
+  const styles = useStyles();
+
+  const { mode } = usePreferences();
   const pathname = usePathname();
   const insets = useSafeAreaInsets();
   const { actions } = useMenu();
@@ -71,14 +75,14 @@ export default function AddMenuHost({ children }: { children: ReactNode }) {
       {open && (
         <View style={StyleSheet.absoluteFill}>
           <Animated.View entering={FadeIn.duration(180)} pointerEvents="none" style={StyleSheet.absoluteFill}>
-            <BlurView blurTarget={blurTarget} blurMethod="dimezisBlurViewSdk31Plus" intensity={10} tint="dark" style={StyleSheet.absoluteFill} />
+            <BlurView blurTarget={blurTarget} blurMethod="dimezisBlurViewSdk31Plus" intensity={10} tint={mode} style={StyleSheet.absoluteFill} />
 
             <View style={styles.overlay} />
           </Animated.View>
 
           <Pressable style={StyleSheet.absoluteFill} onPress={closeMenu} />
 
-          <Animated.View entering={FadeInDown.duration(200)} style={[styles.position, { bottom: dockBottom + navigation.height + spacing.lg }]}>
+          <Animated.View entering={FadeIn.duration(135)} style={[styles.position, { bottom: dockBottom + navigation.height + spacing.lg }]}>
             <AddMenu actions={addActions} onSelect={selectAction} />
           </Animated.View>
         </View>
@@ -87,7 +91,9 @@ export default function AddMenuHost({ children }: { children: ReactNode }) {
   );
 }
 
-const styles = StyleSheet.create({
-  overlay: { ...StyleSheet.absoluteFill, backgroundColor: colors.overlay },
-  position: { position: "absolute", left: 0, right: 0, alignItems: "center" },
-});
+const useStyles = createThemedStyles(({ colors }) =>
+  StyleSheet.create({
+    overlay: { ...StyleSheet.absoluteFill, backgroundColor: colors.overlay },
+    position: { position: "absolute", left: 0, right: 0, alignItems: "center" },
+  }),
+);
