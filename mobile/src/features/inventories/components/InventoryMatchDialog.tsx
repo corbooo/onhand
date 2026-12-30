@@ -43,7 +43,7 @@ export default function InventoryMatchDialog({
     } else {
       onClose();
     }
-  }, [revealed, matches.loading, matches.error, matches.data.length, onClose()]);
+  }, [revealed, matches.loading, matches.error, matches.data.length, onClose]);
 
   async function connect(itemId: string) {
     const match = matches.data.find((item) => item.inventory_item_id === itemId);
