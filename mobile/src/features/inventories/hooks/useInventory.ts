@@ -14,6 +14,8 @@ import {
   reorderInventoryFolders,
   confirmInventoryItemMatch,
   restockInventoryItem,
+  moveInventoryItems,
+  deleteInventoryItems,
 } from "@/features/inventories/api";
 
 import type { InventoryDetail, InventoryItem, InventoryItemInput, InventoryItemChanges } from "@/features/inventories/types";
@@ -47,6 +49,26 @@ export function useInventory(inventoryId: string | undefined) {
 
   function removeItem(itemId: string) {
     return removeResourceItem(itemId, (current) => deleteInventoryItem(current.id, itemId));
+  }
+
+  function moveItems(itemIds: string[], folderId: string | null) {
+    return mutate(async (current) => {
+      await moveInventoryItems(current.id, itemIds, folderId);
+
+      const ids = new Set(itemIds);
+
+      return { ...current, items: current.items.map((item) => (ids.has(item.id) ? { ...item, folder_id: folderId } : item)) };
+    });
+  }
+
+  function removeItems(itemIds: string[]) {
+    return mutate(async (current) => {
+      await deleteInventoryItems(current.id, itemIds);
+
+      const ids = new Set(itemIds);
+
+      return { ...current, items: current.items.filter((item) => !ids.has(item.id)) };
+    });
   }
 
   function reorderItems(items: InventoryItem[], folderId?: string | null) {
@@ -125,6 +147,8 @@ export function useInventory(inventoryId: string | undefined) {
     updateItem,
     createItem,
     removeItem,
+    moveItems,
+    removeItems,
     reorderItems,
     updateLink,
     saveFolder,

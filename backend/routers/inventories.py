@@ -14,6 +14,8 @@ from schemas import (
     InventoryItemCreateRequest,
     InventoryItemResponse,
     InventoryItemRestockRequest,
+    InventoryItemsMoveRequest,
+    InventoryItemsRequest,
     InventoryItemUpdate,
     ItemMatch,
     ItemReorderRequest,
@@ -280,6 +282,46 @@ def create_inventory_item(inventory_id: UUID, data: InventoryItemCreateRequest, 
 @router.patch("/inventories/{inventory_id}/items/reorder", status_code=204)
 def reorder_inventory_items(inventory_id: UUID, data: ItemReorderRequest, user_id: UUID = Depends(get_current_user_id)):
     reorder_collection("inventory_items", inventory_id, user_id, data.item_ids)
+
+
+@router.patch("/inventories/{inventory_id}/items/bulk-move", status_code=204)
+def move_inventory_items(inventory_id: UUID, data: InventoryItemsMoveRequest, user_id: UUID = Depends(get_current_user_id)):
+    with get_connection() as conn:
+        with conn.cursor() as cursor:
+            lock_accessible_inventory(cursor, inventory_id, user_id)
+            validate_inventory_folder(cursor, inventory_id, data.folder_id)
+
+            cursor.execute(
+                """
+                UPDATE public.inventory_items
+                SET folder_id = %s
+                WHERE inventory_id = %s
+                    AND id = ANY(%s::uuid[]);
+                """,
+                (data.folder_id, inventory_id, data.item_ids),
+            )
+
+            if cursor.rowcount != len(data.item_ids):
+                raise HTTPException(409, "Selected items have changed. Refresh and try again.")
+
+
+@router.post("/inventories/{inventory_id}/items/bulk-delete", status_code=204)
+def delete_inventory_items(inventory_id: UUID, data: InventoryItemsRequest, user_id: UUID = Depends(get_current_user_id)):
+    with get_connection() as conn:
+        with conn.cursor() as cursor:
+            lock_accessible_inventory(cursor, inventory_id, user_id)
+
+            cursor.execute(
+                """
+                DELETE FROM public.inventory_items
+                WHERE inventory_id = %s
+                    AND id = ANY(%s::uuid[]);
+                """,
+                (inventory_id, data.item_ids),
+            )
+
+            if cursor.rowcount != len(data.item_ids):
+                raise HTTPException(409, "Selected items have changed. Refresh and try again.")
 
 
 @router.patch("/inventories/{inventory_id}/items/{item_id}", response_model=InventoryItemResponse)

@@ -2,7 +2,7 @@ from datetime import datetime
 from typing import Annotated, Literal
 from uuid import UUID
 
-from pydantic import AfterValidator, BaseModel, Field
+from pydantic import AfterValidator, BaseModel, Field, field_validator
 
 
 def normalize_name(value: str) -> str:
@@ -179,3 +179,18 @@ class ItemReorderRequest(BaseModel):
 class FolderReorderRequest(BaseModel):
     folder_ids: list[UUID] = Field(max_length=2000)
 
+
+class InventoryItemsRequest(BaseModel):
+    item_ids: list[UUID] = Field(min_length=1, max_length=2000)
+
+    @field_validator("item_ids")
+    @classmethod
+    def unique_ids(cls, value: list[UUID]) -> list[UUID]:
+        if len(value) != len(set(value)):
+            raise ValueError("Duplicate item IDs")
+
+        return value
+
+
+class InventoryItemsMoveRequest(InventoryItemsRequest):
+    folder_id: UUID | None

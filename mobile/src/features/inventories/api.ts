@@ -57,3 +57,11 @@ export function reorderInventoryFolders(inventoryId: string, folderIds: string[]
 export function restockInventoryItem(inventoryId: string, itemId: string, listId: string, quantity: number | null): Promise<ListItem> {
   return apiPost<ListItem>(`/inventories/${inventoryId}/items/${itemId}/restock`, { list_id: listId, quantity });
 }
+
+export function moveInventoryItems(inventoryId: string, itemIds: string[], folderId: string | null): Promise<void> {
+  return apiPatch<void>(`/inventories/${inventoryId}/items/bulk-move`, { item_ids: itemIds, folder_id: folderId });
+}
+
+export function deleteInventoryItems(inventoryId: string, itemIds: string[]): Promise<void> {
+  return apiPost<void>(`/inventories/${inventoryId}/items/bulk-delete`, { item_ids: itemIds });
+}

@@ -1,11 +1,11 @@
 import LoadError from "@/components/ui/LoadError";
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { Pressable, Text, View, type ScrollView } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import Animated, { useAnimatedRef } from "react-native-reanimated";
+import Animated, { FadeInDown, useAnimatedRef } from "react-native-reanimated";
 import { useLocalSearchParams, useFocusEffect, useRouter } from "expo-router";
 
-import { AddToListIcon, InventoryIcon, MoveIcon, RemoveIcon, SelectAllIcon } from "@/icons";
+import { AddToListIcon, InventoryIcon, MoveIcon, RemoveIcon, SelectAllIcon, TrashIcon } from "@/icons";
 
 import MessageDialog from "@/components/dialogs/MessageDialog";
 import SelectionDialog from "@/components/dialogs/SelectionDialog";
@@ -43,6 +43,8 @@ import { usePinnedResources } from "@/context/PinnedResourcesContext";
 import { useScreenActions } from "@/context/MenuContext";
 import { useConfirmation } from "@/hooks/useConfirmation";
 
+import { getErrorMessage } from "@/lib/errors";
+
 import { useTheme } from "@/theme/styles";
 import { spacing } from "@/theme/tokens";
 
@@ -69,6 +71,8 @@ export default function InventoryScreen() {
     updateItem,
     createItem: persistItem,
     removeItem: deleteItem,
+    moveItems,
+    removeItems,
     updateLink: persistLink,
     confirmMatch,
     restockItem,
@@ -85,8 +89,18 @@ export default function InventoryScreen() {
   useFocusEffect(
     useCallback(() => {
       setSelectedIds(null);
+      setBulkMoveOpen(false);
+      setBulkMoveError(null);
     }, [inventoryId, folders.currentFolderId]),
   );
+
+  const [bulkMoveOpen, setBulkMoveOpen] = useState(false);
+  const [bulkMoveError, setBulkMoveError] = useState<string | null>(null);
+  const bulkMoving = useRef(false);
+  const moveDestinations = [
+    { id: "root", label: "Inventory root" },
+    ...(inventory?.folders ?? []).map((folder) => ({ id: folder.id, label: folder.name })),
+  ].filter((option) => option.id !== (folders.currentFolderId ?? "root"));
 
   const pins = usePinnedResources();
   const [focusedItemId, setFocusedItemId] = useState<string | null>(null);
@@ -102,6 +116,14 @@ export default function InventoryScreen() {
   });
 
   const removal = useConfirmation<InventoryItem>(busy || !inventory, (item) => deleteItem(item.id), "Could not remove item");
+  const bulkRemoval = useConfirmation<string[]>(
+    busy || !inventory,
+    async (ids) => {
+      await removeItems(ids);
+      cancelSelection();
+    },
+    "Could not remove selected items",
+  );
 
   const linkedLists = inventory?.linked_lists ?? [];
   const connections = useResourceConnections(inventory, "list", linkedLists, busy, persistLink);
@@ -138,6 +160,8 @@ export default function InventoryScreen() {
   }
 
   function toggleSelection(id: string) {
+    if (busy) return;
+
     setSelectedIds((current) => {
       if (!current) return current;
 
@@ -154,6 +178,7 @@ export default function InventoryScreen() {
   }
 
   function toggleSelectAll() {
+    if (busy) return;
     setSelectedIds(selectedItems.length === visibleItems.length ? new Set() : new Set(visibleItems.map((item) => item.id)));
   }
 
@@ -177,6 +202,28 @@ export default function InventoryScreen() {
     ];
   }
 
+  async function moveSelectedItems(destinationId: string) {
+    if (busy || bulkMoving.current || selectedItems.length === 0) {
+      return;
+    }
+
+    bulkMoving.current = true;
+    setBulkMoveError(null);
+
+    try {
+      const ids = selectedItems.map((item) => item.id);
+
+      await moveItems(ids, destinationId === "root" ? null : destinationId);
+
+      setBulkMoveOpen(false);
+      cancelSelection();
+    } catch (error) {
+      setBulkMoveError(getErrorMessage(error, "Could not move selected items"));
+    } finally {
+      bulkMoving.current = false;
+    }
+  }
+
   function getItemDetails(item: InventoryItem) {
     const folder = inventory?.folders.find((folder) => folder.id === item.folder_id);
 
@@ -188,22 +235,69 @@ export default function InventoryScreen() {
 
   function renderItemsHeading(items: InventoryItem[], folderId: string | null) {
     if (selecting && folderId === folders.currentFolderId) {
-      return (
-        <SectionHeading
-          title={`${selectedItems.length} selected`}
-          action={
-            <View style={sharedStyles.rowMedium}>
-              <Pressable onPress={toggleSelectAll}>
-                <Text style={sharedStyles.actionText}>{selectedItems.length === items.length ? "Deselect all" : "Select all"}</Text>
+      if (selecting && folderId === folders.currentFolderId) {
+        const unavailable = busy || selectedItems.length === 0;
+        const moveDisabled = unavailable || moveDestinations.length === 0;
+
+        return (
+          <View style={sharedStyles.section}>
+            <SectionHeading
+              title={`${selectedItems.length} selected`}
+              action={
+                <View style={sharedStyles.rowMedium}>
+                  <Pressable disabled={busy} onPress={toggleSelectAll}>
+                    <Text style={sharedStyles.actionText}>{selectedItems.length === items.length ? "Deselect all" : "Select all"}</Text>
+                  </Pressable>
+
+                  <Pressable disabled={busy} onPress={cancelSelection}>
+                    <Text style={sharedStyles.dangerText}>Cancel</Text>
+                  </Pressable>
+                </View>
+              }
+            />
+
+            <Animated.View
+              entering={FadeInDown.duration(180).withInitialValues({ opacity: 0, transform: [{ translateY: 6 }] })}
+              style={sharedStyles.rowSmall}
+            >
+              <Pressable
+                disabled={moveDisabled}
+                onPress={() => {
+                  setBulkMoveError(null);
+                  setBulkMoveOpen(true);
+                }}
+                style={[
+                  sharedStyles.button,
+                  sharedStyles.rowSmall,
+                  sharedStyles.outline,
+                  { flex: 1, backgroundColor: colors.spaceSurface },
+                  moveDisabled && sharedStyles.disabled,
+                ]}
+              >
+                <MoveIcon width={20} height={20} color={colors.secondary} />
+
+                <Text style={sharedStyles.actionText}>Move</Text>
               </Pressable>
 
-              <Pressable onPress={cancelSelection}>
-                <Text style={sharedStyles.dangerText}>Cancel</Text>
+              <Pressable
+                disabled={unavailable}
+                onPress={() => bulkRemoval.open(selectedItems.map((item) => item.id))}
+                style={[
+                  sharedStyles.button,
+                  sharedStyles.rowSmall,
+                  sharedStyles.outline,
+                  { flex: 1, backgroundColor: colors.dangerSurface },
+                  unavailable && sharedStyles.disabled,
+                ]}
+              >
+                <TrashIcon width={20} height={20} color={colors.danger} />
+
+                <Text style={sharedStyles.dangerText}>Remove</Text>
               </Pressable>
-            </View>
-          }
-        />
-      );
+            </Animated.View>
+          </View>
+        );
+      }
     }
 
     return <SectionHeading title="Items" count={items.length} />;
@@ -332,6 +426,32 @@ export default function InventoryScreen() {
           error={removal.error}
           onConfirm={removal.confirm}
           onClose={removal.close}
+        />
+
+        <MessageDialog
+          visible={bulkRemoval.target !== null}
+          title="Remove selected items?"
+          message={`Remove ${bulkRemoval.target?.length ?? 0} selected items from this inventory?`}
+          confirmLabel="Remove"
+          destructive
+          {...dialogState}
+          error={bulkRemoval.error}
+          onConfirm={bulkRemoval.confirm}
+          onClose={bulkRemoval.close}
+        />
+
+        <SelectionDialog
+          visible={bulkMoveOpen}
+          title="Move selected items"
+          description={`Choose a destination for ${selectedItems.length} selected items.`}
+          options={moveDestinations}
+          {...dialogState}
+          error={bulkMoveError}
+          onSelect={(id) => void moveSelectedItems(id)}
+          onClose={() => {
+            if (!bulkMoving.current) setBulkMoveOpen(false);
+          }}
+          closeLabel="Cancel"
         />
 
         <InventoryFolderDialogs folders={folders} {...dialogState} />

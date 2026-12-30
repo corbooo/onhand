@@ -195,7 +195,7 @@ export default function SpaceDetailScreen() {
                   const count = resources.filter((resource) => resource.type === value).length;
                   const Icon = value === "list" ? ListIcon : InventoryIcon;
                   return (
-                    <View key={value}>
+                    <View key={value} style={styles.metric}>
                       <Icon width={17} height={17} color={value === "list" ? colors.primary : colors.inventory} />
                       <Text style={styles.count}>{count}</Text>
                     </View>
