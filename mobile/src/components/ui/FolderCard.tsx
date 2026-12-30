@@ -1,7 +1,8 @@
-import { StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { FolderIcon } from "@/icons";
-import SortablePressable from "@/components/ui/SortablePressable";
+
+import DragHandle from "@/components/ui/DragHandle";
 
 import { createThemedStyles, useTheme } from "@/theme/styles";
 import { spacing } from "@/theme/tokens";
@@ -13,21 +14,25 @@ export default function FolderCard({ name, itemCount, reorderable = false, navig
   const styles = useStyles();
 
   return (
-    <SortablePressable style={styles.container} contentStyle={styles.card} reorderable={reorderable} disabled={navigationDisabled} onPress={onOpen}>
-      <View style={styles.cover}>
+    <View style={[styles.container, styles.card]}>
+      <Pressable style={styles.cover} onPress={onOpen} disabled={navigationDisabled}>
         <FolderIcon width={30} height={30} color={colors.folder} />
 
         <Text style={styles.count}>
           {itemCount} {itemCount === 1 ? "item" : "items"}
         </Text>
-      </View>
+      </Pressable>
 
-      <View style={styles.details}>
-        <Text style={sharedStyles.itemTitle} numberOfLines={2}>
-          {name}
-        </Text>
+      <View style={sharedStyles.row}>
+        <Pressable style={[styles.details, { flex: 1 }]} onPress={onOpen} disabled={navigationDisabled}>
+          <Text style={sharedStyles.itemTitle} numberOfLines={2}>
+            {name}
+          </Text>
+        </Pressable>
+
+        {reorderable && !navigationDisabled && <DragHandle />}
       </View>
-    </SortablePressable>
+    </View>
   );
 }
 

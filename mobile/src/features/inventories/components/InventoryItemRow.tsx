@@ -1,5 +1,7 @@
 import { StyleSheet, Text, View } from "react-native";
 
+import { CheckmarkIcon } from "@/icons";
+
 import ItemRowBody from "@/features/items/components/ItemRowBody";
 import ItemQuantity from "@/features/items/components/ItemQuantity";
 
@@ -16,7 +18,9 @@ type InventoryItemRowProps = {
   lowStock: boolean;
   divider?: boolean;
   reorderable?: boolean;
+  selected?: boolean;
   onOpen: () => void;
+  onLongPress?: () => void;
 };
 
 export default function InventoryItemRow({
@@ -27,16 +31,23 @@ export default function InventoryItemRow({
   lowStock,
   divider = false,
   reorderable = false,
+  selected,
   onOpen,
+  onLongPress,
 }: InventoryItemRowProps) {
-  const { sharedStyles } = useTheme();
+  const { colors, sharedStyles } = useTheme();
   const styles = useStyles();
 
   const { itemDensity, itemSize } = usePreferences();
 
   return (
     <View style={[sharedStyles.itemRow, itemRowDensity[itemDensity], divider && sharedStyles.itemDivider]}>
-      <ItemRowBody onOpen={onOpen} reorderable={reorderable}>
+      <ItemRowBody onOpen={onOpen} onLongPress={onLongPress} reorderable={selected === undefined && reorderable}>
+        {selected !== undefined && (
+          <View style={[styles.selectionCircle, selected && styles.selected]}>
+            {selected && <CheckmarkIcon width={12} height={12} color={colors.secondary} />}
+          </View>
+        )}
         <View style={sharedStyles.itemRowDetails}>
           <Text style={[sharedStyles.itemTitle, { fontSize: itemSize }]} numberOfLines={itemDensity === "spaced" ? undefined : 2}>
             {name}
@@ -68,5 +79,16 @@ const useStyles = createThemedStyles(({ colors, sharedStyles }) =>
     stockDetails: { ...sharedStyles.row, flexWrap: "wrap", gap: spacing.sm },
     stockBadge: { backgroundColor: colors.dangerSurface, paddingHorizontal: spacing.sm, paddingVertical: spacing.xs, borderRadius: radius.sm },
     lowStock: { color: colors.danger },
+    selectionCircle: {
+      width: 20,
+      height: 20,
+      borderRadius: 10,
+      borderWidth: 1.5,
+      borderColor: colors.muted,
+      alignItems: "center",
+      justifyContent: "center",
+      marginRight: spacing.sm,
+    },
+    selected: { borderColor: colors.secondary, backgroundColor: colors.spaceSurface },
   }),
 );

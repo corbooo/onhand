@@ -34,6 +34,7 @@ export { default as UnpinIcon } from "@/assets/icons/actions/unpin.svg";
 export { default as AddToInventoryIcon } from "@/assets/icons/resources/add_to_inventory.svg";
 export { default as AddToListIcon } from "@/assets/icons/resources/add_to_list.svg";
 export { default as FolderIcon } from "@/assets/icons/resources/folder.svg";
+export { default as InfoIcon } from "@/assets/icons/resources/info.svg";
 export { default as InventoryIcon } from "@/assets/icons/resources/inventory.svg";
 export { default as LinkIcon } from "@/assets/icons/resources/link.svg";
 export { default as ListIcon } from "@/assets/icons/resources/list.svg";

@@ -186,7 +186,7 @@ export default function ListScreen() {
         checked={item.checked}
         divider={index > 0}
         toggleDisabled={blocking || pendingItemIds.has(item.id)}
-        reorderable={activeItems.length > 1}
+        reorderable={activeItems.length > 1 && !busy}
         savedForLater={item.saved_for_later}
         onToggle={() => toggleItem(item)}
         onOpen={() => setFocusedItemId(item.id)}
@@ -226,7 +226,6 @@ export default function ListScreen() {
           />
         }
       >
-        <Text style={[sharedStyles.caption, styles.expandHint]}>Tap to expand</Text>
         <View style={styles.secondaryGroup}>{items.map(renderItem)}</View>
       </CollapsibleSection>
     );
@@ -375,9 +374,9 @@ export default function ListScreen() {
 
             <ResourceHeader
               icon={<ListIcon width={38} height={38} color={accent.color} />}
-
               spaceName={list.space_name}
               title={list.name}
+              resourceType="list"
               onLayout={handleHeaderLayout}
             />
 
@@ -394,9 +393,7 @@ export default function ListScreen() {
               <EmptyState title="Nothing here yet" hint="Add your first item" onPress={() => editor.open()} />
             ) : (
               <View style={styles.itemSections}>
-                {activeItems.length > 0 && (
-                  <SectionHeading title="Active items" reorderable={activeItems.length > 1 && !busy} tapHint="Tap to expand" />
-                )}
+                {activeItems.length > 0 && <SectionHeading title="Active items" />}
 
                 {activeItems.length > 0 ? (
                   <View style={[sharedStyles.itemGroup, styles.activeGroup]}>

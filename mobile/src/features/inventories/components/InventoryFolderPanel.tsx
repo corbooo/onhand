@@ -4,7 +4,7 @@ import type { ScrollView } from "react-native";
 import Animated, { FadeIn, FadeInDown } from "react-native-reanimated";
 import type { AnimatedRef } from "react-native-reanimated";
 
-import { AddIcon, CloseIcon, OpenFolderIcon } from "@/icons";
+import { AddIcon, CloseIcon, OpenFolderIcon, SelectAllIcon } from "@/icons";
 
 import DropdownMenu from "@/components/ui/DropdownMenu";
 import { deleteAction, editAction } from "@/components/ui/menuActions";
@@ -19,6 +19,8 @@ type InventoryFolderPanelProps = {
   scrollRef: AnimatedRef<ScrollView>;
   busy?: boolean;
   navigationDisabled?: boolean;
+  selecting?: boolean;
+  onSelectItems: () => void;
   onAdd: () => void;
   onRename: () => void;
   onDelete: () => void;
@@ -32,6 +34,8 @@ export default function InventoryFolderPanel({
   scrollRef,
   busy = false,
   navigationDisabled = busy,
+  selecting = false,
+  onSelectItems,
   onAdd,
   onRename,
   onDelete,
@@ -57,7 +61,19 @@ export default function InventoryFolderPanel({
             </Text>
           </View>
 
-          <DropdownMenu disabled={busy} actions={[editAction(onRename, "Rename"), deleteAction(onDelete)]} />
+          <DropdownMenu
+            disabled={busy || selecting}
+            actions={[
+              {
+                label: "Select items",
+                icon: <SelectAllIcon width={20} height={20} color={colors.secondary} />,
+                disabled: itemCount === 0,
+                onPress: onSelectItems,
+              },
+              editAction(onRename, "Rename"),
+              deleteAction(onDelete),
+            ]}
+          />
 
           <Pressable style={sharedStyles.iconTarget} onPress={onClose} disabled={navigationDisabled}>
             <CloseIcon width={18} height={18} color={colors.muted} />
@@ -68,7 +84,7 @@ export default function InventoryFolderPanel({
           {children}
         </Animated.ScrollView>
 
-        <Pressable style={[styles.addButton, busy && sharedStyles.disabled]} onPress={onAdd} disabled={busy}>
+        <Pressable style={[styles.addButton, busy && sharedStyles.disabled]} onPress={onAdd} disabled={busy || selecting}>
           <AddIcon width={20} height={20} color={colors.onPrimary} />
           <Text style={sharedStyles.primaryButtonText}>Add item</Text>
         </Pressable>

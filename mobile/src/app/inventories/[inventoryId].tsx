@@ -1,11 +1,11 @@
 import LoadError from "@/components/ui/LoadError";
-import { useState } from "react";
-import { Text, View, type ScrollView } from "react-native";
+import { useCallback, useState } from "react";
+import { Pressable, Text, View, type ScrollView } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Animated, { useAnimatedRef } from "react-native-reanimated";
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { useLocalSearchParams, useFocusEffect, useRouter } from "expo-router";
 
-import { AddToListIcon, InventoryIcon, MoveIcon, RemoveIcon } from "@/icons";
+import { AddToListIcon, InventoryIcon, MoveIcon, RemoveIcon, SelectAllIcon } from "@/icons";
 
 import MessageDialog from "@/components/dialogs/MessageDialog";
 import SelectionDialog from "@/components/dialogs/SelectionDialog";
@@ -78,6 +78,16 @@ export default function InventoryScreen() {
 
   const folders = useInventoryFolders(inventoryState);
   const { activeFolder, visibleItems, rootItems } = folders;
+
+  const [selectedIds, setSelectedIds] = useState<Set<string> | null>(null);
+  const selecting = selectedIds !== null;
+  const selectedItems = visibleItems.filter((item) => selectedIds?.has(item.id));
+  useFocusEffect(
+    useCallback(() => {
+      setSelectedIds(null);
+    }, [inventoryId, folders.currentFolderId]),
+  );
+
   const pins = usePinnedResources();
   const [focusedItemId, setFocusedItemId] = useState<string | null>(null);
   const focusedItem = inventory?.items.find((item) => item.id === focusedItemId) ?? null;
@@ -107,7 +117,7 @@ export default function InventoryScreen() {
   );
 
   useScreenActions(
-    inventory && userId && !loading && !error && !activeFolder
+    inventory && userId && !loading && !error && !activeFolder && !selecting
       ? [
           { id: "add-item", label: "Add Item", enabled: !busy, onPress: () => editor.open() },
           { id: "create-folder", label: "New Folder", enabled: !busy, onPress: () => folders.openFolderDialog({ mode: "create" }) },
@@ -115,6 +125,37 @@ export default function InventoryScreen() {
         ]
       : [],
   );
+
+  function startSelection(id?: string) {
+    if (busy) return;
+
+    setFocusedItemId(null);
+    setSelectedIds(id ? new Set([id]) : new Set());
+  }
+
+  function cancelSelection() {
+    setSelectedIds(null);
+  }
+
+  function toggleSelection(id: string) {
+    setSelectedIds((current) => {
+      if (!current) return current;
+
+      const next = new Set(current);
+
+      if (next.has(id)) {
+        next.delete(id);
+      } else {
+        next.add(id);
+      }
+
+      return next;
+    });
+  }
+
+  function toggleSelectAll() {
+    setSelectedIds(selectedItems.length === visibleItems.length ? new Set() : new Set(visibleItems.map((item) => item.id)));
+  }
 
   function getItemActions(item: InventoryItem): DropdownAction[] {
     return [
@@ -145,8 +186,32 @@ export default function InventoryScreen() {
     ];
   }
 
+  function renderItemsHeading(items: InventoryItem[], folderId: string | null) {
+    if (selecting && folderId === folders.currentFolderId) {
+      return (
+        <SectionHeading
+          title={`${selectedItems.length} selected`}
+          action={
+            <View style={sharedStyles.rowMedium}>
+              <Pressable onPress={toggleSelectAll}>
+                <Text style={sharedStyles.actionText}>{selectedItems.length === items.length ? "Deselect all" : "Select all"}</Text>
+              </Pressable>
+
+              <Pressable onPress={cancelSelection}>
+                <Text style={sharedStyles.dangerText}>Cancel</Text>
+              </Pressable>
+            </View>
+          }
+        />
+      );
+    }
+
+    return <SectionHeading title="Items" count={items.length} />;
+  }
+
   function renderItems(items: InventoryItem[], ref: typeof scrollRef, folderId: string | null) {
-    const disabled = busy || (folderId === null && !!activeFolder);
+    const disabled = busy || selecting || (folderId === null && !!activeFolder);
+    const selectingGroup = selecting && folderId === folders.currentFolderId;
 
     return (
       <View style={[sharedStyles.itemGroup, sharedStyles.outline, { borderColor: folderId === null ? colors.inventoryBorder : colors.folderBorder }]}>
@@ -164,8 +229,22 @@ export default function InventoryScreen() {
               notes={item.notes}
               lowStock={isLowStock(item)}
               divider={index > 0}
-              reorderable={items.length > 1}
-              onOpen={() => setFocusedItemId(item.id)}
+              selected={selectingGroup ? selectedIds.has(item.id) : undefined}
+              reorderable={items.length > 1 && !disabled}
+              onOpen={() => {
+                if (selectingGroup) {
+                  toggleSelection(item.id);
+                } else if (!selecting) {
+                  setFocusedItemId(item.id);
+                }
+              }}
+              onLongPress={
+                !busy && folderId === folders.currentFolderId
+                  ? () => {
+                      if (!selecting) startSelection(item.id);
+                    }
+                  : undefined
+              }
             />
           )}
         />
@@ -181,7 +260,19 @@ export default function InventoryScreen() {
         <CollapsibleTopBar
           leading={<SpaceBackButton spaceId={inventory?.space_id} />}
           trailing={
-            inventory && <ResourceMenu resource={{ id: inventory.id, name: inventory.name, space_id: inventory.space_id, type: "inventory" }} />
+            inventory && (
+              <ResourceMenu
+                resource={{ id: inventory.id, name: inventory.name, space_id: inventory.space_id, type: "inventory" }}
+                actions={[
+                  {
+                    label: "Select items",
+                    icon: <SelectAllIcon width={20} height={20} color={colors.secondary} />,
+                    disabled: busy || selecting || rootItems.length === 0,
+                    onPress: () => startSelection(),
+                  },
+                ]}
+              />
+            )
           }
           icon={<InventoryIcon width={26} height={26} color={accent.color} />}
           label={inventory?.space_name}
@@ -302,13 +393,14 @@ export default function InventoryScreen() {
 
             <ResourceHeader
               icon={<InventoryIcon width={38} height={38} color={accent.color} />}
-
               spaceName={inventory.space_name}
               title={inventory.name}
+              resourceType="inventory"
+              dimmed={selecting}
               onLayout={handleHeaderLayout}
             />
 
-            <View style={sharedStyles.resourceSection}>
+            <View style={[sharedStyles.resourceSection, selecting && { opacity: 0.45 }]} pointerEvents={selecting ? "none" : "auto"}>
               <InventorySummary accent={accent} totalItems={totalItems} folderCount={inventory.folders.length} lowStockCount={lowStockCount} />
 
               <LinkedResourceCards
@@ -323,12 +415,7 @@ export default function InventoryScreen() {
 
             {inventory.folders.length > 0 && (
               <View style={sharedStyles.resourceSection}>
-                <SectionHeading
-                  title="Folders"
-                  count={inventory.folders.length}
-                  reorderable={inventory.folders.length > 1 && !busy && !activeFolder}
-                  tapHint="Tap to open"
-                />
+                <SectionHeading title="Folders" count={inventory.folders.length} />
 
                 <SortableGroup
                   data={inventory.folders}
@@ -342,7 +429,7 @@ export default function InventoryScreen() {
                     <FolderCard
                       name={folder.name}
                       itemCount={inventory.items.filter((item) => item.folder_id === folder.id).length}
-                      reorderable={inventory.folders.length > 1}
+                      reorderable={inventory.folders.length > 1 && !busy && !selecting && !activeFolder}
                       navigationDisabled={navigationBusy || !!activeFolder}
                       onOpen={() => folders.openFolder(folder.id)}
                     />
@@ -357,13 +444,7 @@ export default function InventoryScreen() {
 
             {rootItems.length > 0 && (
               <View style={sharedStyles.resourceSection}>
-                <SectionHeading
-                  title="Items"
-                  count={rootItems.length}
-                  reorderable={rootItems.length > 1 && !busy && !activeFolder}
-                  tapHint="Tap to expand"
-                />
-
+                {renderItemsHeading(rootItems, null)}
                 {renderItems(rootItems, scrollRef, null)}
               </View>
             )}
@@ -377,6 +458,8 @@ export default function InventoryScreen() {
             scrollRef={folderScrollRef}
             busy={busy}
             navigationDisabled={navigationBusy}
+            selecting={selecting}
+            onSelectItems={startSelection}
             onAdd={() => editor.open()}
             onRename={() => folders.openFolderDialog({ mode: "rename", folder: activeFolder })}
             onDelete={() => folders.openFolderDialog({ mode: "delete", folder: activeFolder })}
@@ -386,7 +469,7 @@ export default function InventoryScreen() {
 
             {!folders.movingItem && folders.moveError && <Text style={sharedStyles.errorText}>{folders.moveError}</Text>}
 
-            {visibleItems.length > 0 && <SectionHeading title="Items" reorderable={visibleItems.length > 1 && !busy} tapHint="Tap to expand" />}
+            {visibleItems.length > 0 && renderItemsHeading(visibleItems, activeFolder.id)}
 
             {visibleItems.length > 0 ? (
               renderItems(visibleItems, folderScrollRef, activeFolder.id)
