@@ -19,14 +19,18 @@ export default function StatCard({
     <View style={[sharedStyles.outlinedCard, styles.card, { backgroundColor, borderColor }]}>
       <View style={sharedStyles.rowBetween}>
         {icon}
-        <Text style={[styles.value, { color }]}>{value}</Text>
+        <Text style={[styles.value, { color }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.65}>
+          {value}
+        </Text>
       </View>
-      <Text style={sharedStyles.caption}>{label}</Text>
+      <Text style={sharedStyles.caption} numberOfLines={2}>
+        {label}
+      </Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  card: { flex: 1, padding: spacing.sm, gap: spacing.xs },
-  value: { ...sharedStyles.title, fontSize: 24, flex: 1, textAlign: "center", fontVariant: ["tabular-nums"] },
+  card: { flex: 1, minWidth: 0, padding: spacing.sm, gap: spacing.xs },
+  value: { ...sharedStyles.title, fontSize: 24, flex: 1, minWidth: 0, textAlign: "center", fontVariant: ["tabular-nums"] },
 });

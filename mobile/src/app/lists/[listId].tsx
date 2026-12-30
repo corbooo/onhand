@@ -170,9 +170,9 @@ export default function ListScreen() {
         unit={item.unit}
         notes={item.notes}
         checked={item.checked}
-        divider={index > 0 && !item.checked && !item.saved_for_later}
+        divider={index > 0}
         toggleDisabled={blocking || pendingItemIds.has(item.id)}
-        showDragHandle={activeItems.length > 1}
+        reorderable={activeItems.length > 1}
         savedForLater={item.saved_for_later}
         onToggle={() => toggleItem(item)}
         onOpen={() => setFocusedItemId(item.id)}
@@ -190,7 +190,8 @@ export default function ListScreen() {
         key={section}
         title={`${saved ? "Saved for later" : "Checked"} (${items.length})`}
         defaultExpanded={!saved}
-        headerStyle={saved ? undefined : styles.checkedHeader}
+        headerStyle={[styles.secondaryHeader, !saved && styles.checkedHeader]}
+        accentColor={saved ? colors.muted : colors.secondary}
         icon={saved ? <SavedIcon width={18} height={18} color={colors.muted} /> : <CheckmarkIcon width={18} height={18} color={colors.secondary} />}
         action={
           <DropdownMenu
@@ -357,6 +358,7 @@ export default function ListScreen() {
 
           <ResourceHeader
             icon={<ListIcon width={22} height={22} color={colors.primary} />}
+            tone="list"
             spaceName={list.space_name}
             title={list.name}
             onLayout={handleHeaderLayout}
@@ -375,11 +377,18 @@ export default function ListScreen() {
             <EmptyState title="Nothing here yet" hint="Add your first item" onPress={() => editor.open()} />
           ) : (
             <View style={styles.itemSections}>
-              {activeItems.length > 0 && <SectionHeading title="Active items" reorderable={activeItems.length > 1 && !busy} expandable />}
+              {activeItems.length > 0 && <SectionHeading title="Active items" reorderable={activeItems.length > 1 && !busy} tapHint="Tap to expand" />}
 
               {activeItems.length > 0 ? (
                 <View style={[sharedStyles.itemGroup, styles.activeGroup]}>
-                  <SortableGroup data={activeItems} scrollRef={scrollRef} disabled={busy} onReorder={handleReorder} renderItem={renderItem} />
+                  <SortableGroup
+                    data={activeItems}
+                    scrollRef={scrollRef}
+                    disabled={busy}
+                    holdToReorder
+                    onReorder={handleReorder}
+                    renderItem={renderItem}
+                  />
                 </View>
               ) : (
                 <View style={styles.allChecked}>
@@ -391,13 +400,7 @@ export default function ListScreen() {
 
               {renderSection("checked", checkedItems)}
 
-              {savedItems.length > 0 && (
-                <>
-                  <View style={sharedStyles.separator} />
-
-                  {renderSection("saved_for_later", savedItems)}
-                </>
-              )}
+              {renderSection("saved_for_later", savedItems)}
             </View>
           )}
         </Animated.ScrollView>
@@ -409,9 +412,10 @@ export default function ListScreen() {
 const styles = StyleSheet.create({
   subtitle: { marginTop: spacing.xs },
   itemSections: { gap: spacing.md },
-  activeGroup: { ...sharedStyles.outline, borderColor: colors.borderWarm },
-  secondaryGroup: { paddingHorizontal: spacing.md },
+  activeGroup: { ...sharedStyles.outline, borderColor: colors.listBorder },
+  secondaryGroup: { ...sharedStyles.itemGroup, ...sharedStyles.outline },
   expandHint: { textAlign: "right", paddingHorizontal: spacing.sm },
   allChecked: { alignItems: "center", paddingVertical: spacing.lg, gap: spacing.sm },
-  checkedHeader: { ...sharedStyles.outline, borderRadius: radius.lg, paddingHorizontal: spacing.sm },
+  secondaryHeader: { ...sharedStyles.outline, borderRadius: radius.lg, paddingHorizontal: spacing.sm, backgroundColor: colors.surface },
+  checkedHeader: { backgroundColor: colors.spaceSurface, borderColor: colors.spaceBorder },
 });

@@ -4,7 +4,10 @@ import type { ScrollView } from "react-native";
 import Animated, { FadeIn, FadeInDown } from "react-native-reanimated";
 import type { AnimatedRef } from "react-native-reanimated";
 
-import { CloseIcon, OpenFolderIcon } from "@/icons";
+import { AddIcon, CloseIcon, OpenFolderIcon } from "@/icons";
+
+import DropdownMenu from "@/components/ui/DropdownMenu";
+import { deleteAction, editAction } from "@/components/ui/menuActions";
 
 import { colors } from "@/theme/colors";
 import { sharedStyles } from "@/theme/styles";
@@ -18,6 +21,8 @@ type InventoryFolderPanelProps = {
   busy?: boolean;
   navigationDisabled?: boolean;
   onAdd: () => void;
+  onRename: () => void;
+  onDelete: () => void;
   onClose: () => void;
 };
 
@@ -29,6 +34,8 @@ export default function InventoryFolderPanel({
   busy = false,
   navigationDisabled = busy,
   onAdd,
+  onRename,
+  onDelete,
   onClose,
 }: InventoryFolderPanelProps) {
   return (
@@ -37,26 +44,31 @@ export default function InventoryFolderPanel({
 
       <Animated.View entering={FadeInDown.duration(200)} style={styles.panel}>
         <View style={styles.header}>
-          <OpenFolderIcon width={32} height={32} color={colors.folder} />
+          <OpenFolderIcon width={28} height={28} color={colors.folder} />
 
           <View style={sharedStyles.itemDetails}>
-            <Text style={sharedStyles.sectionTitle}>{name}</Text>
+            <Text style={sharedStyles.sectionTitle} numberOfLines={2}>
+              {name}
+            </Text>
             <Text style={[sharedStyles.caption, styles.caption]}>
               {itemCount} {itemCount === 1 ? "item" : "items"}
             </Text>
           </View>
+
+          <DropdownMenu disabled={busy} actions={[editAction(onRename, "Rename"), deleteAction(onDelete)]} />
 
           <Pressable style={sharedStyles.iconTarget} onPress={onClose} disabled={navigationDisabled}>
             <CloseIcon width={18} height={18} color={colors.muted} />
           </Pressable>
         </View>
 
-        <Animated.ScrollView ref={scrollRef} showsVerticalScrollIndicator={false} style={styles.content}>
+        <Animated.ScrollView ref={scrollRef} showsVerticalScrollIndicator={false} style={styles.content} contentContainerStyle={styles.contentInner}>
           {children}
         </Animated.ScrollView>
 
         <Pressable style={[styles.addButton, busy && sharedStyles.disabled]} onPress={onAdd} disabled={busy}>
-          <Text style={sharedStyles.primaryButtonText}>+ Add item</Text>
+          <AddIcon width={20} height={20} color={colors.onPrimary} />
+          <Text style={sharedStyles.primaryButtonText}>Add item</Text>
         </Pressable>
       </Animated.View>
     </Animated.View>
@@ -74,8 +86,17 @@ const styles = StyleSheet.create({
     zIndex: 10,
   },
   panel: { ...sharedStyles.card, width: "100%", maxWidth: 500, maxHeight: "85%", borderWidth: 1, borderColor: colors.folderBorder, gap: spacing.md },
-  header: { ...sharedStyles.row, backgroundColor: colors.folderSurface, borderRadius: radius.sm, padding: spacing.sm, gap: spacing.sm },
+  header: {
+    ...sharedStyles.row,
+    ...sharedStyles.outline,
+    backgroundColor: colors.folderSurface,
+    borderColor: colors.folderBorder,
+    borderRadius: radius.lg,
+    padding: spacing.sm,
+    gap: spacing.xs,
+  },
   caption: { color: colors.folderMuted },
   content: { flexGrow: 0, flexShrink: 1 },
-  addButton: { ...sharedStyles.primaryButton, backgroundColor: colors.folder },
+  contentInner: { gap: spacing.sm },
+  addButton: { ...sharedStyles.primaryButton, ...sharedStyles.row, justifyContent: "center", gap: spacing.sm, backgroundColor: colors.folder },
 });

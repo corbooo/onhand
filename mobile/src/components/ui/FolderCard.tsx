@@ -1,69 +1,46 @@
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 
 import { FolderIcon } from "@/icons";
-
-import DragHandle from "@/components/ui/DragHandle";
-import DropdownMenu from "@/components/ui/DropdownMenu";
-import { deleteAction, editAction } from "@/components/ui/menuActions";
+import SortablePressable from "@/components/ui/SortablePressable";
 
 import { colors } from "@/theme/colors";
 import { sharedStyles } from "@/theme/styles";
-import { fontSize, spacing } from "@/theme/tokens";
+import { spacing } from "@/theme/tokens";
 
-type FolderCardProps = {
-  name: string;
-  itemCount: number;
-  disabled?: boolean;
-  navigationDisabled?: boolean;
-  onOpen: () => void;
-  onRename: () => void;
-  onDelete: () => void;
-};
+type FolderCardProps = { name: string; itemCount: number; reorderable?: boolean; navigationDisabled?: boolean; onOpen: () => void };
 
-export default function FolderCard({
-  name,
-  itemCount,
-  disabled = false,
-  navigationDisabled = disabled,
-  onOpen,
-  onRename,
-  onDelete,
-}: FolderCardProps) {
+export default function FolderCard({ name, itemCount, reorderable = false, navigationDisabled = false, onOpen }: FolderCardProps) {
   return (
-    <Pressable
-      style={({ pressed }) => [sharedStyles.outlinedCard, styles.card, pressed && { opacity: 0.8 }]}
-      onPress={onOpen}
-      disabled={navigationDisabled}
-    >
-      <View style={sharedStyles.rowBetween}>
-        <FolderIcon width={28} height={28} color={colors.folder} />
+    <SortablePressable style={styles.container} contentStyle={styles.card} reorderable={reorderable} disabled={navigationDisabled} onPress={onOpen}>
+      <View style={styles.cover}>
+        <FolderIcon width={30} height={30} color={colors.folder} />
 
-        <View style={sharedStyles.row}>
-          <DropdownMenu disabled={disabled} actions={[editAction(onRename, "Rename"), deleteAction(onDelete)]} />
-
-          <DragHandle />
-        </View>
+        <Text style={styles.count}>
+          {itemCount} {itemCount === 1 ? "item" : "items"}
+        </Text>
       </View>
 
-      <Text style={styles.name} numberOfLines={1}>
-        {name}
-      </Text>
-
-      <Text style={[sharedStyles.caption, styles.caption]}>
-        {itemCount} {itemCount === 1 ? "item" : "items"}
-      </Text>
-    </Pressable>
+      <View style={styles.details}>
+        <Text style={sharedStyles.itemTitle} numberOfLines={2}>
+          {name}
+        </Text>
+      </View>
+    </SortablePressable>
   );
 }
 
 const styles = StyleSheet.create({
-  card: {
-    paddingVertical: spacing.sm,
-    paddingHorizontal: spacing.sm,
-    gap: spacing.xs,
+  container: { minWidth: 0, alignSelf: "stretch" },
+  card: { ...sharedStyles.outlinedCard, flexGrow: 1, minHeight: 104, padding: 0, borderColor: colors.folderBorder, overflow: "hidden" },
+  cover: {
+    ...sharedStyles.rowBetween,
     backgroundColor: colors.folderSurface,
-    borderColor: colors.folderBorder,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.folderBorder,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.sm,
+    gap: spacing.xs,
   },
-  name: { ...sharedStyles.itemTitle, fontSize: fontSize.heading },
-  caption: { color: colors.folderMuted },
+  count: { ...sharedStyles.caption, color: colors.folderMuted, flexShrink: 1, textAlign: "right" },
+  details: { flexGrow: 1, minHeight: 48, justifyContent: "center", padding: spacing.sm },
 });

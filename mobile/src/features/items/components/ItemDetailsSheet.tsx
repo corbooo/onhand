@@ -1,5 +1,5 @@
-import { useRef } from "react";
-import { Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { useLayoutEffect, useMemo, useRef } from "react";
+import { Animated, Modal, PanResponder, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { CloseIcon, EditIcon, InventoryIcon, ListIcon, TrashIcon } from "@/icons";
@@ -38,6 +38,40 @@ export default function ItemDetailsSheet({
 }: ItemDetailsSheetProps) {
   const { bottom } = useSafeAreaInsets();
   const pendingAction = useRef<(() => void) | null>(null);
+  const translateY = useRef(new Animated.Value(0)).current;
+  const closeRef = useRef(onClose);
+  const itemId = item?.id;
+
+  useLayoutEffect(() => {
+    closeRef.current = onClose;
+  }, [onClose]);
+
+  useLayoutEffect(() => {
+    if (itemId) {
+      translateY.stopAnimation();
+      translateY.setValue(0);
+    }
+  }, [itemId, translateY]);
+
+  const swipe = useMemo(() => {
+    const reset = () => Animated.spring(translateY, { toValue: 0, useNativeDriver: Platform.OS !== "web", bounciness: 0 }).start();
+
+    return PanResponder.create({
+      onMoveShouldSetPanResponder: (_, { dx, dy }) => dy > 8 && dy > Math.abs(dx) * 1.2,
+      onPanResponderGrant: () => translateY.stopAnimation(),
+      onPanResponderMove: (_, { dy }) => translateY.setValue(Math.max(0, dy)),
+      onPanResponderRelease: (_, { dy, vy }) => {
+        if (dy > 96 || (dy > 24 && vy > 0.8)) {
+          closeRef.current();
+        } else {
+          reset();
+        }
+      },
+      onPanResponderTerminate: reset,
+      onPanResponderTerminationRequest: () => true,
+    });
+  }, [translateY]);
+
   const quantity = item ? formatQuantity(item.quantity, item.unit) : "";
   const isList = resourceType === "list";
   const Icon = isList ? ListIcon : InventoryIcon;
@@ -66,13 +100,18 @@ export default function ItemDetailsSheet({
       <View style={styles.overlay}>
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} />
 
-        <View style={[styles.panel, { paddingBottom: Math.max(bottom, spacing.md) }]}>
-          <View style={styles.header}>
-            <Icon width={24} height={24} color={color} />
-            <Text style={styles.headerLabel}>{isList ? "List item" : "Inventory item"}</Text>
-            <Pressable style={sharedStyles.iconTarget} onPress={onClose}>
-              <CloseIcon width={20} height={20} color={colors.muted} />
-            </Pressable>
+        <Animated.View style={[styles.panel, { paddingBottom: Math.max(bottom, spacing.md), transform: [{ translateY }] }]}>
+          <View {...swipe.panHandlers}>
+            <View style={styles.gripArea}>
+              <View style={styles.grip} />
+            </View>
+            <View style={styles.header}>
+              <Icon width={24} height={24} color={color} />
+              <Text style={styles.headerLabel}>{isList ? "List item" : "Inventory item"}</Text>
+              <Pressable style={sharedStyles.iconTarget} onPress={onClose}>
+                <CloseIcon width={20} height={20} color={colors.muted} />
+              </Pressable>
+            </View>
           </View>
 
           <ScrollView style={styles.content} contentContainerStyle={styles.contentInner}>
@@ -141,7 +180,7 @@ export default function ItemDetailsSheet({
               <Text style={sharedStyles.dangerText}>Remove</Text>
             </Pressable>
           </View>
-        </View>
+        </Animated.View>
       </View>
     </Modal>
   );
@@ -154,12 +193,15 @@ const styles = StyleSheet.create({
     width: "100%",
     maxWidth: 560,
     maxHeight: "90%",
+    paddingTop: spacing.sm,
     borderTopLeftRadius: radius.lg,
     borderTopRightRadius: radius.lg,
     borderBottomLeftRadius: 0,
     borderBottomRightRadius: 0,
     gap: spacing.sm,
   },
+  gripArea: { ...sharedStyles.center, height: spacing.lg },
+  grip: { width: 36, height: 4, borderRadius: 2, backgroundColor: colors.muted },
   header: { ...sharedStyles.row, gap: spacing.sm },
   headerLabel: { ...sharedStyles.sectionLabel, flex: 1 },
   content: { flexGrow: 0, flexShrink: 1 },

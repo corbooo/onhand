@@ -2,14 +2,14 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { CheckmarkIcon, RestoreIcon } from "@/icons";
 
-import DragHandle from "@/components/ui/DragHandle";
+import ItemRowBody from "@/features/items/components/ItemRowBody";
 import ItemQuantity from "@/features/items/components/ItemQuantity";
 
 import { usePreferences } from "@/context/PreferencesContext";
 
 import { colors } from "@/theme/colors";
 import { sharedStyles } from "@/theme/styles";
-import { itemRowDensity, spacing } from "@/theme/tokens";
+import { itemRowDensity } from "@/theme/tokens";
 
 type ListItemRowProps = {
   name: string;
@@ -20,7 +20,7 @@ type ListItemRowProps = {
   savedForLater: boolean;
   divider?: boolean;
   toggleDisabled?: boolean;
-  showDragHandle?: boolean;
+  reorderable?: boolean;
   onToggle: () => void;
   onOpen: () => void;
 };
@@ -34,7 +34,7 @@ export default function ListItemRow({
   savedForLater,
   divider = false,
   toggleDisabled = false,
-  showDragHandle = false,
+  reorderable = false,
   onToggle,
   onOpen,
 }: ListItemRowProps) {
@@ -53,7 +53,7 @@ export default function ListItemRow({
         )}
       </Pressable>
 
-      <Pressable style={styles.itemBody} onPress={onOpen}>
+      <ItemRowBody onOpen={onOpen} reorderable={isActive && reorderable}>
         <View style={sharedStyles.itemRowDetails}>
           <Text
             style={[sharedStyles.itemTitle, !isActive && styles.secondaryText, checked && styles.checkedText]}
@@ -70,15 +70,12 @@ export default function ListItemRow({
         </View>
 
         <ItemQuantity quantity={quantity} unit={unit} />
-      </Pressable>
-
-      {isActive && showDragHandle && <DragHandle />}
+      </ItemRowBody>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  itemBody: { ...sharedStyles.row, flex: 1, minWidth: 0, alignSelf: "stretch", gap: spacing.xs },
   secondaryText: { color: colors.muted, fontWeight: "400" },
   checkedText: { textDecorationLine: "line-through" },
   checkCircle: {

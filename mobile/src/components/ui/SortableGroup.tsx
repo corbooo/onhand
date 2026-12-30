@@ -13,6 +13,7 @@ type SortableGroupProps<T> = {
   gap?: number;
   scrollRef: AnimatedRef<ScrollView>;
   disabled?: boolean;
+  holdToReorder?: boolean;
   keyExtractor?: (item: T) => string;
   onReorder: (items: T[]) => void | Promise<void>;
   renderItem: (item: T, index: number) => ReactNode;
@@ -28,10 +29,14 @@ export default function SortableGroup<T extends { id: string }>({
   data,
   scrollRef,
   disabled = false,
+  holdToReorder = false,
   keyExtractor = getItemKey,
   onReorder,
   renderItem,
 }: SortableGroupProps<T>) {
+  // Item drags start after the tap recognizer's 500 ms window.
+  const dragActivationDelay = holdToReorder ? 550 : 150;
+
   return (
     <Sortable.Grid
       columns={columns}
@@ -42,7 +47,7 @@ export default function SortableGroup<T extends { id: string }>({
       keyExtractor={keyExtractor}
       scrollableRef={scrollRef}
       sortEnabled={!disabled && data.length > 1}
-      dragActivationDelay={150}
+      dragActivationDelay={dragActivationDelay}
       activeItemScale={1.02}
       inactiveItemOpacity={1}
       showDropIndicator

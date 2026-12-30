@@ -152,11 +152,12 @@ export default function InventoryScreen() {
     const disabled = busy || (folderId === null && !!activeFolder);
 
     return (
-      <View style={sharedStyles.itemGroup}>
+      <View style={[sharedStyles.itemGroup, sharedStyles.outline, { borderColor: folderId === null ? colors.inventoryBorder : colors.folderBorder }]}>
         <SortableGroup
           data={items}
           scrollRef={ref}
           disabled={disabled}
+          holdToReorder
           onReorder={(items) => folders.reorderVisibleItems(items, folderId)}
           renderItem={(item, index) => (
             <InventoryItemRow
@@ -166,7 +167,7 @@ export default function InventoryScreen() {
               notes={item.notes}
               lowStock={isLowStock(item)}
               divider={index > 0}
-              showDragHandle={items.length > 1}
+              reorderable={items.length > 1}
               onOpen={() => setFocusedItemId(item.id)}
             />
           )}
@@ -301,6 +302,7 @@ export default function InventoryScreen() {
 
           <ResourceHeader
             icon={<InventoryIcon width={22} height={22} color={colors.inventory} />}
+            tone="inventory"
             spaceName={inventory.space_name}
             title={inventory.name}
             onLayout={handleHeaderLayout}
@@ -318,7 +320,12 @@ export default function InventoryScreen() {
 
           {inventory.folders.length > 0 && (
             <View style={sharedStyles.resourceSection}>
-              <SectionHeading title="Folders" count={inventory.folders.length} reorderable={inventory.folders.length > 1 && !busy && !activeFolder} />
+              <SectionHeading
+                title="Folders"
+                count={inventory.folders.length}
+                reorderable={inventory.folders.length > 1 && !busy && !activeFolder}
+                tapHint="Tap to open"
+              />
 
               <SortableGroup
                 data={inventory.folders}
@@ -326,16 +333,15 @@ export default function InventoryScreen() {
                 gap={spacing.sm}
                 scrollRef={scrollRef}
                 disabled={busy || !!activeFolder}
+                holdToReorder
                 onReorder={folders.reorderFolderCards}
                 renderItem={(folder) => (
                   <FolderCard
                     name={folder.name}
                     itemCount={inventory.items.filter((item) => item.folder_id === folder.id).length}
-                    disabled={busy || !!activeFolder}
+                    reorderable={inventory.folders.length > 1}
                     navigationDisabled={navigationBusy || !!activeFolder}
                     onOpen={() => folders.openFolder(folder.id)}
-                    onRename={() => folders.openFolderDialog({ mode: "rename", folder })}
-                    onDelete={() => folders.openFolderDialog({ mode: "delete", folder })}
                   />
                 )}
               />
@@ -348,7 +354,7 @@ export default function InventoryScreen() {
 
           {rootItems.length > 0 && (
             <View style={sharedStyles.resourceSection}>
-              <SectionHeading title="All Items" count={rootItems.length} reorderable={rootItems.length > 1 && !busy && !activeFolder} expandable />
+              <SectionHeading title="Items" count={rootItems.length} reorderable={rootItems.length > 1 && !busy && !activeFolder} tapHint="Tap to expand" />
 
               {renderItems(rootItems, scrollRef, null)}
             </View>
@@ -364,13 +370,15 @@ export default function InventoryScreen() {
           busy={busy}
           navigationDisabled={navigationBusy}
           onAdd={() => editor.open()}
+          onRename={() => folders.openFolderDialog({ mode: "rename", folder: activeFolder })}
+          onDelete={() => folders.openFolderDialog({ mode: "delete", folder: activeFolder })}
           onClose={folders.closeFolder}
         >
           {folders.reorderError && <Text style={sharedStyles.errorText}>{folders.reorderError}</Text>}
 
           {!folders.movingItem && folders.moveError && <Text style={sharedStyles.errorText}>{folders.moveError}</Text>}
 
-          {visibleItems.length > 0 && <SectionHeading title="Items" reorderable={visibleItems.length > 1 && !busy} expandable />}
+          {visibleItems.length > 0 && <SectionHeading title="Items" reorderable={visibleItems.length > 1 && !busy} tapHint="Tap to expand" />}
 
           {visibleItems.length > 0 ? (
             renderItems(visibleItems, folderScrollRef, activeFolder.id)

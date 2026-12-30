@@ -1,6 +1,6 @@
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 
-import DragHandle from "@/components/ui/DragHandle";
+import ItemRowBody from "@/features/items/components/ItemRowBody";
 import ItemQuantity from "@/features/items/components/ItemQuantity";
 
 import { usePreferences } from "@/context/PreferencesContext";
@@ -16,7 +16,7 @@ type InventoryItemRowProps = {
   notes: string | null;
   lowStock: boolean;
   divider?: boolean;
-  showDragHandle?: boolean;
+  reorderable?: boolean;
   onOpen: () => void;
 };
 
@@ -27,14 +27,14 @@ export default function InventoryItemRow({
   notes,
   lowStock,
   divider = false,
-  showDragHandle = false,
+  reorderable = false,
   onOpen,
 }: InventoryItemRowProps) {
   const { itemDensity } = usePreferences();
 
   return (
     <View style={[sharedStyles.itemRow, itemRowDensity[itemDensity], divider && sharedStyles.itemDivider]}>
-      <Pressable style={styles.itemBody} onPress={onOpen}>
+      <ItemRowBody onOpen={onOpen} reorderable={reorderable}>
         <View style={sharedStyles.itemRowDetails}>
           <Text style={sharedStyles.itemTitle} numberOfLines={itemDensity === "spaced" ? undefined : 2}>
             {name}
@@ -56,15 +56,12 @@ export default function InventoryItemRow({
         </View>
 
         <ItemQuantity quantity={quantity} unit={unit} />
-      </Pressable>
-
-      {showDragHandle && <DragHandle />}
+      </ItemRowBody>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  itemBody: { ...sharedStyles.row, flex: 1, minWidth: 0, alignSelf: "stretch", gap: spacing.xs },
   stockDetails: { ...sharedStyles.row, flexWrap: "wrap", gap: spacing.sm },
   stockBadge: { backgroundColor: colors.dangerSurface, paddingHorizontal: spacing.sm, paddingVertical: spacing.xs, borderRadius: radius.sm },
   lowStock: { color: colors.danger },
