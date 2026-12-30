@@ -17,9 +17,13 @@ export type DialogProps = DialogBaseProps & {
   onConfirm?: () => void;
 };
 
-type DialogFrameProps = Pick<DialogBaseProps, "visible" | "title" | "busy" | "onClose"> & { children: ReactNode; form?: boolean };
+type DialogFrameProps = Pick<DialogBaseProps, "visible" | "title" | "busy" | "onClose"> & {
+  children: ReactNode;
+  form?: boolean;
+  onDismiss?: () => void;
+};
 
-export function DialogFrame({ visible, title, children, form = false, busy = false, onClose }: DialogFrameProps) {
+export function DialogFrame({ visible, title, children, form = false, busy = false, onClose, onDismiss }: DialogFrameProps) {
   const { sharedStyles } = useTheme();
   const styles = useStyles();
 
@@ -31,6 +35,7 @@ export function DialogFrame({ visible, title, children, form = false, busy = fal
       onRequestClose={() => {
         if (!busy) onClose();
       }}
+      onDismiss={onDismiss}
     >
       <KeyboardAvoidingView enabled={form && Platform.OS === "ios"} behavior="padding" style={styles.overlay}>
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} disabled={busy} />

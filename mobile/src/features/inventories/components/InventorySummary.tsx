@@ -12,9 +12,10 @@ type InventorySummaryProps = {
   totalItems: number;
   folderCount: number;
   lowStockCount: number;
+  onLowStockPress: () => void;
 };
 
-export default function InventorySummary({ accent, totalItems, folderCount, lowStockCount }: InventorySummaryProps) {
+export default function InventorySummary({ accent, totalItems, folderCount, lowStockCount, onLowStockPress }: InventorySummaryProps) {
   const { colors, sharedStyles } = useTheme();
 
   const hasLowStock = lowStockCount > 0;
@@ -43,6 +44,7 @@ export default function InventorySummary({ accent, totalItems, folderCount, lowS
         color={hasLowStock ? colors.danger : colors.text}
         backgroundColor={hasLowStock ? colors.dangerSurface : undefined}
         borderColor={hasLowStock ? colors.dangerBorder : undefined}
+        onPress={onLowStockPress}
       />
     </View>
   );

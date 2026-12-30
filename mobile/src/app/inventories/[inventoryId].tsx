@@ -33,6 +33,7 @@ import { useInventoryRestock } from "@/features/inventories/hooks/useInventoryRe
 import type { InventoryItem } from "@/features/inventories/types";
 import { EMPTY_DRAFT, isLowStock, parseInventoryDraft, toInventoryDraft } from "@/features/inventories/utils";
 import ItemDetailsSheet from "@/features/items/components/ItemDetailsSheet";
+import LowStockDialog from "@/features/inventories/components/LowStockDialog";
 import { useItemEditor } from "@/features/items/hooks/useItemEditor";
 import { formatQuantity } from "@/features/items/utils";
 import ResourceConnectionDialogs from "@/features/spaces/components/ResourceConnectionDialogs";
@@ -130,7 +131,10 @@ export default function InventoryScreen() {
   const restock = useInventoryRestock(busy, linkedLists, restockItem);
 
   const totalItems = inventory?.items.length ?? 0;
-  const lowStockCount = inventory?.items.filter(isLowStock).length ?? 0;
+
+  const [lowStockOpen, setLowStockOpen] = useState(false);
+  const lowStockItems = inventory?.items.filter(isLowStock) ?? [];
+  const lowStockCount = lowStockItems.length;
   const stockSummary = (
     <>
       {totalItems} {totalItems === 1 ? "item" : "items"}
@@ -386,6 +390,14 @@ export default function InventoryScreen() {
           collapseProgress={collapseProgress}
         />
 
+        <LowStockDialog
+          visible={lowStockOpen}
+          items={lowStockItems}
+          folders={inventory?.folders ?? []}
+          onSelect={setFocusedItemId}
+          onClose={() => setLowStockOpen(false)}
+        />
+
         <ItemDetailsSheet
           item={focusedItem}
           resourceType="inventory"
@@ -521,7 +533,13 @@ export default function InventoryScreen() {
             />
 
             <View style={[sharedStyles.resourceSection, selecting && { opacity: 0.45 }]} pointerEvents={selecting ? "none" : "auto"}>
-              <InventorySummary accent={accent} totalItems={totalItems} folderCount={inventory.folders.length} lowStockCount={lowStockCount} />
+              <InventorySummary
+                accent={accent}
+                totalItems={totalItems}
+                folderCount={inventory.folders.length}
+                lowStockCount={lowStockCount}
+                onLowStockPress={() => setLowStockOpen(true)}
+              />
 
               <LinkedResourceCards
                 resources={linkedLists}
