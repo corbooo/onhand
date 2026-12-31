@@ -2,7 +2,7 @@ from datetime import datetime
 from typing import Annotated, Literal
 from uuid import UUID
 
-from pydantic import AfterValidator, BaseModel, Field, field_validator
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, field_validator, model_validator
 
 
 def normalize_name(value: str) -> str:
@@ -115,6 +115,26 @@ class ListItemCreateRequest(ItemFields):
     catalog_id: UUID | None = None
 
 
+class ListImportItem(ListItemCreateRequest):
+    model_config = ConfigDict(extra="forbid")
+
+    checked: bool = False
+    saved_for_later: bool = False
+
+    @model_validator(mode="after")
+    def validate_section(self):
+        if self.checked and self.saved_for_later:
+            raise ValueError("An item cannot be both checked and saved")
+
+        return self
+
+
+class ListItemsImportRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    items: list[ListImportItem] = Field(min_length=1, max_length=200)
+
+
 class ListItemUpdate(ItemFields):
     name: Name | None = None
     checked: bool | None = None
@@ -175,6 +195,23 @@ class InventoryStockFields(ItemFields):
 class InventoryItemCreateRequest(InventoryStockFields):
     name: Name
     catalog_id: UUID | None = None
+
+
+class InventoryImportItem(InventoryItemCreateRequest):
+    model_config = ConfigDict(extra="forbid")
+
+    @model_validator(mode="after")
+    def validate_threshold(self):
+        if self.low_stock_threshold is not None and self.quantity is None:
+            raise ValueError("A low-stock threshold requires a quantity")
+
+        return self
+
+
+class InventoryItemsImportRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    items: list[InventoryImportItem] = Field(min_length=1, max_length=200)
 
 
 class InventoryItemUpdate(InventoryStockFields):

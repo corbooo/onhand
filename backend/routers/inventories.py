@@ -1,8 +1,7 @@
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException
-from psycopg import Cursor, sql
-from psycopg.rows import DictRow
+from psycopg import sql
 
 from core.auth import get_current_user_id
 from core.database import get_connection
@@ -14,6 +13,7 @@ from schemas import (
     InventoryItemCreateRequest,
     InventoryItemResponse,
     InventoryItemRestockRequest,
+    InventoryItemsImportRequest,
     InventoryItemsMoveRequest,
     InventoryItemsRequest,
     InventoryItemUpdate,
@@ -23,30 +23,13 @@ from schemas import (
     ResourceNameRequest,
     ResourceResponse,
 )
-from services.catalog import associate_item_match, find_item_matches, rename_item, resolve_item_for_creation
-from services.items import insert_inventory_entry
+from services.catalog import associate_item_match, find_item_matches, rename_item
+from services.items import create_inventory_entry, validate_inventory_folder, validate_low_stock_threshold
 from services.reorder import reorder_collection
 from services.resources import create_resource, delete_resource, rename_resource, set_resource_link
 from services.transfers import lock_linked_resources, restock_inventory_item
 
 router = APIRouter(tags=["Inventories"])
-
-
-def validate_inventory_folder(cursor: Cursor[DictRow], inventory_id: UUID, folder_id: UUID | None) -> None:
-    if folder_id is None:
-        return
-
-    cursor.execute(
-        """
-        SELECT id
-        FROM public.inventory_folders
-        WHERE id = %s AND inventory_id = %s;
-        """,
-        (folder_id, inventory_id),
-    )
-
-    if cursor.fetchone() is None:
-        raise HTTPException(422, "Folder must belong to the same Inventory")
 
 
 @router.get("/spaces/{space_id}/inventories", response_model=list[ResourceResponse])
@@ -245,38 +228,28 @@ def delete_inventory_folder(inventory_id: UUID, folder_id: UUID, user_id: UUID =
                 raise HTTPException(404, "Folder not found")
 
 
-def validate_low_stock_threshold(quantity: float | None, threshold: float | None) -> None:
-    if threshold is not None and quantity is None:
-        raise HTTPException(422, "A low-stock threshold requires a quantity")
-
-
 @router.post("/inventories/{inventory_id}/items", response_model=InventoryItemResponse, status_code=201)
 def create_inventory_item(inventory_id: UUID, data: InventoryItemCreateRequest, user_id: UUID = Depends(get_current_user_id)):
-    unit = (data.unit or "").strip() or None
-    notes = (data.notes or "").strip() or None
-
     validate_low_stock_threshold(data.quantity, data.low_stock_threshold)
 
-    with get_connection() as conn:
-        with conn.cursor() as cursor:
-            space_id = lock_accessible_inventory(cursor, inventory_id, user_id)
-            validate_inventory_folder(cursor, inventory_id, data.folder_id)
+    with get_connection() as conn, conn.cursor() as cursor:
+        space_id = lock_accessible_inventory(cursor, inventory_id, user_id)
+        return create_inventory_entry(cursor, inventory_id, space_id, data)
 
-            item_id = resolve_item_for_creation(cursor, "inventory", inventory_id, space_id=space_id, name=data.name, catalog_id=data.catalog_id)
 
-            entry = insert_inventory_entry(
-                cursor,
-                inventory_id,
-                space_id,
-                item_id,
-                quantity=data.quantity,
-                unit=unit,
-                notes=notes,
-                low_stock_threshold=data.low_stock_threshold,
-                folder_id=data.folder_id,
-            )
+@router.post("/inventories/{inventory_id}/items/import", response_model=list[InventoryItemResponse], status_code=201)
+def import_inventory_items(inventory_id: UUID, data: InventoryItemsImportRequest, user_id: UUID = Depends(get_current_user_id)):
+    with get_connection() as conn, conn.cursor() as cursor:
+        space_id = lock_accessible_inventory(cursor, inventory_id, user_id)
+        entries = []
 
-            return {**entry, "name": data.name}
+        for index, item in enumerate(data.items, start=1):
+            try:
+                entries.append(create_inventory_entry(cursor, inventory_id, space_id, item))
+            except HTTPException as exc:
+                raise HTTPException(exc.status_code, f"Item {index}: {exc.detail}") from exc
+
+        return entries
 
 
 @router.patch("/inventories/{inventory_id}/items/reorder", status_code=204)

@@ -13,14 +13,15 @@ from schemas import (
     ListDetailResponse,
     ListItemCreateRequest,
     ListItemResponse,
+    ListItemsImportRequest,
     ListItemsTransferRequest,
     ListItemTransferRequest,
     ListItemUpdate,
     ResourceNameRequest,
     ResourceResponse,
 )
-from services.catalog import associate_item_match, rename_item, resolve_item_for_creation
-from services.items import insert_list_entry
+from services.catalog import associate_item_match, rename_item
+from services.items import create_list_entry
 from services.reorder import reorder_collection
 from services.resources import create_resource, delete_resource, rename_resource
 from services.transfers import lock_linked_resources, transfer_list_item
@@ -141,17 +142,24 @@ def get_list_detail(list_id: UUID, user_id: UUID = Depends(get_current_user_id))
 
 @router.post("/lists/{list_id}/items", response_model=ListItemResponse)
 def create_list_item(list_id: UUID, data: ListItemCreateRequest, user_id: UUID = Depends(get_current_user_id)):
-    unit = (data.unit or "").strip() or None
-    notes = (data.notes or "").strip() or None
+    with get_connection() as conn, conn.cursor() as cursor:
+        space_id = lock_accessible_list(cursor, list_id, user_id)
+        return create_list_entry(cursor, list_id, space_id, data)
 
-    with get_connection() as conn:
-        with conn.cursor() as cursor:
-            space_id = lock_accessible_list(cursor, list_id, user_id)
-            item_id = resolve_item_for_creation(cursor, "list", list_id, space_id=space_id, name=data.name, catalog_id=data.catalog_id)
 
-            entry = insert_list_entry(cursor, list_id, space_id, item_id, quantity=data.quantity, unit=unit, notes=notes)
+@router.post("/lists/{list_id}/items/import", response_model=list[ListItemResponse], status_code=201)
+def import_list_items(list_id: UUID, data: ListItemsImportRequest, user_id: UUID = Depends(get_current_user_id)):
+    with get_connection() as conn, conn.cursor() as cursor:
+        space_id = lock_accessible_list(cursor, list_id, user_id)
+        entries = []
 
-            return {**entry, "name": data.name}
+        for index, item in enumerate(data.items, start=1):
+            try:
+                entries.append(create_list_entry(cursor, list_id, space_id, item, checked=item.checked, saved_for_later=item.saved_for_later))
+            except HTTPException as exc:
+                raise HTTPException(exc.status_code, f"Item {index}: {exc.detail}") from exc
+
+        return entries
 
 
 @router.patch("/lists/{list_id}/items/reorder", status_code=204)
@@ -346,4 +354,3 @@ def delete_list_item(list_id: UUID, item_id: UUID, user_id: UUID = Depends(get_c
 
             if cursor.fetchone() is None:
                 raise HTTPException(404, "Item not found")
-

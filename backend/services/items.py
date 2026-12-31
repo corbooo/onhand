@@ -1,8 +1,12 @@
 from decimal import Decimal
 from uuid import UUID
 
+from fastapi import HTTPException
 from psycopg import Cursor
 from psycopg.rows import DictRow
+
+from schemas import InventoryItemCreateRequest, ListItemCreateRequest
+from services.catalog import resolve_item_for_creation
 
 
 def insert_list_entry(
@@ -14,15 +18,17 @@ def insert_list_entry(
     quantity: Decimal | float | None = None,
     unit: str | None = None,
     notes: str | None = None,
+    checked: bool = False,
+    saved_for_later: bool = False,
 ) -> DictRow:
     cursor.execute(
         """
         INSERT INTO public.list_items (
             list_id, space_id, item_id,
-            quantity, unit, notes, position
+            quantity, unit, notes, checked, saved_for_later, position
         )
         VALUES (
-            %s, %s, %s, %s, %s, %s,
+            %s, %s, %s, %s, %s, %s, %s, %s,
             (
                 SELECT COALESCE(MAX(position), -1) + 1
                 FROM public.list_items
@@ -32,7 +38,7 @@ def insert_list_entry(
         RETURNING id, quantity, unit, notes,
             checked, saved_for_later;
         """,
-        (list_id, space_id, catalog_id, quantity, unit, notes, list_id),
+        (list_id, space_id, catalog_id, quantity, unit, notes, checked, saved_for_later, list_id),
     )
 
     return cursor.fetchone()
@@ -72,3 +78,62 @@ def insert_inventory_entry(
     )
 
     return cursor.fetchone()
+
+
+def validate_inventory_folder(cursor: Cursor[DictRow], inventory_id: UUID, folder_id: UUID | None) -> None:
+    if folder_id is None:
+        return
+
+    cursor.execute(
+        """
+        SELECT id
+        FROM public.inventory_folders
+        WHERE id = %s AND inventory_id = %s;
+        """,
+        (folder_id, inventory_id),
+    )
+
+    if cursor.fetchone() is None:
+        raise HTTPException(422, "Folder must belong to the same Inventory")
+
+
+def validate_low_stock_threshold(quantity: float | None, threshold: float | None) -> None:
+    if threshold is not None and quantity is None:
+        raise HTTPException(422, "A low-stock threshold requires a quantity")
+
+
+def create_list_entry(
+    cursor: Cursor[DictRow], list_id: UUID, space_id: UUID, data: ListItemCreateRequest, *, checked: bool = False, saved_for_later: bool = False
+) -> DictRow:
+    item_id = resolve_item_for_creation(cursor, "list", list_id, space_id=space_id, name=data.name, catalog_id=data.catalog_id)
+    entry = insert_list_entry(
+        cursor,
+        list_id,
+        space_id,
+        item_id,
+        quantity=data.quantity,
+        unit=(data.unit or "").strip() or None,
+        notes=(data.notes or "").strip() or None,
+        checked=checked,
+        saved_for_later=saved_for_later,
+    )
+
+    return {**entry, "name": data.name}
+
+
+def create_inventory_entry(cursor: Cursor[DictRow], inventory_id: UUID, space_id: UUID, data: InventoryItemCreateRequest) -> DictRow:
+    validate_inventory_folder(cursor, inventory_id, data.folder_id)
+    item_id = resolve_item_for_creation(cursor, "inventory", inventory_id, space_id=space_id, name=data.name, catalog_id=data.catalog_id)
+    entry = insert_inventory_entry(
+        cursor,
+        inventory_id,
+        space_id,
+        item_id,
+        quantity=data.quantity,
+        unit=(data.unit or "").strip() or None,
+        notes=(data.notes or "").strip() or None,
+        low_stock_threshold=data.low_stock_threshold,
+        folder_id=data.folder_id,
+    )
+
+    return {**entry, "name": data.name}

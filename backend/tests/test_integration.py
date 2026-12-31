@@ -593,6 +593,79 @@ class LocalIntegrationTests(unittest.TestCase):
         self.assertEqual(self.items_by_id(ip), {stock["id"]: stock})
         self.assertEqual(self.items_by_id(lp), {item["id"]: {**item, "checked": True}})
 
+    def test_list_item_import(self):
+        owner, member, outsider = self.owner, self.member, self.outsider
+        list_id, _ = self.create_list_and_inventory()
+        lp = f"/lists/{list_id}"
+        path = f"{lp}/items/import"
+        existing = self.request("POST", f"{lp}/items", owner, 200, {"name": "Milk", "quantity": 1})
+        payload = {
+            "items": [
+                {"name": "Milk", "quantity": 2, "unit": " gallons ", "notes": " Whole ", "checked": True},
+                {"name": "Bread", "saved_for_later": True},
+                {"name": "Eggs"},
+            ]
+        }
+        self.request("POST", path, None, 401, payload)
+        self.request("POST", path, outsider, 404, payload)
+        invalid = {"items": [{"name": "Valid"}, {"name": "Invalid", "checked": True, "saved_for_later": True}]}
+        self.request("POST", path, member, 422, invalid)
+        self.assertEqual(self.request("GET", lp, owner)["items"], [existing])
+
+        # The first row inserts a catalog entry before the second row fails.
+        conflict = {"items": [{"name": "Temporary"}, {"name": "Unknown", "catalog_id": str(uuid4())}]}
+        error = self.request("POST", path, member, 409, conflict)
+        self.assertIn("Item 2", error["detail"])
+        self.assertEqual(self.request("GET", lp, owner)["items"], [existing])
+        from core.database import get_connection
+
+        space_id = self.request("GET", lp, owner)["space_id"]
+        with get_connection() as conn:
+            row = conn.execute("SELECT count(*) AS count FROM public.items WHERE space_id = %s AND name = 'Temporary';", (space_id,)).fetchone()
+            self.assertEqual(row["count"], 0)
+
+        imported = self.request("POST", path, member, 201, payload)
+        self.assert_fields(imported[0], name="Milk", quantity=2, unit="gallons", notes="Whole", checked=True, saved_for_later=False)
+        self.assert_fields(imported[1], name="Bread", checked=False, saved_for_later=True)
+        self.assert_fields(imported[2], name="Eggs", quantity=None, checked=False, saved_for_later=False)
+        self.assertEqual(self.request("GET", lp, owner)["items"], [existing, *imported])
+        self.request("DELETE", f"/spaces/{space_id}", owner, 204)
+
+    def test_inventory_item_import(self):
+        owner, member, outsider = self.owner, self.member, self.outsider
+        _, inventory_id = self.create_list_and_inventory()
+        ip = f"/inventories/{inventory_id}"
+        path = f"{ip}/items/import"
+        existing = self.request("POST", f"{ip}/items", owner, 201, {"name": "Rice", "quantity": 1})
+        folder = self.request("POST", f"{ip}/folders", owner, 201, {"name": "Shelf"})
+        space_id = self.request("GET", ip, owner)["space_id"]
+        other = self.request("POST", f"/spaces/{space_id}/inventories", owner, 201, {"name": "Other"})
+        other_folder = self.request("POST", f"/inventories/{other['id']}/folders", owner, 201, {"name": "Other shelf"})
+        payload = {
+            "items": [
+                {"name": "Rice", "quantity": 2, "unit": " bags ", "low_stock_threshold": 1, "folder_id": folder["id"]},
+                {"name": "Salt", "notes": " Fine "},
+            ]
+        }
+        self.request("POST", path, outsider, 404, payload)
+        invalid = {"items": [{"name": "Valid"}, {"name": "Invalid", "low_stock_threshold": 1}]}
+        self.request("POST", path, member, 422, invalid)
+
+        wrong_folder = {"items": [{"name": "Temporary"}, {"name": "Invalid", "folder_id": other_folder["id"]}]}
+        error = self.request("POST", path, member, 422, wrong_folder)
+        self.assertIn("Item 2", error["detail"])
+        self.assertEqual(self.request("GET", ip, owner)["items"], [existing])
+        from core.database import get_connection
+
+        with get_connection() as conn:
+            row = conn.execute("SELECT count(*) AS count FROM public.items WHERE space_id = %s AND name = 'Temporary';", (space_id,)).fetchone()
+            self.assertEqual(row["count"], 0)
+        imported = self.request("POST", path, member, 201, payload)
+        self.assert_fields(imported[0], name="Rice", quantity=2, unit="bags", low_stock_threshold=1, folder_id=folder["id"])
+        self.assert_fields(imported[1], name="Salt", notes="Fine", quantity=None, folder_id=None)
+        self.assertEqual(self.request("GET", ip, owner)["items"], [existing, *imported])
+        self.request("DELETE", f"/spaces/{space_id}", owner, 204)
+
     def test_pin_and_order_are_independent(self):
         owner, member = self.owner, self.member
         list_id, inventory_id = self.create_list_and_inventory()
@@ -701,7 +774,6 @@ class LocalIntegrationTests(unittest.TestCase):
         self.assertEqual(len(inventory_items), 2)
         self.assertEqual(self.items_by_id(lp), {})
         self.assertEqual(self.request("GET", match_path, owner), [])
-
 
     def test_pair_specific_matching(self):
         owner, outsider = self.owner, self.outsider

@@ -268,6 +268,30 @@ FastAPI starts internally through `TestClient`. The suite creates disposable own
 
 For the preferences cutover, rehearse all pending migrations on an isolated restored copy first. Stop the old backend during the cutover. The migration verifies pins and positions before dropping the two source tables. After commit the old backend cannot read the new schema. Deploy the updated API and check pins, order, recent resources and a second account before reopening writes. If deployment fails, keep writes paused and restore the verified pre-cutover backup with the matching backend.
 
+## Bulk item import API
+
+Import into an existing list or inventory using one authenticated request:
+
+- `POST /lists/{list_id}/items/import`
+- `POST /inventories/{inventory_id}/items/import`
+
+Example request body:
+
+```json
+{
+  "items": [
+    {"name": "Milk", "quantity": 2, "unit": "gallons"},
+    {"name": "Bread", "notes": "Whole wheat"}
+  ]
+}
+```
+
+Each request may contain 1–200 items, subject to the existing 128 KiB request body limit. The two endpoints return HTTP 201 and the created item records in input order. All items are appended in one database transaction after checking resource access. Invalid rows or conflicts roll back the entire request, including new catalog entries. Validation errors identify the failing field or row; resource-dependent conflicts include a one-based item number.
+
+List rows may specify `checked` or `saved_for_later` (both default to false, and they cannot both be true). Inventory rows may specify `low_stock_threshold` with a quantity, and `folder_id` for an existing folder in the target inventory. Optional catalog IDs follow the ordinary creation rules. Same-name items are added separately; no quantity merging, matching or replacement is performed automatically. As with ordinary creation, refresh after uncertain writes before retrying an import.
+
+The API accepts structured JSON only. File parsing, column mapping, duplicate review and the import/export interface will be handled by the client in a later step. No database migration is required.
+
 ## Database migrations
 
 Create and apply migrations locally from the repository root:

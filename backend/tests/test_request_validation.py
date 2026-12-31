@@ -6,9 +6,11 @@ from pydantic import ValidationError
 from schemas import (
     FolderReorderRequest,
     InventoryItemCreateRequest,
+    InventoryItemsImportRequest,
     InventoryItemUpdate,
     ItemReorderRequest,
     ListItemCreateRequest,
+    ListItemsImportRequest,
     ResourceNameRequest,
     SpaceJoinRequest,
 )
@@ -56,3 +58,29 @@ class RequestValidationTests(unittest.TestCase):
     def test_invitation_input_length_limit(self):
         with self.assertRaises(ValidationError):
             SpaceJoinRequest(code="a" * 65)
+
+    def test_import_limits_and_required_fields(self):
+        for model in (ListItemsImportRequest, InventoryItemsImportRequest):
+            with self.subTest(model=model.__name__):
+                self.assertEqual(len(model(items=[{"name": "Milk"}] * 200).items), 200)
+                for items in ([], [{"name": "Milk"}] * 201, [{"name": "Milk"}, {"name": "  "}], [{"name": "Milk", "quantity": -1}]):
+                    with self.assertRaises(ValidationError):
+                        model(items=items)
+
+    def test_import_rejects_unknown_fields(self):
+        for model in (ListItemsImportRequest, InventoryItemsImportRequest):
+            with self.subTest(model=model.__name__), self.assertRaises(ValidationError):
+                model(items=[{"name": "Milk", "amount": 2}])
+
+    def test_list_import_section(self):
+        imported = ListItemsImportRequest(items=[{"name": "Milk", "checked": True}, {"name": "Bread", "saved_for_later": True}])
+        self.assertTrue(imported.items[0].checked)
+        self.assertTrue(imported.items[1].saved_for_later)
+        with self.assertRaises(ValidationError):
+            ListItemsImportRequest(items=[{"name": "Milk", "checked": True, "saved_for_later": True}])
+
+    def test_inventory_import_threshold_requires_quantity(self):
+        with self.assertRaises(ValidationError):
+            InventoryItemsImportRequest(items=[{"name": "Milk", "low_stock_threshold": 1}])
+        imported = InventoryItemsImportRequest(items=[{"name": "Milk", "quantity": 0, "low_stock_threshold": 1}])
+        self.assertEqual(imported.items[0].quantity, 0)
