@@ -77,11 +77,9 @@ def reorder_resources(space_id: UUID, user_id: UUID, resources: list[tuple[Resou
 
         cursor.execute(
             """
-            SELECT 'list' AS type, id FROM public.lists WHERE space_id = %s
-            UNION ALL
-            SELECT 'inventory' AS type, id FROM public.inventories WHERE space_id = %s;
+            SELECT type, id FROM public.resources WHERE space_id = %s;
             """,
-            (space_id, space_id),
+            (space_id,),
         )
         existing = {(row["type"], row["id"]) for row in cursor.fetchall()}
         if requested != existing:
@@ -93,10 +91,10 @@ def reorder_resources(space_id: UUID, user_id: UUID, resources: list[tuple[Resou
                 cursor.executemany(
                     sql.SQL(
                         """
-                        INSERT INTO public.resource_positions (user_id, {column}, position)
+                        INSERT INTO public.resource_preferences (user_id, {column}, position)
                         VALUES (%s, %s, %s)
                         ON CONFLICT (user_id, {column}) DO UPDATE SET position = EXCLUDED.position
-                        WHERE resource_positions.position IS DISTINCT FROM EXCLUDED.position;
+                        WHERE resource_preferences.position IS DISTINCT FROM EXCLUDED.position;
                         """
                     ).format(column=sql.Identifier(column)),
                     rows,

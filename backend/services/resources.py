@@ -7,6 +7,11 @@ from core.database import get_connection
 from core.permissions import RESOURCE_TABLES, SPACE_ACCESS_CONDITION, ResourceType, get_accessible_resource_space_id, lock_accessible_resource
 from services.catalog import detach_catalog_component
 
+# Match by type as well as ID because lists and inventories have separate primary keys.
+PREFERENCE_MATCH = sql.SQL("""
+    (r.type = 'list' AND p.list_id = r.id OR r.type = 'inventory' AND p.inventory_id = r.id)
+""")
+
 
 def create_resource(resource_type: ResourceType, space_id: UUID, user_id: UUID, name: str):
     table = sql.Identifier("public", RESOURCE_TABLES[resource_type])

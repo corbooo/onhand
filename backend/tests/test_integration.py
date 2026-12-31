@@ -593,6 +593,30 @@ class LocalIntegrationTests(unittest.TestCase):
         self.assertEqual(self.items_by_id(ip), {stock["id"]: stock})
         self.assertEqual(self.items_by_id(lp), {item["id"]: {**item, "checked": True}})
 
+    def test_pin_and_order_are_independent(self):
+        owner, member = self.owner, self.member
+        list_id, inventory_id = self.create_list_and_inventory()
+        pin = f"/pins/list/{list_id}"
+        pins = self.request("POST", pin, owner)
+        path = f"/spaces/{pins[0]['space_id']}/resources"
+        original = self.request("GET", path, owner)
+        order = [{"type": "inventory", "id": inventory_id}, {"type": "list", "id": list_id}]
+
+        self.request("PATCH", f"{path}/reorder", owner, 204, {"resources": order})
+        self.assertEqual(self.request("GET", "/pins", owner), pins)
+        recent = self.request("GET", "/spaces/recent-resources", owner)
+        self.assertIn(inventory_id, [row["id"] for row in recent])
+        self.assertNotIn(list_id, [row["id"] for row in recent])
+
+        self.assertEqual(self.request("DELETE", pin, owner), [])
+        self.assertEqual(self.request("GET", path, owner), original[::-1])
+        self.assertEqual(self.request("POST", pin, owner), pins)
+        self.assertEqual(self.request("GET", path, owner), original[::-1])
+        self.assertEqual(self.request("GET", path, member), original)
+        self.assertEqual(self.request("GET", "/pins", member), [])
+        self.request("DELETE", f"/spaces/{pins[0]['space_id']}", owner, 204)
+        self.assertEqual(self.request("GET", "/pins", owner), [])
+
     def test_resource_pins(self):
         owner, member, outsider = self.owner, self.member, self.outsider
         list_id, inventory_id = self.create_list_and_inventory()

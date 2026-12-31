@@ -19,6 +19,7 @@ from schemas import (
 )
 from services.invitations import generate_invitation_code, hash_invitation_code
 from services.reorder import reorder_resources
+from services.resources import PREFERENCE_MATCH
 
 router = APIRouter(tags=["Spaces"])
 
@@ -307,24 +308,14 @@ def get_space_resources(space_id: UUID, user_id: UUID = Depends(get_current_user
             require_space_access(cursor, space_id, user_id)
 
             cursor.execute(
-                """
-                SELECT l.id, l.space_id, l.name, 'list' AS type,
-                       p.position, l.created_at, 0 AS sort_order
-                FROM public.lists AS l
-                LEFT JOIN public.resource_positions AS p ON p.list_id = l.id AND p.user_id = %s
-                WHERE l.space_id = %s
-
-                UNION ALL
-
-                SELECT i.id, i.space_id, i.name, 'inventory' AS type,
-                       p.position, i.created_at, 1 AS sort_order
-                FROM public.inventories AS i
-                LEFT JOIN public.resource_positions AS p ON p.inventory_id = i.id AND p.user_id = %s
-                WHERE i.space_id = %s
-
-                ORDER BY position NULLS LAST, sort_order, created_at, id;
-                """,
-                (user_id, space_id, user_id, space_id),
+                sql.SQL("""
+                    SELECT r.id, r.space_id, r.name, r.type
+                    FROM public.resources AS r
+                    LEFT JOIN public.resource_preferences AS p ON {match} AND p.user_id = %s
+                    WHERE r.space_id = %s
+                    ORDER BY p.position NULLS LAST, (r.type = 'list') DESC, r.created_at, r.id;
+                """).format(match=PREFERENCE_MATCH),
+                (user_id, space_id),
             )
 
             return cursor.fetchall()
@@ -340,37 +331,15 @@ def get_recent_resources(user_id: UUID = Depends(get_current_user_id)):
     with get_connection() as conn:
         with conn.cursor() as cursor:
             cursor.execute(
-                sql.SQL(
-                    """
-                    SELECT l.id, l.space_id, l.name,
-                        'list' AS type, l.updated_at
-                    FROM public.lists AS l
-                    JOIN public.spaces AS s ON l.space_id = s.id
-                    WHERE {access}
-                    AND NOT EXISTS (
-                        SELECT 1
-                        FROM public.resource_pins AS p
-                        WHERE p.user_id = %s AND p.list_id = l.id
-                    )
-
-                    UNION ALL
-
-                    SELECT i.id, i.space_id, i.name,
-                        'inventory' AS type, i.updated_at
-                    FROM public.inventories AS i
-                    JOIN public.spaces AS s ON i.space_id = s.id
-                    WHERE {access}
-                    AND NOT EXISTS (
-                        SELECT 1
-                        FROM public.resource_pins AS p
-                        WHERE p.user_id = %s AND p.inventory_id = i.id
-                    )
-
-                    ORDER BY updated_at DESC, type, id
+                sql.SQL("""
+                    SELECT r.id, r.space_id, r.name, r.type, r.updated_at
+                    FROM public.resources AS r
+                    JOIN public.spaces AS s ON s.id = r.space_id
+                    LEFT JOIN public.resource_preferences AS p ON {match} AND p.user_id = %s
+                    WHERE {access} AND p.pinned_at IS NULL
+                    ORDER BY r.updated_at DESC, r.type, r.id
                     LIMIT 3;
-                    """
-                ).format(access=SPACE_ACCESS_CONDITION),
-                (user_id, user_id, user_id, user_id),
+                """).format(match=PREFERENCE_MATCH, access=SPACE_ACCESS_CONDITION),
+                (user_id, user_id),
             )
-
             return cursor.fetchall()

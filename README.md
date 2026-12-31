@@ -260,6 +260,14 @@ ONHAND_TEST_INTEGRATION=1 python -m unittest discover -s tests -v
 
 FastAPI starts internally through `TestClient`. The suite creates disposable owner, member, and outsider accounts, exercises authentication, authorization, invitations, CRUD, ordering, folders, linking, matching, transfers, concurrent requests, and deletion, and cleans up its test data. The integration tests refuse non-local connection settings. They do not replace native device tests or prove complete security coverage.
 
+## Resource storage
+
+- Read lists and inventories together through the `public.resources` view. Identify a resource by both type and ID. Write to the original tables so item, folder and link constraints remain in force.
+- `resource_preferences` holds one user's settings for one list or inventory. A null `pinned_at` means unpinned. A null `position` means default order. With neither setting, remove the row. Only pin changes send pin events.
+- Keep the shared space keys on items and links. Composite foreign keys prevent cross-space references.
+
+For the preferences cutover, rehearse all pending migrations on an isolated restored copy first. Stop the old backend during the cutover. The migration verifies pins and positions before dropping the two source tables. After commit the old backend cannot read the new schema. Deploy the updated API and check pins, order, recent resources and a second account before reopening writes. If deployment fails, keep writes paused and restore the verified pre-cutover backup with the matching backend.
+
 ## Database migrations
 
 Create and apply migrations locally from the repository root:
