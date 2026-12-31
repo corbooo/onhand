@@ -4,12 +4,16 @@ import { test } from "node:test";
 import {
   buildImport,
   byteLength,
+  defaultTextExport,
+  defaultTableExport,
+  detectTableInput,
+  exportFileType,
   exportItems,
-  looksLikeSpreadsheet,
   parseTable,
   parseText,
   prepareRows,
   suggestMapping,
+  suggestTableMapping,
   tableDrafts,
   validateDraft,
   MAX_IMPORT_BYTES,
@@ -52,8 +56,8 @@ test("CSV handles quoted commas, escaped quotes, BOM, multiline notes and missin
   assert.equal(drafts[0].notes, 'Said "yes"\nNext line');
   assert.equal(drafts[1].unit, "");
   assert.equal(validateDraft(drafts[0], "list").quantity, 5);
-  assert.equal(looksLikeSpreadsheet(source, "list"), true);
-  assert.equal(looksLikeSpreadsheet("Milk\nBread", "list"), false);
+  assert.deepEqual(detectTableInput(source, "list"), { hasHeader: true });
+  assert.equal(detectTableInput("Milk\nBread", "list"), null);
 });
 
 test("TSV manual mapping supports unfamiliar headers", () => {
@@ -140,4 +144,119 @@ test("request size is measured in UTF-8 bytes", () => {
   const payload = buildImport(rows, "list");
   assert.ok(payload.message);
   assert.ok(byteLength(JSON.stringify({ items: payload.entries })) > MAX_IMPORT_BYTES);
+});
+
+const textTriples = (rows) => rows.map(({ name, quantity, unit }) => [name, quantity, unit]);
+
+test("natural lists support either quantity position and preserve ambiguous names", () => {
+  assert.deepEqual(textTriples(parseText("Grapes 5 bags\nMilk 2 gallons\n3 lb sweet potatoes\n2 Apples\n2% Milk\niPhone 16\n1 Rice bag")), [
+    ["Grapes", "5", "bags"],
+    ["Milk", "2", "gallons"],
+    ["sweet potatoes", "3", "lb"],
+    ["Apples", "2", ""],
+    ["2% Milk", "", ""],
+    ["iPhone 16", "", ""],
+    ["Rice", "1", "bag"],
+  ]);
+  for (const text of ["grapes 5 bags milk 2 gallons", "5 bags grapes 2 gallons milk"]) {
+    assert.deepEqual(textTriples(parseText(text)), [
+      ["grapes", "5", "bags"],
+      ["milk", "2", "gallons"],
+    ]);
+  }
+  assert.deepEqual(textTriples(parseText("Chocolate 85 percent")), [["Chocolate 85 percent", "", ""]]);
+});
+
+test("explicit text settings support custom order, item separators and name-only mode", () => {
+  assert.deepEqual(textTriples(parseText("Grapes 5; Milk 2 crates", { order: "name-first", separator: "semicolon" })), [
+    ["Grapes", "5", ""],
+    ["Milk", "2", "crates"],
+  ]);
+  assert.deepEqual(textTriples(parseText("2 Apples bags, 3 Milk cartons", { order: "quantity-name", separator: "comma" })), [
+    ["Apples", "2", "bags"],
+    ["Milk", "3", "cartons"],
+  ]);
+  assert.deepEqual(textTriples(parseText("2 Apples\niPhone 16", { order: "name-only" })), [
+    ["2 Apples", "", ""],
+    ["iPhone 16", "", ""],
+  ]);
+  assert.deepEqual(
+    parseText('Milk; "Apples; red"; Bread\nRice', { separator: "semicolon" }).map((row) => row.name),
+    ["Milk", "Apples; red", "Bread", "Rice"],
+  );
+});
+
+test("headerless tables suggest columns by their values and retain the first item", () => {
+  const table = parseTable("Grapes | 5 | bags\nMilk | 2 | gallons", { delimiter: "|", hasHeader: false });
+  assert.deepEqual(table.headers, ["Column 1", "Column 2", "Column 3"]);
+  assert.deepEqual(suggestTableMapping(table, "list"), { name: 0, quantity: 1, unit: 2 });
+  const reordered = parseTable("5|bags|Grapes\n2|gallons|Milk", { hasHeader: false });
+  assert.deepEqual(suggestTableMapping(reordered, "list"), { name: 2, quantity: 0, unit: 1 });
+  assert.deepEqual(textTriples(tableDrafts(reordered, suggestTableMapping(reordered, "list"), "list")), [
+    ["Grapes", "5", "bags"],
+    ["Milk", "2", "gallons"],
+  ]);
+  const uneven = parseTable("Rice|2\nMilk|1|gallons", { delimiter: "|", hasHeader: false });
+  assert.deepEqual(uneven.rows, [
+    ["Rice", "2", ""],
+    ["Milk", "1", "gallons"],
+  ]);
+  assert.throws(() => tableDrafts(table, { name: 0, unit: 0 }, "list"), /only one field/);
+});
+
+test("automatic input detection distinguishes common table and plain-text layouts", () => {
+  assert.deepEqual(detectTableInput("quantity;name;unit\n5;Grapes;bags", "list"), { hasHeader: true });
+  assert.deepEqual(detectTableInput("5\tbags\tGrapes\n2\tgallons\tMilk", "list"), { hasHeader: false });
+  assert.deepEqual(detectTableInput("Grapes,5,bags\nMilk,2,gallons", "list"), { hasHeader: false });
+  assert.equal(detectTableInput("grapes 5 bags milk 2 gallons", "list"), null);
+  assert.equal(detectTableInput("Grapes, Milk, Bread", "list"), null);
+  assert.equal(detectTableInput("Item, Milk, Bread", "list"), null);
+});
+
+test("text exports support custom order and separators with optional quantity and unit", () => {
+  const items = [listItem("Grapes", { quantity: 5, unit: "bags" }), listItem("Milk", { quantity: 2, unit: "gallons" })];
+  const custom = { ...defaultTextExport, order: "name-first", separator: "semicolon" };
+  assert.equal(exportItems("list", items, [], "text"), "5 bags Grapes\n2 gallons Milk");
+  assert.equal(exportItems("list", items, [], "text", { text: custom }), "Grapes 5 bags; Milk 2 gallons");
+  assert.equal(exportItems("list", items, [], "text", { text: { ...custom, includeQuantity: false, includeUnit: false } }), "Grapes; Milk");
+  assert.equal(exportItems("list", items, [], "text", { text: { ...custom, order: "quantity-name", includeUnit: false } }), "5 Grapes; 2 Milk");
+  const result = exportItems("list", [listItem("Apples, red"), listItem("Milk")], [], "text", { text: { ...custom, separator: "comma" } });
+  assert.deepEqual(
+    parseText(result, { order: "name-only", separator: "comma" }).map((row) => row.name),
+    ["Apples, red", "Milk"],
+  );
+});
+
+test("reordered, partial exports work with all supported table separators", () => {
+  const items = [
+    listItem("=1+1", { quantity: 0, unit: "boxes", notes: "quotes; | , \t inside", checked: true }),
+    listItem("Milk", { quantity: 1, unit: "gallon" }),
+  ];
+  for (const delimiter of [",", "\t", ";", "|"]) {
+    const fields = ["quantity", "status", "name", "notes"];
+    const output = exportItems("list", items, [], "csv", { table: { delimiter, fields } });
+    const table = parseTable(output);
+    assert.deepEqual(table.headers, fields);
+    const mapped = tableDrafts(table, suggestTableMapping(table, "list"), "list").map((draft) => validateDraft(draft, "list"));
+    assert.deepEqual(
+      mapped,
+      items.map(({ id, ...item }) => ({ ...item, unit: null })),
+    );
+  }
+  assert.deepEqual(defaultTableExport("inventory").fields, ["name", "quantity", "unit", "notes", "threshold", "folder"]);
+  const output = exportItems("list", items, [], "csv", { table: { delimiter: ",", fields: ["quantity", "quantity", "folder"] } });
+  assert.deepEqual(parseTable(output).headers, ["name", "quantity"]);
+  assert.equal(exportFileType("csv", "\t").extension, ".tsv");
+  assert.equal(exportFileType("csv", "|").extension, ".txt");
+  assert.equal(exportFileType("csv", ";").extension, ".csv");
+  assert.equal(exportFileType("text", ",").extension, ".txt");
+});
+
+test("explicit new lines override continuous splitting and literal quotes are preserved", () => {
+  const input = "grapes 5 bags milk 2 gallons";
+  assert.equal(parseText(input, { separator: "lines" }).length, 1);
+  assert.deepEqual(
+    parseText('"Apple" juice\nBread', { order: "name-only" }).map((row) => row.name),
+    ['"Apple" juice', "Bread"],
+  );
 });

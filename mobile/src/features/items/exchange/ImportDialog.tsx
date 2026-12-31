@@ -15,13 +15,12 @@ import {
   buildImport,
   fieldLabels,
   importFields,
-  looksLikeSpreadsheet,
-  MAX_SOURCE_BYTES,
+  detectTableInput,
   parseTable,
   parseText,
   possibleDuplicate,
   prepareRows,
-  suggestMapping,
+  suggestTableMapping,
   tableDrafts,
   type ColumnMapping,
   type Field,
@@ -30,6 +29,9 @@ import {
   type ListImportItem,
 } from "./format";
 import { pickImportFile } from "./files";
+import { ExchangeChoice } from "./ExchangeChoices";
+import ImportSourceForm, { defaultImportSettings } from "./ImportSourceForm";
+import ImportColumnForm from "./ImportColumnForm";
 
 type Props = { existingNames: string[]; disabled: boolean; onClose: () => void } & (
   | { resourceType: "list"; onImport: (items: ListImportItem[]) => Promise<void> }
@@ -44,7 +46,7 @@ export default function ImportDialog(props: Props) {
   const { colors, sharedStyles } = useTheme();
 
   const [stage, setStage] = useState<Stage>("source");
-  const [format, setFormat] = useState<"text" | "csv">("text");
+  const [settings, setSettings] = useState(defaultImportSettings);
   const [source, setSource] = useState("");
   const [sourceName, setSourceName] = useState("");
   const [table, setTable] = useState<ReturnType<typeof parseTable> | null>(null);
@@ -65,9 +67,15 @@ export default function ImportDialog(props: Props) {
     setSource(text);
     setSourceName(filename);
     setError(null);
-    if (/\.(csv|tsv)$/i.test(filename) || (!filename && detect && (text.includes("\t") || looksLikeSpreadsheet(text, resourceType))))
-      setFormat("csv");
-    if (/\.txt$/i.test(filename)) setFormat("text");
+    if (!filename && !detect) return;
+
+    const detected = detectTableInput(text, resourceType);
+    const spreadsheetFile = /\.(csv|tsv)$/i.test(filename);
+    if (detected || spreadsheetFile) {
+      setSettings((current) => ({ ...current, format: "csv", delimiter: "auto", hasHeader: detected?.hasHeader ?? true }));
+    } else if (filename) {
+      setSettings((current) => ({ ...current, format: "text" }));
+    }
   }
 
   async function loadSource(pick: boolean) {
@@ -100,11 +108,11 @@ export default function ImportDialog(props: Props) {
     setError(null);
     try {
       if (stage === "source") {
-        if (format === "text") showPreview(parseText(source));
+        if (settings.format === "text") showPreview(parseText(source, { order: settings.order, separator: settings.separator }));
         else {
-          const parsed = parseTable(source);
+          const parsed = parseTable(source, { delimiter: settings.delimiter, hasHeader: settings.hasHeader });
           setTable(parsed);
-          setMapping(suggestMapping(parsed.headers, resourceType));
+          setMapping(suggestTableMapping(parsed, resourceType));
           setStage("columns");
         }
       } else if (table) {
@@ -117,7 +125,7 @@ export default function ImportDialog(props: Props) {
 
   function goBack() {
     setError(null);
-    setStage(stage === "preview" && format === "csv" ? "columns" : "source");
+    setStage(stage === "preview" && settings.format === "csv" ? "columns" : "source");
   }
 
   function assign(field: Field, index?: number) {
@@ -167,22 +175,7 @@ export default function ImportDialog(props: Props) {
   }
 
   function choice(label: string, selected: boolean, onPress: () => void) {
-    return (
-      <Pressable
-        key={label}
-        disabled={pending}
-        accessibilityRole="button"
-        accessibilityState={{ selected }}
-        onPress={onPress}
-        style={[
-          sharedStyles.outline,
-          { paddingHorizontal: spacing.sm, paddingVertical: spacing.sm, borderRadius: 8 },
-          selected && { backgroundColor: colors.listSurface, borderColor: colors.primary },
-        ]}
-      >
-        <Text style={selected ? sharedStyles.actionText : sharedStyles.subtitle}>{label}</Text>
-      </Pressable>
-    );
+    return <ExchangeChoice key={label} label={label} selected={selected} disabled={pending} onPress={onPress} />;
   }
 
   function draftField(row: ImportRow, field: Field) {
@@ -205,7 +198,7 @@ export default function ImportDialog(props: Props) {
     <Dialog
       visible
       form
-      title={stage === "source" ? "Import items" : stage === "columns" ? "Match spreadsheet columns" : "Review import"}
+      title={stage === "source" ? "Import items" : stage === "columns" ? "Match fields" : "Review import"}
       titleAction={
         stage !== "source" && !mustRefresh ? (
           <Pressable disabled={pending} onPress={goBack}>
@@ -216,7 +209,7 @@ export default function ImportDialog(props: Props) {
       busy={pending}
       disabled={stage === "preview" && (disabled || mustRefresh)}
       error={error ?? (stage === "preview" ? preview.message : null)}
-      confirmLabel={stage === "source" && format === "csv" ? "Match columns" : stage === "preview" ? `Import ${included} items` : "Preview"}
+      confirmLabel={stage === "source" && settings.format === "csv" ? "Match columns" : stage === "preview" ? `Import ${included} items` : "Preview"}
       confirmDisabled={
         stage === "source" ? !source.trim() : stage === "columns" ? mapping.name === undefined : included === 0 || invalid > 0 || !!preview.message
       }
@@ -224,52 +217,23 @@ export default function ImportDialog(props: Props) {
       onClose={onClose}
     >
       {stage === "source" && (
-        <>
-          <Text style={sharedStyles.subtitle}>Paste a list or choose a text, CSV or TSV file. You'll review the items before adding them.</Text>
-          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
-            {choice("Plain text", format === "text", () => setFormat("text"))}
-            {choice("Spreadsheet", format === "csv", () => setFormat("csv"))}
-          </View>
-          <View style={sharedStyles.rowMedium}>
-            <Pressable disabled={pending} onPress={() => void loadSource(false)}>
-              <Text style={sharedStyles.actionText}>Paste clipboard</Text>
-            </Pressable>
-            <Pressable disabled={pending} onPress={() => void loadSource(true)}>
-              <Text style={sharedStyles.actionText}>Choose file</Text>
-            </Pressable>
-          </View>
-          {!!sourceName && <Text style={sharedStyles.caption}>{sourceName}</Text>}
-          <FormInput
-            label={format === "text" ? "Items" : "Spreadsheet data (first row contains column names)"}
-            value={source}
-            onChangeText={(value) => replaceSource(value, "", !source.trim())}
-            multiline
-            editable={!pending}
-            maxLength={MAX_SOURCE_BYTES + 1}
-            textAlignVertical="top"
-            style={{ minHeight: 140, maxHeight: 240 }}
-            placeholder={format === "text" ? "Apples\n2 lb Sweet potatoes\nMilk" : "Name,Quantity,Unit\nApples,5,count"}
-          />
-          <Text style={sharedStyles.caption}>Up to 200 items per import.</Text>
-        </>
+        <ImportSourceForm
+          settings={settings}
+          source={source}
+          sourceName={sourceName}
+          pending={pending}
+          onChangeSettings={(value) => {
+            setSettings(value);
+            setError(null);
+          }}
+          onChangeSource={(value) => replaceSource(value, "", !source.trim())}
+          onPaste={() => void loadSource(false)}
+          onPick={() => void loadSource(true)}
+        />
       )}
 
       {stage === "columns" && table && (
-        <>
-          <Text style={sharedStyles.subtitle}>Choose the spreadsheet column for each field. Only Name is required.</Text>
-          {importFields(resourceType).map((field) => (
-            <View key={field} style={sharedStyles.formField}>
-              <Text style={sharedStyles.itemTitle}>{fieldLabels[field]}</Text>
-              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.xs }}>
-                {choice("None", mapping[field] === undefined, () => assign(field))}
-                {table.headers.map((header, index) =>
-                  choice(`${index + 1}. ${header || "Unnamed"}`, mapping[field] === index, () => assign(field, index)),
-                )}
-              </View>
-            </View>
-          ))}
-          <Text style={sharedStyles.caption}>{table.rows.length} rows found.</Text>
-        </>
+        <ImportColumnForm table={table} resourceType={resourceType} mapping={mapping} disabled={pending} onAssign={assign} />
       )}
 
       {stage === "preview" && (

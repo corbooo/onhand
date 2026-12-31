@@ -11,7 +11,8 @@ import type { InventoryFolder, InventoryItem } from "@/features/inventories/type
 import type { ListItem } from "@/features/lists/types";
 import type { ResourceType } from "@/types/resources";
 
-import { exportItems, type ExportFormat } from "./format";
+import { defaultTableExport, defaultTextExport, exportFileType, exportItems, type ExportFormat } from "./format";
+import ExportOptionsForm from "./ExportOptionsForm";
 import { saveExportFile } from "./files";
 
 type Props = {
@@ -26,6 +27,11 @@ type Props = {
 export default function ExportDialog({ name, resourceType, items, folders = [], disabled, onClose }: Props) {
   const { colors, sharedStyles } = useTheme();
   const [format, setFormat] = useState<ExportFormat>("csv");
+  const [customize, setCustomize] = useState(false);
+  const [textOptions, setTextOptions] = useState(defaultTextExport);
+  const [tableOptions, setTableOptions] = useState(() => defaultTableExport(resourceType));
+  const options = { text: textOptions, table: tableOptions };
+  const preview = exportItems(resourceType, items.slice(0, 3), folders, format, options);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
@@ -38,17 +44,18 @@ export default function ExportDialog({ name, resourceType, items, folders = [], 
     setError(null);
     setCopied(false);
     try {
-      const text = exportItems(resourceType, items, folders, format);
+      const text = exportItems(resourceType, items, folders, format, options);
       if (copy) {
         if (!(await Clipboard.setStringAsync(text))) throw new Error("Could not access the clipboard.");
         setCopied(true);
       } else {
+        const { extension, mimeType } = exportFileType(format, tableOptions.delimiter);
         const filename =
           (name
             .replace(/[<>:"/\\|?*\x00-\x1F]/g, "_")
             .trim()
-            .slice(0, 80) || "OnHand") + (format === "csv" ? ".csv" : ".txt");
-        await saveExportFile(filename, text, format === "csv" ? "text/csv" : "text/plain");
+            .slice(0, 80) || "OnHand") + extension;
+        await saveExportFile(filename, text, mimeType);
       }
     } catch (error) {
       setError(getErrorMessage(error, "Could not export the items."));
@@ -78,22 +85,60 @@ export default function ExportDialog({ name, resourceType, items, folders = [], 
         <Pressable
           key={option}
           disabled={pending}
-          accessibilityRole="radio"
-          accessibilityState={{ checked: format === option }}
           onPress={() => {
             setFormat(option);
             setCopied(false);
           }}
           style={[sharedStyles.outlinedCard, format === option && { borderColor: colors.primary, backgroundColor: colors.listSurface }]}
         >
-          <Text style={sharedStyles.itemTitle}>{option === "csv" ? "CSV spreadsheet" : "Plain text"}</Text>
+          <Text style={sharedStyles.itemTitle}>{option === "csv" ? "Spreadsheet / separated fields" : "Plain text"}</Text>
           <Text style={sharedStyles.caption}>
             {option === "csv"
-              ? "Includes quantities, notes and resource-specific item details."
+              ? "Choose columns and separators for spreadsheets or other apps."
               : "Simple readable list of item names, quantities and units."}
           </Text>
         </Pressable>
       ))}
+      <View style={sharedStyles.rowBetween}>
+        <Pressable disabled={pending} onPress={() => setCustomize(!customize)}>
+          <Text style={sharedStyles.actionText}>{customize ? "Hide options" : "Customize format"}</Text>
+        </Pressable>
+        {customize && (
+          <Pressable
+            disabled={pending}
+            onPress={() => {
+              setTextOptions(defaultTextExport);
+              setTableOptions(defaultTableExport(resourceType));
+              setCopied(false);
+            }}
+          >
+            <Text style={sharedStyles.actionText}>Reset</Text>
+          </Pressable>
+        )}
+      </View>
+      {customize && (
+        <ExportOptionsForm
+          resourceType={resourceType}
+          format={format}
+          textOptions={textOptions}
+          tableOptions={tableOptions}
+          disabled={pending}
+          onChangeText={(value) => {
+            setTextOptions(value);
+            setCopied(false);
+          }}
+          onChangeTable={(value) => {
+            setTableOptions(value);
+            setCopied(false);
+          }}
+        />
+      )}
+      <View style={sharedStyles.outlinedCard}>
+        <Text style={sharedStyles.caption}>Preview{items.length > 3 ? " (first 3 items)" : ""}</Text>
+        <Text selectable style={sharedStyles.subtitle} numberOfLines={8}>
+          {preview || "No items"}
+        </Text>
+      </View>
       <View style={[sharedStyles.rowBetween, { marginTop: spacing.xs }]}>
         <Pressable disabled={disabled || pending} onPress={() => void perform(true)}>
           <Text style={sharedStyles.actionText}>Copy to clipboard</Text>

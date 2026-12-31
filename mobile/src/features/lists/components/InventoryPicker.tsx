@@ -66,7 +66,6 @@ export default function InventoryPicker({ listId, disabled, onSelect }: Props) {
           const stock = formatQuantity(item.quantity, item.unit);
           return (
             <Pressable
-              accessibilityRole="button"
               disabled={disabled || item.already_listed}
               style={({ pressed }) => [
                 sharedStyles.rowSmall,
