@@ -5,7 +5,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import Animated, { useAnimatedRef } from "react-native-reanimated";
 import { useLocalSearchParams, useRouter } from "expo-router";
 
-import { AddToInventoryIcon, CheckmarkIcon, ListIcon, RestoreIcon, SavedIcon } from "@/icons";
+import { AddToInventoryIcon, CheckmarkIcon, ListIcon, RestoreIcon, SavedIcon, AddIcon, ShareIcon } from "@/icons";
 
 import MessageDialog from "@/components/dialogs/MessageDialog";
 import SelectionDialog from "@/components/dialogs/SelectionDialog";
@@ -21,6 +21,8 @@ import SectionHeading from "@/components/ui/SectionHeading";
 import { ReorderProvider } from "@/context/ReorderContext";
 import SortableGroup from "@/components/ui/SortableGroup";
 
+import ImportDialog from "@/features/items/exchange/ImportDialog";
+import ExportDialog from "@/features/items/exchange/ExportDialog";
 import ItemDetailsSheet from "@/features/items/components/ItemDetailsSheet";
 import ResourceSearch from "@/features/items/components/ResourceSearching";
 import { useItemEditor } from "@/features/items/hooks/useItemEditor";
@@ -68,6 +70,7 @@ export default function ListScreen() {
     blocking,
     pendingItemIds,
     createItem,
+    importItems,
     updateItem,
     deleteItem,
     transferItems,
@@ -102,6 +105,7 @@ export default function ListScreen() {
 
   const sectionAction = sectionConfirmation.target;
 
+  const [exchange, setExchange] = useState<"import" | "export" | null>(null);
   const [message, setMessage] = useState<{ title: string; message: string } | null>(null);
   const [focusedItemId, setFocusedItemId] = useState<string | null>(null);
   const focusedItem = list?.items.find((item) => item.id === focusedItemId) ?? null;
@@ -272,7 +276,25 @@ export default function ListScreen() {
             searchOpen ? (
               <View style={sharedStyles.iconTarget} />
             ) : (
-              list && <ResourceMenu resource={{ id: list.id, name: list.name, space_id: list.space_id, type: "list" }} />
+              list && (
+                <ResourceMenu
+                  resource={{ id: list.id, name: list.name, space_id: list.space_id, type: "list" }}
+                  actions={[
+                    {
+                      label: "Import items",
+                      icon: <AddIcon width={20} height={20} color={colors.primary} />,
+                      disabled: busy,
+                      onPress: () => setExchange("import"),
+                    },
+                    {
+                      label: "Export items",
+                      icon: <ShareIcon width={20} height={20} color={colors.muted} />,
+                      disabled: busy || list.items.length === 0,
+                      onPress: () => setExchange("export"),
+                    },
+                  ]}
+                />
+              )
             )
           }
           icon={<ListIcon width={26} height={26} color={accent.color} />}
@@ -291,6 +313,20 @@ export default function ListScreen() {
           }
           collapseProgress={collapseProgress}
         />
+
+        {list && exchange === "import" && (
+          <ImportDialog
+            key={list.id}
+            resourceType="list"
+            existingNames={list.items.map((item) => item.name)}
+            disabled={busy}
+            onImport={importItems}
+            onClose={() => setExchange(null)}
+          />
+        )}
+        {list && exchange === "export" && (
+          <ExportDialog key={list.id} resourceType="list" name={list.name} items={list.items} disabled={busy} onClose={() => setExchange(null)} />
+        )}
 
         <ItemDetailsSheet
           item={focusedItem}

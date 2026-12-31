@@ -1,5 +1,6 @@
 import { apiDelete, apiGet, apiPatch, apiPost } from "@/lib/api";
 
+import type { ListImportItem } from "@/features/items/exchange/format";
 import type { ItemMatch } from "@/features/items/types";
 import type { ListItem, ListDetail, ListItemInput, ListItemChanges, ListItemSection } from "@/features/lists/types";
 
@@ -9,6 +10,10 @@ export function getListDetail(listId: string): Promise<ListDetail> {
 
 export function createListItem(listId: string, data: ListItemInput, catalogId?: string): Promise<ListItem> {
   return apiPost<ListItem>(`/lists/${listId}/items`, { ...data, catalog_id: catalogId });
+}
+
+export function importListItems(listId: string, items: ListImportItem[]): Promise<ListItem[]> {
+  return apiPost<ListItem[]>(`/lists/${listId}/items/import`, { items });
 }
 
 export function updateListItem(listId: string, itemId: string, changes: ListItemChanges): Promise<ListItem> {

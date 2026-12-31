@@ -13,6 +13,10 @@ export function createInventoryItem(inventoryId: string, data: InventoryItemInpu
   return apiPost<InventoryItem>(`/inventories/${inventoryId}/items`, { ...data, catalog_id: catalogId });
 }
 
+export function importInventoryItems(inventoryId: string, items: InventoryItemInput[]): Promise<InventoryItem[]> {
+  return apiPost<InventoryItem[]>(`/inventories/${inventoryId}/items/import`, { items });
+}
+
 export function updateInventoryItem(inventoryId: string, itemId: string, changes: InventoryItemChanges): Promise<InventoryItem> {
   return apiPatch<InventoryItem>(`/inventories/${inventoryId}/items/${itemId}`, changes);
 }

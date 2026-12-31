@@ -3,6 +3,7 @@ import { reorderSubset } from "@/lib/reorder";
 
 import {
   createInventoryItem,
+  importInventoryItems,
   deleteInventoryItem,
   getInventoryDetail,
   reorderInventoryItems,
@@ -32,6 +33,13 @@ export function useInventory(inventoryId: string | undefined) {
     removeResourceItem,
     reorderResourceItems,
   } = useResourceDetail<InventoryItem, InventoryDetail>(inventoryId, getInventoryDetail, "inventory");
+
+  function importItems(items: InventoryItemInput[]) {
+    return mutate(async (current) => {
+      const imported = await importInventoryItems(current.id, items);
+      return { ...current, items: [...current.items, ...imported] };
+    });
+  }
 
   function updateItem(itemId: string, changes: InventoryItemChanges) {
     return mutateItem(
@@ -146,6 +154,7 @@ export function useInventory(inventoryId: string | undefined) {
     ...state,
     updateItem,
     createItem,
+    importItems,
     removeItem,
     moveItems,
     removeItems,

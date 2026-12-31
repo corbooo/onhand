@@ -12,11 +12,14 @@
     "expo-clipboard": "~58.0.4",
     "expo-constants": "~58.0.15",
     "expo-crypto": "~58.0.9",
+    "expo-document-picker": "~58.0.5",
+    "expo-file-system": "~58.0.18",
     "expo-font": "~58.0.11",
     "expo-image": "~58.0.19",
     "expo-linking": "~58.0.18",
     "expo-router": "~58.1.2",
     "expo-secure-store": "~58.0.4",
+    "expo-sharing": "~58.0.25",
     "expo-splash-screen": "~58.0.16",
     "expo-sqlite": "~58.0.20",
     "expo-status-bar": "~58.0.6",
@@ -50,7 +53,8 @@
     "typecheck": "tsc --noEmit",
     "format": "prettier --write src app.json app.config.js eas.json package.json tsconfig.json metro.config.js .prettierrc.json",
     "format:check": "prettier --check src app.json app.config.js eas.json package.json tsconfig.json metro.config.js .prettierrc.json",
-    "check": "npm run typecheck && npm run format:check"
+    "check": "npm run typecheck && npm run format:check",
+    "test:exchange": "node --test --experimental-strip-types tests/itemExchange.test.mjs"
   },
   "private": true
 }

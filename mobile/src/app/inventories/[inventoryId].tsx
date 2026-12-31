@@ -5,7 +5,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import Animated, { FadeInDown, useAnimatedRef } from "react-native-reanimated";
 import { useLocalSearchParams, useFocusEffect, useRouter } from "expo-router";
 
-import { AddToListIcon, InventoryIcon, MoveIcon, RemoveIcon, SelectAllIcon, TrashIcon } from "@/icons";
+import { AddToListIcon, InventoryIcon, MoveIcon, RemoveIcon, SelectAllIcon, TrashIcon, AddIcon, ShareIcon } from "@/icons";
 
 import MessageDialog from "@/components/dialogs/MessageDialog";
 import SelectionDialog from "@/components/dialogs/SelectionDialog";
@@ -21,6 +21,8 @@ import SectionHeading from "@/components/ui/SectionHeading";
 import { ReorderProvider } from "@/context/ReorderContext";
 import SortableGroup from "@/components/ui/SortableGroup";
 
+import ImportDialog from "@/features/items/exchange/ImportDialog";
+import ExportDialog from "@/features/items/exchange/ExportDialog";
 import ItemDetailsSheet from "@/features/items/components/ItemDetailsSheet";
 import ResourceSearch from "@/features/items/components/ResourceSearching";
 import { useItemEditor } from "@/features/items/hooks/useItemEditor";
@@ -73,6 +75,7 @@ export default function InventoryScreen() {
     mutating,
     updateItem,
     createItem: persistItem,
+    importItems,
     removeItem: deleteItem,
     moveItems,
     removeItems,
@@ -99,6 +102,7 @@ export default function InventoryScreen() {
 
   const { searchOpen, openSearch, closeSearch } = useResourceSearch(resetScroll);
 
+  const [exchange, setExchange] = useState<"import" | "export" | null>(null);
   const [bulkMoveOpen, setBulkMoveOpen] = useState(false);
   const [bulkMoveError, setBulkMoveError] = useState<string | null>(null);
   const bulkMoving = useRef(false);
@@ -383,6 +387,18 @@ export default function InventoryScreen() {
                   resource={{ id: inventory.id, name: inventory.name, space_id: inventory.space_id, type: "inventory" }}
                   actions={[
                     {
+                      label: "Import items",
+                      icon: <AddIcon width={20} height={20} color={colors.primary} />,
+                      disabled: busy || selecting || !!activeFolder,
+                      onPress: () => setExchange("import"),
+                    },
+                    {
+                      label: "Export items",
+                      icon: <ShareIcon width={20} height={20} color={colors.muted} />,
+                      disabled: busy || selecting || !!activeFolder || inventory.items.length === 0,
+                      onPress: () => setExchange("export"),
+                    },
+                    {
                       label: "Select items",
                       icon: <SelectAllIcon width={20} height={20} color={colors.secondary} />,
                       disabled: busy || selecting || rootItems.length === 0,
@@ -411,6 +427,29 @@ export default function InventoryScreen() {
           }
           collapseProgress={collapseProgress}
         />
+
+        {inventory && exchange === "import" && (
+          <ImportDialog
+            key={inventory.id}
+            resourceType="inventory"
+            existingNames={inventory.items.map((item) => item.name)}
+            folders={inventory.folders}
+            disabled={busy}
+            onImport={importItems}
+            onClose={() => setExchange(null)}
+          />
+        )}
+        {inventory && exchange === "export" && (
+          <ExportDialog
+            key={inventory.id}
+            resourceType="inventory"
+            name={inventory.name}
+            items={inventory.items}
+            folders={inventory.folders}
+            disabled={busy}
+            onClose={() => setExchange(null)}
+          />
+        )}
 
         <LowStockDialog
           visible={lowStockOpen}

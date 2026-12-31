@@ -3,6 +3,7 @@ import { useResourceDetail } from "@/hooks/useResourceDetail";
 
 import {
   createListItem,
+  importListItems,
   deleteListItem,
   getListDetail,
   updateListItem,
@@ -12,6 +13,7 @@ import {
   transferListItems,
 } from "@/features/lists/api";
 
+import type { ListImportItem } from "@/features/items/exchange/format";
 import type { ItemMatch } from "@/features/items/types";
 import type { ListItem, ListDetail, ListItemChanges, ListItemInput, ListItemSection } from "@/features/lists/types";
 
@@ -30,6 +32,13 @@ export function useList(listId: string | undefined) {
 
   function createItem(input: ListItemInput, catalogId?: string) {
     return insertItem({ id: "pending", ...input, checked: false, saved_for_later: false }, (current) => createListItem(current.id, input, catalogId));
+  }
+
+  function importItems(items: ListImportItem[]) {
+    return mutate(async (current) => {
+      const imported = await importListItems(current.id, items);
+      return { ...current, items: [...current.items, ...imported] };
+    });
   }
 
   function updateItem(itemId: string, changes: ListItemChanges) {
@@ -108,6 +117,7 @@ export function useList(listId: string | undefined) {
     blocking,
     pendingItemIds,
     createItem,
+    importItems,
     updateItem,
     deleteItem,
     transferItems,
