@@ -4,7 +4,7 @@ import Animated from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Link, useRouter } from "expo-router";
 
-import { AccountIcon, HomeIcon, PersonalIcon, SpacesIcon } from "@/icons";
+import { AccountIcon, ForwardIcon, HomeIcon, PersonalIcon, SpacesIcon } from "@/icons";
 import OnHandWordmark from "@/assets/images/wordmark.svg";
 
 import CollapsibleTopBar, { useCollapsibleTopBar } from "@/components/ui/CollapsibleTopBar";
@@ -76,7 +76,7 @@ export default function HomeScreen() {
       >
         <View style={styles.header} onLayout={handleHeaderLayout}>
           <View style={styles.brand}>
-            <OnHandWordmark width="100%" height={80} />
+            <OnHandWordmark width="100%" height={94} />
           </View>
           <Text style={styles.caption}>
             Life, <Text style={{ color: colors.primary }}>within reach.</Text>
@@ -110,7 +110,10 @@ export default function HomeScreen() {
                   <Link href="/(tabs)/spaces" asChild>
                     <Pressable style={StyleSheet.flatten([sharedStyles.card, sharedStyles.workspaceTile, styles.allSpaces])}>
                       <SpacesIcon width={32} height={32} color={colors.secondary} />
-                      <Text style={[sharedStyles.itemTitle, { flex: 1 }]}>All spaces</Text>
+                      <Text style={[sharedStyles.itemTitle, { flex: 1, minWidth: 0 }]} numberOfLines={2}>
+                        All spaces
+                      </Text>
+                      <ForwardIcon width={16} height={16} color={colors.muted} />
                     </Pressable>
                   </Link>
                 </View>
@@ -171,10 +174,10 @@ const useStyles = createThemedStyles(({ colors, sharedStyles }) =>
   StyleSheet.create({
     header: { alignItems: "center", marginBottom: spacing.lg, gap: spacing.xs },
     caption: { ...sharedStyles.itemTitle, color: colors.muted, fontSize: 17 },
-    brand: { width: "90%", maxWidth: 240 },
+    brand: { width: "90%", maxWidth: 280 },
     account: { ...sharedStyles.roundIconTarget, ...sharedStyles.outline, backgroundColor: colors.surface },
     workspaceGrid: { flexDirection: "row", alignItems: "stretch", gap: spacing.sm },
     workspaceColumn: { flex: 1, minWidth: 0 },
-    allSpaces: { borderColor: colors.border },
+    allSpaces: { borderColor: colors.border, minHeight: 84 },
   }),
 );

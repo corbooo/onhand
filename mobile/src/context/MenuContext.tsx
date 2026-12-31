@@ -4,24 +4,33 @@ import { useFocusEffect } from "expo-router";
 
 export type MenuAction = { id: string; label: string; enabled?: boolean; onPress?: () => void; connectionCount?: number };
 
-type ActiveMenu = { owner: symbol; actions: MenuAction[] };
+type ActiveMenu = { owner: symbol; actions: MenuAction[]; hideDock: boolean };
 
-type MenuContextValue = { actions: MenuAction[]; register: (owner: symbol, actions: MenuAction[]) => void; unregister: (owner: symbol) => void };
+type MenuContextValue = {
+  actions: MenuAction[];
+  hideDock: boolean;
+  register: (owner: symbol, actions: MenuAction[], hideDock: boolean) => void;
+  unregister: (owner: symbol) => void;
+};
 
 const MenuContext = createContext<MenuContextValue | null>(null);
 
 export function MenuProvider({ children }: { children: ReactNode }) {
   const [active, setActive] = useState<ActiveMenu | null>(null);
 
-  const register = useCallback((owner: symbol, actions: MenuAction[]) => {
-    setActive({ owner, actions });
+  const register = useCallback((owner: symbol, actions: MenuAction[], hideDock: boolean) => {
+    setActive({ owner, actions, hideDock });
   }, []);
 
   const unregister = useCallback((owner: symbol) => {
     setActive((current) => (current?.owner === owner ? null : current));
   }, []);
 
-  return <MenuContext.Provider value={{ actions: active?.actions ?? [], register, unregister }}>{children}</MenuContext.Provider>;
+  return (
+    <MenuContext.Provider value={{ actions: active?.actions ?? [], hideDock: active?.hideDock ?? false, register, unregister }}>
+      {children}
+    </MenuContext.Provider>
+  );
 }
 
 export function useMenu() {
@@ -34,7 +43,7 @@ export function useMenu() {
   return context;
 }
 
-export function useScreenActions(actions: MenuAction[]) {
+export function useScreenActions(actions: MenuAction[], { hideDock = false }: { hideDock?: boolean } = {}) {
   const { register, unregister } = useMenu();
 
   const owner = useRef(Symbol("screen"));
@@ -70,18 +79,18 @@ export function useScreenActions(actions: MenuAction[]) {
   useFocusEffect(
     useCallback(() => {
       focused.current = true;
-      register(owner.current, buildMenuActions());
+      register(owner.current, buildMenuActions(), hideDock);
 
       return () => {
         focused.current = false;
         unregister(owner.current);
       };
-    }, [register, unregister, buildMenuActions]),
+    }, [register, unregister, buildMenuActions, hideDock]),
   );
 
   useEffect(() => {
     if (focused.current) {
-      register(owner.current, buildMenuActions());
+      register(owner.current, buildMenuActions(), hideDock);
     }
-  }, [signature, register, buildMenuActions]);
+  }, [signature, register, buildMenuActions, hideDock]);
 }

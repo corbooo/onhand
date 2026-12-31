@@ -59,7 +59,7 @@ export default function InventoryScreen() {
   const router = useRouter();
   const scrollRef = useAnimatedRef<ScrollView>();
   const folderScrollRef = useAnimatedRef<ScrollView>();
-  const { handleScroll, handleHeaderLayout, collapseProgress } = useCollapsibleTopBar();
+  const { handleScroll, handleHeaderLayout, collapseProgress, resetScroll } = useCollapsibleTopBar();
   const inventoryState = useInventory(inventoryId);
   const {
     inventory,
@@ -97,7 +97,7 @@ export default function InventoryScreen() {
     }, [inventoryId, folders.currentFolderId]),
   );
 
-  const { searchOpen, toggleSearch, closeSearch } = useResourceSearch(scrollRef);
+  const { searchOpen, openSearch, closeSearch } = useResourceSearch(resetScroll);
 
   const [bulkMoveOpen, setBulkMoveOpen] = useState(false);
   const [bulkMoveError, setBulkMoveError] = useState<string | null>(null);
@@ -147,13 +147,14 @@ export default function InventoryScreen() {
   );
 
   useScreenActions(
-    inventory && userId && !loading && !error && !activeFolder && !selecting
+    inventory && userId && !loading && !error && !activeFolder && !selecting && !searchOpen
       ? [
           { id: "add-item", label: "Add Item", enabled: !busy, onPress: () => editor.open() },
           { id: "create-folder", label: "New Folder", enabled: !busy, onPress: () => folders.openFolderDialog({ mode: "create" }) },
           ...connections.actions,
         ]
       : [],
+    { hideDock: searchOpen },
   );
 
   function startSelection(id?: string) {
@@ -356,6 +357,18 @@ export default function InventoryScreen() {
 
   const dialogState = { busy: mutating, disabled: busy || !inventory };
 
+  const resourceHeader = inventory && (
+    <ResourceHeader
+      icon={<InventoryIcon width={38} height={38} color={accent.color} />}
+      spaceName={inventory.space_name}
+      title={inventory.name}
+      resourceType={searchOpen ? undefined : "inventory"}
+      dimmed={selecting}
+      onLayout={searchOpen ? undefined : handleHeaderLayout}
+      onSearch={searchOpen ? undefined : openSearch}
+    />
+  );
+
   return (
     <ReorderProvider>
       <SafeAreaView style={sharedStyles.screen}>
@@ -372,7 +385,7 @@ export default function InventoryScreen() {
                     {
                       label: "Select items",
                       icon: <SelectAllIcon width={20} height={20} color={colors.secondary} />,
-                      disabled: busy || selecting || searchOpen || rootItems.length === 0,
+                      disabled: busy || selecting || rootItems.length === 0,
                       onPress: () => startSelection(),
                     },
                   ]}
@@ -383,7 +396,7 @@ export default function InventoryScreen() {
 
           icon={<InventoryIcon width={26} height={26} color={accent.color} />}
           label={inventory?.space_name}
-          title={inventory?.name}
+          title={searchOpen ? undefined : inventory?.name}
           summary={stockSummary}
           connection={
             userId
@@ -521,6 +534,12 @@ export default function InventoryScreen() {
           <Text style={sharedStyles.subtitle}>Sign in to view this inventory.</Text>
         ) : !inventory ? (
           <Text style={sharedStyles.subtitle}>Inventory not found.</Text>
+        ) : searchOpen ? (
+          <ResourceSearch
+            header={resourceHeader}
+            entries={inventory.items.map((item) => ({ item, context: inventory.folders.find((folder) => folder.id === item.folder_id)?.name }))}
+            onSelect={setFocusedItemId}
+          />
         ) : (
           <Animated.ScrollView
             ref={scrollRef}
@@ -533,78 +552,57 @@ export default function InventoryScreen() {
           >
             {pins.message && <Text style={sharedStyles.errorText}>{pins.message}</Text>}
 
-            <ResourceHeader
-              icon={<InventoryIcon width={38} height={38} color={accent.color} />}
-              spaceName={inventory.space_name}
-              title={inventory.name}
-              resourceType="inventory"
-              dimmed={selecting}
-              onLayout={handleHeaderLayout}
-              searchOpen={searchOpen}
-              onSearch={toggleSearch}
-            />
+            {resourceHeader}
 
-            {searchOpen ? (
-              <ResourceSearch
-                entries={inventory.items.map((item) => ({
-                  item,
-                  context: inventory.folders.find((folder) => folder.id === item.folder_id)?.name ?? "Inventory root",
-                }))}
-                onSelect={setFocusedItemId}
+            <View style={[sharedStyles.resourceSection, selecting && { opacity: 0.45 }]} pointerEvents={selecting ? "none" : "auto"}>
+              <InventorySummary
+                accent={accent}
+                totalItems={totalItems}
+                folderCount={inventory.folders.length}
+                lowStockCount={lowStockCount}
+                onLowStockPress={() => setLowStockOpen(true)}
               />
-            ) : (
-              <>
-                <View style={[sharedStyles.resourceSection, selecting && { opacity: 0.45 }]} pointerEvents={selecting ? "none" : "auto"}>
-                  <InventorySummary
-                    accent={accent}
-                    totalItems={totalItems}
-                    folderCount={inventory.folders.length}
-                    lowStockCount={lowStockCount}
-                    onLowStockPress={() => setLowStockOpen(true)}
-                  />
 
-                  <LinkedResourceCards
-                    resources={linkedLists}
-                    onPress={(id) => router.replace({ pathname: "/lists/[listId]", params: { listId: id } })}
-                  />
-                </View>
-                {!activeFolder && folders.reorderError && (
-                  <Text style={[sharedStyles.errorText, { marginBottom: spacing.md }]}>{folders.reorderError}</Text>
-                )}
-                {inventory.folders.length > 0 && (
-                  <View style={sharedStyles.resourceSection}>
-                    <SectionHeading title="Folders" count={inventory.folders.length} />
+              <LinkedResourceCards
+                resources={linkedLists}
+                onPress={(id) => router.replace({ pathname: "/lists/[listId]", params: { listId: id } })}
+              />
+            </View>
+            {!activeFolder && folders.reorderError && (
+              <Text style={[sharedStyles.errorText, { marginBottom: spacing.md }]}>{folders.reorderError}</Text>
+            )}
+            {inventory.folders.length > 0 && (
+              <View style={sharedStyles.resourceSection}>
+                <SectionHeading title="Folders" count={inventory.folders.length} />
 
-                    <SortableGroup
-                      data={inventory.folders}
-                      columns={2}
-                      gap={spacing.sm}
-                      scrollRef={scrollRef}
-                      disabled={busy || !!activeFolder}
-                      holdToReorder
-                      onReorder={folders.reorderFolderCards}
-                      renderItem={(folder) => (
-                        <FolderCard
-                          name={folder.name}
-                          itemCount={inventory.items.filter((item) => item.folder_id === folder.id).length}
-                          reorderable={inventory.folders.length > 1 && !busy && !selecting && !activeFolder}
-                          navigationDisabled={navigationBusy || !!activeFolder}
-                          onOpen={() => folders.openFolder(folder.id)}
-                        />
-                      )}
+                <SortableGroup
+                  data={inventory.folders}
+                  columns={2}
+                  gap={spacing.sm}
+                  scrollRef={scrollRef}
+                  disabled={busy || !!activeFolder}
+                  holdToReorder
+                  onReorder={folders.reorderFolderCards}
+                  renderItem={(folder) => (
+                    <FolderCard
+                      name={folder.name}
+                      itemCount={inventory.items.filter((item) => item.folder_id === folder.id).length}
+                      reorderable={inventory.folders.length > 1 && !busy && !selecting && !activeFolder}
+                      navigationDisabled={navigationBusy || !!activeFolder}
+                      onOpen={() => folders.openFolder(folder.id)}
                     />
-                  </View>
-                )}
-                {inventory.items.length === 0 && inventory.folders.length === 0 && (
-                  <EmptyState title="Nothing here yet" hint="Add your first item" onPress={() => editor.open()} />
-                )}
-                {rootItems.length > 0 && (
-                  <View style={sharedStyles.resourceSection}>
-                    {renderItemsHeading(rootItems, null)}
-                    {renderItems(rootItems, scrollRef, null)}
-                  </View>
-                )}
-              </>
+                  )}
+                />
+              </View>
+            )}
+            {inventory.items.length === 0 && inventory.folders.length === 0 && (
+              <EmptyState title="Nothing here yet" hint="Add your first item" onPress={() => editor.open()} />
+            )}
+            {rootItems.length > 0 && (
+              <View style={sharedStyles.resourceSection}>
+                {renderItemsHeading(rootItems, null)}
+                {renderItems(rootItems, scrollRef, null)}
+              </View>
             )}
           </Animated.ScrollView>
         )}

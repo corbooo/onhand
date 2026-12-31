@@ -35,7 +35,11 @@ export function useCollapsibleTopBar() {
     headerBottom.value > 0 ? interpolate(scrollY.value, [Math.max(0, headerBottom.value - 48), headerBottom.value], [0, 1], Extrapolation.CLAMP) : 0,
   );
 
-  return { handleScroll, handleHeaderLayout, collapseProgress };
+  function resetScroll() {
+    scrollY.value = 0;
+  }
+
+  return { handleScroll, handleHeaderLayout, collapseProgress, resetScroll };
 }
 
 type CollapsibleTopBarProps = {

@@ -1,16 +1,24 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ComponentRef, type RefObject } from "react";
 import { Animated, BackHandler, Easing, Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { usePathname, useRouter } from "expo-router";
+import { BlurView } from "expo-blur";
+import Reanimated, { FadeIn, FadeOut } from "react-native-reanimated";
 
 import { AddIcon, CloseIcon, HomeIcon, LinkIcon, MenuIcon, SettingsIcon, SpacesIcon } from "@/icons";
 
 import { MenuAction } from "@/context/MenuContext";
+import { usePreferences } from "@/context/PreferencesContext";
 
 import { createThemedStyles, useTheme } from "@/theme/styles";
 import { navigation, radius, spacing } from "@/theme/tokens";
 
-type ExpandableMenuProps = { onAdd: () => void; addEnabled: boolean; connection?: MenuAction };
+type ExpandableMenuProps = {
+  onAdd: () => void;
+  addEnabled: boolean;
+  connection?: MenuAction;
+  blurTarget: RefObject<ComponentRef<typeof View> | null>;
+};
 
 const BUTTON_SIZE = navigation.buttonSize;
 const ADD_WIDTH = 88;
@@ -21,9 +29,10 @@ const destinations = [
   { id: "settings", label: "Settings", path: "/settings", Icon: SettingsIcon, color: "text" },
 ] as const;
 
-export default function ExpandableMenu({ onAdd, addEnabled, connection }: ExpandableMenuProps) {
+export default function ExpandableMenu({ onAdd, addEnabled, connection, blurTarget }: ExpandableMenuProps) {
   const { colors, sharedStyles } = useTheme();
   const styles = useStyles();
+  const { mode } = usePreferences();
 
   const pathname = usePathname();
   const router = useRouter();
@@ -89,67 +98,80 @@ export default function ExpandableMenu({ onAdd, addEnabled, connection }: Expand
   );
 
   return (
-    <View pointerEvents="box-none" style={[styles.container, { bottom: Math.max(insets.bottom, navigation.bottomMargin) }]}>
-      <Animated.View pointerEvents={expanded ? "auto" : "none"} style={[styles.navigation, { opacity: progress, transform: [{ translateY }] }]}>
-        {destinations.map((destination) => {
-          const Icon = destination.Icon;
-          const active = current?.id === destination.id;
-          const color = active ? colors[destination.color] : colors.muted;
+    <>
+      {expanded && (
+        <>
+          <Reanimated.View entering={FadeIn.duration(180)} exiting={FadeOut.duration(140)} pointerEvents="none" style={StyleSheet.absoluteFill}>
+            <BlurView blurTarget={blurTarget} blurMethod="dimezisBlurViewSdk31Plus" intensity={8} tint={mode} style={StyleSheet.absoluteFill} />
+            <View style={styles.backdrop} />
+          </Reanimated.View>
+          <Pressable style={StyleSheet.absoluteFill} onPress={() => setExpanded(false)} />
+        </>
+      )}
 
-          return (
+      <View pointerEvents="box-none" style={[styles.container, { bottom: Math.max(insets.bottom, navigation.bottomMargin) }]}>
+        <Animated.View pointerEvents={expanded ? "auto" : "none"} style={[styles.navigation, { opacity: progress, transform: [{ translateY }] }]}>
+          {destinations.map((destination) => {
+            const Icon = destination.Icon;
+            const active = current?.id === destination.id;
+            const color = active ? colors[destination.color] : colors.muted;
+
+            return (
+              <Pressable
+                key={destination.id}
+                style={[styles.destination, active && styles.activeDestination]}
+                onPress={() => {
+                  setExpanded(false);
+
+                  if (!active) router.navigate(destination.path);
+                }}
+              >
+                <Icon width={23} height={23} color={color} />
+
+                <Text style={[styles.destinationLabel, { color }]}>{destination.label}</Text>
+              </Pressable>
+            );
+          })}
+        </Animated.View>
+
+        <View style={styles.dock}>
+          <Pressable style={styles.menu} onPress={() => setExpanded((value) => !value)}>
+            {current && (
+              <View style={styles.button}>
+                <current.Icon width={23} height={23} color={colors[current.color]} />
+              </View>
+            )}
+
+            <View style={styles.button}>
+              {expanded ? <CloseIcon width={23} height={23} color={colors.secondary} /> : <MenuIcon width={23} height={23} color={colors.text} />}
+            </View>
+          </Pressable>
+
+          {showAdd && addButton}
+
+          {showConnections && (
             <Pressable
-              key={destination.id}
-              style={[styles.destination, active && styles.activeDestination]}
+              disabled={!connectionEnabled}
+              style={[styles.connectionBubble, connected && styles.connectedBubble, !connectionEnabled && sharedStyles.disabled]}
               onPress={() => {
                 setExpanded(false);
-
-                if (!active) router.navigate(destination.path);
+                connection?.onPress?.();
               }}
             >
-              <Icon width={23} height={23} color={color} />
+              <LinkIcon width={22} height={22} color={connected ? colors.onPrimary : colors.secondary} />
 
-              <Text style={[styles.destinationLabel, { color }]}>{destination.label}</Text>
+              {connected && <Text style={styles.connectionCount}>{connectionCount > 99 ? "99+" : connectionCount}</Text>}
             </Pressable>
-          );
-        })}
-      </Animated.View>
-
-      <View style={styles.dock}>
-        <Pressable style={styles.menu} onPress={() => setExpanded((value) => !value)}>
-          {current && (
-            <View style={styles.button}>
-              <current.Icon width={23} height={23} color={colors[current.color]} />
-            </View>
           )}
-
-          <View style={styles.button}>
-            {expanded ? <CloseIcon width={23} height={23} color={colors.secondary} /> : <MenuIcon width={23} height={23} color={colors.text} />}
-          </View>
-        </Pressable>
-
-        {showAdd && addButton}
-
-        {showConnections && (
-          <Pressable
-            disabled={!connectionEnabled}
-            style={[styles.connectionBubble, connected && styles.connectedBubble, !connectionEnabled && sharedStyles.disabled]}
-            onPress={() => {
-              setExpanded(false);
-              connection?.onPress?.();
-            }}
-          >
-            <LinkIcon width={22} height={22} color={connected ? colors.onPrimary : colors.secondary} />
-
-            {connected && <Text style={styles.connectionCount}>{connectionCount > 99 ? "99+" : connectionCount}</Text>}
-          </Pressable>
-        )}
+        </View>
       </View>
-    </View>
+    </>
   );
 }
 
 const useStyles = createThemedStyles(({ colors, sharedStyles }) =>
   StyleSheet.create({
+    backdrop: { ...StyleSheet.absoluteFill, backgroundColor: colors.overlay, opacity: 0.3 },
     container: { position: "absolute", left: 0, right: 0, alignItems: "center", gap: spacing.sm },
     menu: {
       ...sharedStyles.row,

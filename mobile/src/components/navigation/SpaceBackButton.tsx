@@ -23,7 +23,7 @@ export default function SpaceBackButton({ spaceId, onBack }: SpaceBackButtonProp
   }
 
   return (
-    <Pressable style={[sharedStyles.row, { height: 48, gap: 2 }]} onPress={goBack ?? onBack}>
+    <Pressable style={[sharedStyles.row, { height: 48, gap: 2 }]} onPress={onBack ?? goBack}>
       <BackIcon width={20} height={20} color={colors.secondary} />
       <Text style={sharedStyles.actionText}>Back</Text>
     </Pressable>

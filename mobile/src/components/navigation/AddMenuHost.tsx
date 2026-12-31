@@ -21,7 +21,7 @@ export default function AddMenuHost({ children }: { children: ReactNode }) {
   const { mode } = usePreferences();
   const pathname = usePathname();
   const insets = useSafeAreaInsets();
-  const { actions } = useMenu();
+  const { actions, hideDock } = useMenu();
 
   const blurTarget = useRef<ComponentRef<typeof View>>(null);
   const [menuPath, setMenuPath] = useState<string | null>(null);
@@ -30,13 +30,13 @@ export default function AddMenuHost({ children }: { children: ReactNode }) {
   const connection = actions.find((action) => action.connectionCount !== undefined);
   const addEnabled = addActions.some((action) => action.enabled !== false && !!action.onPress);
 
-  const open = menuPath === pathname && addEnabled;
+  const open = menuPath === pathname && addEnabled && !hideDock;
 
   const dockBottom = Math.max(insets.bottom, navigation.bottomMargin);
 
   useEffect(() => {
-    setMenuPath((current) => (current === pathname && addEnabled ? current : null));
-  }, [pathname, addEnabled]);
+    setMenuPath((current) => (current === pathname && addEnabled && !hideDock ? current : null));
+  }, [pathname, addEnabled, hideDock]);
 
   useEffect(() => {
     if (!open) return;
@@ -68,9 +68,9 @@ export default function AddMenuHost({ children }: { children: ReactNode }) {
     <View style={sharedStyles.flexOne}>
       <BlurTargetView ref={blurTarget} style={sharedStyles.flexOne}>
         {children}
-
-        <ExpandableMenu onAdd={openMenu} addEnabled={addEnabled} connection={connection} />
       </BlurTargetView>
+
+      {!hideDock && <ExpandableMenu onAdd={openMenu} addEnabled={addEnabled} connection={connection} blurTarget={blurTarget} />}
 
       {open && (
         <View style={StyleSheet.absoluteFill}>

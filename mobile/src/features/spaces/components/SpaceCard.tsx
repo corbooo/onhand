@@ -52,7 +52,7 @@ export default function SpaceCard({ space, featured = false, expanded = false }:
       >
         {icon}
         {details}
-        {(!featured || expanded) && arrow}
+        {arrow}
       </Pressable>
     </Link>
   );
@@ -60,7 +60,7 @@ export default function SpaceCard({ space, featured = false, expanded = false }:
 
 const useStyles = createThemedStyles(({ colors, sharedStyles }) =>
   StyleSheet.create({
-    featured: { backgroundColor: colors.spaceSurface, borderColor: colors.spaceBorder },
+    featured: { backgroundColor: colors.spaceSurface, borderColor: colors.spaceBorder, minHeight: 84 },
     expanded: { minHeight: 84 },
 
     compact: { ...sharedStyles.row, gap: spacing.sm },
