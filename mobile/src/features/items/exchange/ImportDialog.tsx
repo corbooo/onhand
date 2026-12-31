@@ -1,15 +1,19 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import * as Clipboard from "expo-clipboard";
 
 import Dialog from "@/components/dialogs/Dialog";
 import FormInput from "@/components/ui/FormInput";
+
 import { shouldReconcileMutation } from "@/lib/api";
 import { getErrorMessage } from "@/lib/errors";
+
+import type { InventoryFolder, InventoryItemInput } from "@/features/inventories/types";
+
 import { useTheme } from "@/theme/styles";
 import { spacing } from "@/theme/tokens";
 
-import type { InventoryFolder, InventoryItemInput } from "@/features/inventories/types";
+import { pickImportPhoto, releaseImportPhoto, recognizeImportPhoto, type ImportPhoto } from "./photoImport";
 
 import {
   buildImport,
@@ -49,6 +53,12 @@ export default function ImportDialog(props: Props) {
   const [settings, setSettings] = useState(defaultImportSettings);
   const [source, setSource] = useState("");
   const [sourceName, setSourceName] = useState("");
+  const [photo, setPhoto] = useState<ImportPhoto | null>(null);
+  useEffect(() => {
+    if (!photo) return;
+    return () => releaseImportPhoto(photo);
+  }, [photo]);
+
   const [table, setTable] = useState<ReturnType<typeof parseTable> | null>(null);
   const [mapping, setMapping] = useState<ColumnMapping>({});
   const [rows, setRows] = useState<ImportRow[]>([]);
@@ -65,6 +75,7 @@ export default function ImportDialog(props: Props) {
 
   function replaceSource(text: string, filename = "", detect = false) {
     setSource(text);
+    setPhoto(null);
     setSourceName(filename);
     setError(null);
     if (!filename && !detect) return;
@@ -78,13 +89,22 @@ export default function ImportDialog(props: Props) {
     }
   }
 
-  async function loadSource(pick: boolean) {
+  async function loadSource(kind: "file" | "clipboard" | "photo") {
     if (running.current) return;
     running.current = true;
     setPending(true);
     setError(null);
+
     try {
-      if (pick) {
+      if (kind === "photo") {
+        const selected = await pickImportPhoto();
+        if (selected) {
+          setPhoto(selected);
+          setSource("");
+          setSourceName("");
+          setSettings(defaultImportSettings);
+        }
+      } else if (kind === "file") {
         const file = await pickImportFile();
         if (file) replaceSource(file.text, file.name);
       } else {
@@ -92,6 +112,24 @@ export default function ImportDialog(props: Props) {
       }
     } catch (error) {
       setError(getErrorMessage(error, "Could not read the data."));
+    } finally {
+      running.current = false;
+      setPending(false);
+    }
+  }
+
+  async function readPhoto() {
+    if (!photo || disabled || running.current) return;
+
+    running.current = true;
+    setPending(true);
+    setError(null);
+
+    try {
+      setSource(await recognizeImportPhoto(photo));
+      setSettings(defaultImportSettings);
+    } catch (error) {
+      setError(getErrorMessage(error, "Could not recognize text in the photo"));
     } finally {
       running.current = false;
       setPending(false);
@@ -226,9 +264,20 @@ export default function ImportDialog(props: Props) {
             setSettings(value);
             setError(null);
           }}
-          onChangeSource={(value) => replaceSource(value, "", !source.trim())}
-          onPaste={() => void loadSource(false)}
-          onPick={() => void loadSource(true)}
+          onChangeSource={(value) => {
+            if (photo) {
+              setSource(value);
+              setError(null);
+            } else {
+              replaceSource(value, "", !source.trim());
+            }
+          }}
+          photo={photo}
+          onPaste={() => void loadSource("clipboard")}
+          onPick={() => void loadSource("file")}
+          onPickPhoto={() => void loadSource("photo")}
+          onReadPhoto={() => void readPhoto()}
+          recognitionDisabled={disabled}
         />
       )}
 

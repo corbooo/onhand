@@ -13,7 +13,7 @@ from psycopg_pool import PoolTimeout
 from core.auth import get_current_user_id
 from core.database import check_database, pool
 from core.limits import RequestSizeLimit
-from routers import inventories, items, lists, pins, spaces
+from routers import imports, inventories, items, lists, pins, spaces
 
 logger = logging.getLogger("uvicorn.error")
 
@@ -64,6 +64,7 @@ async def handle_database_error(request: Request, exc: Exception):
     return JSONResponse(status_code=503, content={"detail": "Database temporarily unavailable"})
 
 
+app.include_router(imports.router)
 app.include_router(inventories.router)
 app.include_router(items.router)
 app.include_router(lists.router)

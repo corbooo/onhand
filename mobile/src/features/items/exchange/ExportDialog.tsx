@@ -3,13 +3,15 @@ import { Pressable, Text, View, Platform } from "react-native";
 import * as Clipboard from "expo-clipboard";
 
 import Dialog from "@/components/dialogs/Dialog";
+
 import { getErrorMessage } from "@/lib/errors";
-import { useTheme } from "@/theme/styles";
-import { spacing } from "@/theme/tokens";
 
 import type { InventoryFolder, InventoryItem } from "@/features/inventories/types";
 import type { ListItem } from "@/features/lists/types";
 import type { ResourceType } from "@/types/resources";
+
+import { useTheme } from "@/theme/styles";
+import { spacing } from "@/theme/tokens";
 
 import { defaultTableExport, defaultTextExport, exportFileType, exportItems, type ExportFormat } from "./format";
 import ExportOptionsForm from "./ExportOptionsForm";

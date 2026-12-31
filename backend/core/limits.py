@@ -37,6 +37,7 @@ def enforce_rate_limit(user_id: UUID) -> None:
 
 
 MAX_BODY_BYTES = 128 * 1024
+MAX_PHOTO_BYTES = 8 * 1024 * 1024
 
 
 class RequestSizeLimit:
@@ -48,6 +49,9 @@ class RequestSizeLimit:
             await self.app(scope, receive, send)
             return
 
+        is_photo = scope.get("method") == "POST" and scope.get("path") == "/imports/photo"
+        body_limit = MAX_PHOTO_BYTES + 64 * 1024 if is_photo else MAX_PHOTO_BYTES
+
         body = bytearray()
 
         while True:
@@ -58,7 +62,7 @@ class RequestSizeLimit:
 
             chunk = message.get("body", b"")
 
-            if len(body) + len(chunk) > MAX_BODY_BYTES:
+            if len(body) + len(chunk) > body_limit:
                 response = JSONResponse(status_code=413, content={"detail": "Request body is too large"})
 
                 await response(scope, receive, send)
