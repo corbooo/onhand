@@ -194,3 +194,12 @@ class InventoryItemsRequest(BaseModel):
 
 class InventoryItemsMoveRequest(InventoryItemsRequest):
     folder_id: UUID | None
+
+
+class ResourceKey(BaseModel):
+    type: Literal["list", "inventory"]
+    id: UUID
+
+
+class ResourceReorderRequest(BaseModel):
+    resources: list[ResourceKey] = Field(max_length=2000)

@@ -143,6 +143,29 @@ class LocalIntegrationTests(unittest.TestCase):
         self.request("DELETE", base, owner, 204)
         self.request("GET", ip, owner, 404)
 
+    def test_personal_resource_order(self):
+        base = self.create_shared_space()
+        path = f"{base}/resources"
+        reorder = f"{path}/reorder"
+        owner, member = self.owner, self.member
+        self.request("POST", f"{base}/lists", owner, 201, {"name": "Groceries"})
+        self.request("POST", f"{base}/inventories", owner, 201, {"name": "Pantry"})
+        original = self.request("GET", path, owner)
+        keys = [{"id": row["id"], "type": row["type"]} for row in reversed(original)]
+        payload = {"resources": keys}
+        self.request("PATCH", reorder, self.outsider, 404, payload)
+        self.request("PATCH", reorder, member, 204, payload)
+        self.assertEqual(self.request("GET", path, member), original[::-1])
+        self.assertEqual(self.request("GET", path, owner), original)
+        self.request("PATCH", reorder, member, 422, {"resources": keys * 2})
+        self.request("PATCH", reorder, member, 409, {"resources": keys[:1]})
+        extra = self.request("POST", f"{base}/lists", owner, 201, {"name": "Extra"})
+        self.request("PATCH", reorder, member, 409, payload)
+        current = self.request("GET", path, member)
+        self.assertEqual(current[:-1], original[::-1])
+        self.assertEqual(current[-1]["id"], extra["id"])
+        self.request("DELETE", base, owner, 204)
+
     def test_list_items(self):
         owner, member, outsider = self.owner, self.member, self.outsider
         base = self.create_shared_space()

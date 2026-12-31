@@ -5,7 +5,7 @@ from fastapi import HTTPException
 from psycopg import sql
 
 from core.database import get_connection
-from core.permissions import ResourceType, lock_accessible_resource
+from core.permissions import ResourceType, lock_accessible_resource, require_space_access
 
 Collection = Literal["list_items", "inventory_items", "inventory_folders"]
 
@@ -61,3 +61,44 @@ def reorder_collection(collection: Collection, resource_id: UUID, user_id: UUID,
                 ).format(table=table, parent=parent),
                 (ordered_ids, resource_id),
             )
+
+
+def reorder_resources(space_id: UUID, user_id: UUID, resources: list[tuple[ResourceType, UUID]]) -> None:
+    requested = set(resources)
+    if len(requested) != len(resources):
+        raise HTTPException(422, "Duplicate resources")
+
+    with get_connection() as conn, conn.cursor() as cursor:
+        require_space_access(cursor, space_id, user_id)
+
+        # Serialize saves for this space before checking the full resource set.
+        cursor.execute("SELECT id FROM public.spaces WHERE id = %s FOR UPDATE", (space_id,))
+        if cursor.fetchone() is None:
+            raise HTTPException(404, "Space not found")
+
+        cursor.execute(
+            """
+            SELECT 'list' AS type, id FROM public.lists WHERE space_id = %s
+            UNION ALL
+            SELECT 'inventory' AS type, id FROM public.inventories WHERE space_id = %s;
+            """,
+            (space_id, space_id),
+        )
+        existing = {(row["type"], row["id"]) for row in cursor.fetchall()}
+        if requested != existing:
+            raise HTTPException(409, "Resources have changed. Refresh and try again.")
+
+        for kind, column in (("list", "list_id"), ("inventory", "inventory_id")):
+            rows = [(user_id, key, index) for index, (resource_type, key) in enumerate(resources) if resource_type == kind]
+            if rows:
+                cursor.executemany(
+                    sql.SQL(
+                        """
+                        INSERT INTO public.resource_positions (user_id, {column}, position)
+                        VALUES (%s, %s, %s)
+                        ON CONFLICT (user_id, {column}) DO UPDATE SET position = EXCLUDED.position
+                        WHERE resource_positions.position IS DISTINCT FROM EXCLUDED.position;
+                        """
+                    ).format(column=sql.Identifier(column)),
+                    rows,
+                )

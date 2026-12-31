@@ -9,6 +9,7 @@ from core.permissions import SPACE_ACCESS_CONDITION, require_shared_space_owner,
 from schemas import (
     RecentResourceResponse,
     ResourceNameRequest,
+    ResourceReorderRequest,
     SpaceInvitationResponse,
     SpaceInvitationSummary,
     SpaceJoinRequest,
@@ -17,6 +18,7 @@ from schemas import (
     SpaceResponse,
 )
 from services.invitations import generate_invitation_code, hash_invitation_code
+from services.reorder import reorder_resources
 
 router = APIRouter(tags=["Spaces"])
 
@@ -306,28 +308,31 @@ def get_space_resources(space_id: UUID, user_id: UUID = Depends(get_current_user
 
             cursor.execute(
                 """
-                SELECT id, space_id, name,
-                    'list' AS type,
-                    created_at,
-                    0 AS sort_order
-                FROM public.lists
-                WHERE space_id = %s
+                SELECT l.id, l.space_id, l.name, 'list' AS type,
+                       p.position, l.created_at, 0 AS sort_order
+                FROM public.lists AS l
+                LEFT JOIN public.resource_positions AS p ON p.list_id = l.id AND p.user_id = %s
+                WHERE l.space_id = %s
 
                 UNION ALL
 
-                SELECT id, space_id, name,
-                    'inventory' AS type,
-                    created_at,
-                    1 AS sort_order
-                FROM public.inventories
-                WHERE space_id = %s
+                SELECT i.id, i.space_id, i.name, 'inventory' AS type,
+                       p.position, i.created_at, 1 AS sort_order
+                FROM public.inventories AS i
+                LEFT JOIN public.resource_positions AS p ON p.inventory_id = i.id AND p.user_id = %s
+                WHERE i.space_id = %s
 
-                ORDER BY sort_order, created_at, id;
+                ORDER BY position NULLS LAST, sort_order, created_at, id;
                 """,
-                (space_id, space_id),
+                (user_id, space_id, user_id, space_id),
             )
 
             return cursor.fetchall()
+
+
+@router.patch("/spaces/{space_id}/resources/reorder", status_code=204)
+def reorder_space_resources(space_id: UUID, data: ResourceReorderRequest, user_id: UUID = Depends(get_current_user_id)):
+    reorder_resources(space_id, user_id, [(resource.type, resource.id) for resource in data.resources])
 
 
 @router.get("/spaces/recent-resources", response_model=list[RecentResourceResponse])
