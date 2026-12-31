@@ -34,3 +34,18 @@ export function reorderListItems(listId: string, itemIds: string[]): Promise<voi
 export function transferListItems(listId: string, itemIds: string[], inventoryId: string, matches: ItemMatch[] = []): Promise<void> {
   return apiPost<void>(`/lists/${listId}/items/sections/checked/transfer`, { item_ids: itemIds, inventory_id: inventoryId, matches });
 }
+
+export type LinkedInventoryItem = {
+  id: string;
+  catalog_id: string;
+  name: string;
+  inventory_name: string;
+  folder_name: string | null;
+  quantity: number | null;
+  unit: string | null;
+  already_listed: boolean;
+};
+
+export function getLinkedInventoryItems(listId: string) {
+  return apiGet<LinkedInventoryItem[]>(`/lists/${listId}/inventory-items`);
+}

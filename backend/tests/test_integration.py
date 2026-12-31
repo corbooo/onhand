@@ -220,6 +220,27 @@ class LocalIntegrationTests(unittest.TestCase):
         self.request("DELETE", f"{ip}/folders/{folder['id']}", member, 204)
         self.assertIsNone(self.items_by_id(ip)[stock["id"]]["folder_id"])
 
+    def test_inventory_browser(self):
+        owner, member = self.owner, self.member
+        list_id, inventory_id = self.create_list_and_inventory()
+        path = f"/lists/{list_id}/inventory-items"
+        stock = f"/inventories/{inventory_id}"
+        self.request("POST", f"{stock}/items", owner, 201, {"name": "X", "quantity": 0, "unit": "bags"})
+        self.assertEqual(self.request("GET", path, member), [])
+        self.request("POST", f"{stock}/lists/{list_id}", owner, 204)
+        self.request("GET", path, self.outsider, 404)
+        for index in range(9):
+            self.request("POST", f"{stock}/items", owner, 201, {"name": f"Food {index}"})
+        rows = self.request("GET", path, member)
+        self.assertEqual(len(rows), 10)
+        pick = next(row for row in rows if row["name"] == "X")
+        self.assert_fields(pick, inventory_name="Pantry", folder_name=None, quantity=0, unit="bags", already_listed=False)
+        payload = {"name": "X", "catalog_id": pick["catalog_id"], "unit": pick["unit"]}
+        saved = self.request("POST", f"/lists/{list_id}/items", member, 200, payload)
+        self.assert_fields(saved, quantity=None, unit="bags")
+        self.assertTrue(next(row for row in self.request("GET", path, owner) if row["name"] == "X")["already_listed"])
+        self.request("POST", f"/lists/{list_id}/items", member, 409, payload)
+
     def test_linked_catalog(self):
         owner, member, outsider = self.owner, self.member, self.outsider
         list_id, inventory_id = self.create_list_and_inventory()

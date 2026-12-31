@@ -190,7 +190,9 @@ def find_item_suggestions(
 ) -> list[DictRow]:
     query = query.strip()
 
-    if len(query) < 2:
+    # Browsing identifies the exact catalog entry even for short or ambiguous names.
+    explicit_list_pick = resource_type == "list" and catalog_id is not None
+    if len(query) < 2 and not explicit_list_pick:
         return []
 
     cursor.execute(
@@ -210,7 +212,7 @@ def find_item_suggestions(
             )
             SELECT c.catalog_id, c.name
             FROM named AS c
-            WHERE c.name_count = 1
+            WHERE (c.name_count = 1 OR %s)
             AND (%s::uuid IS NULL OR c.catalog_id = %s)
                 AND NOT EXISTS (
                     SELECT 1
@@ -226,7 +228,7 @@ def find_item_suggestions(
             target_table=sql.Identifier("public", f"{resource_type}_items"),
             target_column=sql.Identifier(f"{resource_type}_id"),
         ),
-        (resource_id, query, catalog_id, catalog_id, resource_id),
+        (resource_id, query, explicit_list_pick, catalog_id, catalog_id, resource_id),
     )
 
     return cursor.fetchall()

@@ -6,9 +6,10 @@ from psycopg import sql
 
 from core.auth import get_current_user_id
 from core.database import get_connection
-from core.permissions import SPACE_ACCESS_CONDITION, lock_accessible_list, require_space_access
+from core.permissions import SPACE_ACCESS_CONDITION, get_accessible_resource_space_id, lock_accessible_list, require_space_access
 from schemas import (
     ItemReorderRequest,
+    LinkedInventoryItem,
     ListDetailResponse,
     ListItemCreateRequest,
     ListItemResponse,
@@ -61,6 +62,32 @@ def rename_list(list_id: UUID, data: ResourceNameRequest, user_id: UUID = Depend
 @router.delete("/lists/{list_id}", status_code=204)
 def delete_list(list_id: UUID, user_id: UUID = Depends(get_current_user_id)):
     delete_resource("list", list_id, user_id)
+
+
+@router.get("/lists/{list_id}/inventory-items", response_model=list[LinkedInventoryItem])
+def browse_inventory_items(list_id: UUID, user_id: UUID = Depends(get_current_user_id)):
+    with get_connection() as conn, conn.cursor() as cursor:
+        space_id = get_accessible_resource_space_id(cursor, "list", list_id, user_id)
+        cursor.execute(
+            """
+            SELECT ii.id, i.id AS catalog_id, i.name, inv.name AS inventory_name,
+                   f.name AS folder_name, ii.quantity, ii.unit,
+                   EXISTS (
+                       SELECT 1 FROM public.list_items AS li
+                       JOIN public.items AS listed ON listed.id = li.item_id
+                       WHERE li.list_id = rl.list_id AND lower(trim(listed.name)) = lower(trim(i.name))
+                   ) AS already_listed
+            FROM public.resource_links AS rl
+            JOIN public.inventories AS inv ON inv.id = rl.inventory_id AND inv.space_id = rl.space_id
+            JOIN public.inventory_items AS ii ON ii.inventory_id = inv.id AND ii.space_id = rl.space_id
+            JOIN public.items AS i ON i.id = ii.item_id AND i.space_id = rl.space_id
+            LEFT JOIN public.inventory_folders AS f ON f.id = ii.folder_id AND f.inventory_id = inv.id
+            WHERE rl.list_id = %s AND rl.space_id = %s
+            ORDER BY lower(i.name), lower(inv.name), ii.id;
+            """,
+            (list_id, space_id),
+        )
+        return cursor.fetchall()
 
 
 @router.get("/lists/{list_id}", response_model=ListDetailResponse)

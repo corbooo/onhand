@@ -10,7 +10,8 @@ export type FormDialogProps = DialogBaseProps & { confirmLabel: string; onConfir
 
 export type DialogProps = DialogBaseProps & {
   children: ReactNode;
-  form?: boolean;
+  titleAction?: ReactNode;
+  form?: boolean | "list";
   confirmLabel?: string;
   destructive?: boolean;
   confirmDisabled?: boolean;
@@ -19,11 +20,12 @@ export type DialogProps = DialogBaseProps & {
 
 type DialogFrameProps = Pick<DialogBaseProps, "visible" | "title" | "busy" | "onClose"> & {
   children: ReactNode;
+  titleAction?: ReactNode;
   form?: boolean;
   onDismiss?: () => void;
 };
 
-export function DialogFrame({ visible, title, children, form = false, busy = false, onClose, onDismiss }: DialogFrameProps) {
+export function DialogFrame({ visible, title, titleAction, children, form = false, busy = false, onClose, onDismiss }: DialogFrameProps) {
   const { sharedStyles } = useTheme();
   const styles = useStyles();
 
@@ -41,7 +43,14 @@ export function DialogFrame({ visible, title, children, form = false, busy = fal
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} disabled={busy} />
 
         <View style={[styles.panel, form && styles.formPanel]}>
-          <Text style={sharedStyles.sectionTitle}>{title}</Text>
+          {titleAction ? (
+            <View style={sharedStyles.rowBetween}>
+              <Text style={[sharedStyles.sectionTitle, { flexShrink: 1 }]}>{title}</Text>
+              {titleAction}
+            </View>
+          ) : (
+            <Text style={sharedStyles.sectionTitle}>{title}</Text>
+          )}
           {children}
         </View>
       </KeyboardAvoidingView>
@@ -63,6 +72,7 @@ export function DialogCancel({ busy = false, onClose, label = "Cancel" }: Pick<D
 export default function Dialog({
   visible,
   title,
+  titleAction,
   children,
   form = false,
   confirmLabel = "OK",
@@ -89,8 +99,8 @@ export default function Dialog({
     </>
   );
   return (
-    <DialogFrame visible={visible} title={title} busy={busy} onClose={onClose} form={form}>
-      {form ? (
+    <DialogFrame visible={visible} title={title} titleAction={titleAction} busy={busy} onClose={onClose} form={!!form}>
+      {form === true ? (
         <ScrollView style={styles.scroller} contentContainerStyle={styles.fields} keyboardShouldPersistTaps="handled" nestedScrollEnabled>
           {fields}
         </ScrollView>

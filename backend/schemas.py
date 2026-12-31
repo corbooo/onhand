@@ -34,6 +34,15 @@ class ItemSuggestion(BaseModel):
     name: str
 
 
+class LinkedInventoryItem(ItemSuggestion):
+    id: UUID
+    inventory_name: str
+    folder_name: str | None
+    quantity: float | None
+    unit: str | None
+    already_listed: bool
+
+
 class ResourceNameRequest(BaseModel):
     name: Name
 
