@@ -50,7 +50,7 @@ class RequestSizeLimit:
             return
 
         is_photo = scope.get("method") == "POST" and scope.get("path") == "/imports/photo"
-        body_limit = MAX_PHOTO_BYTES + 64 * 1024 if is_photo else MAX_PHOTO_BYTES
+        body_limit = MAX_PHOTO_BYTES + 64 * 1024 if is_photo else MAX_BODY_BYTES
 
         body = bytearray()
 

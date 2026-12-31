@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Image, Pressable, Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 
 import FormInput from "@/components/ui/FormInput";
 import { useTheme } from "@/theme/styles";
@@ -21,9 +21,8 @@ type Props = {
   onChangeSource: (source: string) => void;
   onPaste: () => void;
   onPick: () => void;
-  photo: { uri: string; name: string } | null;
+  readingPhoto: boolean;
   onPickPhoto: () => void;
-  onReadPhoto: () => void;
   recognitionDisabled: boolean;
 };
 
@@ -36,9 +35,8 @@ export default function ImportSourceForm({
   onChangeSource,
   onPaste,
   onPick,
-  photo,
+  readingPhoto,
   onPickPhoto,
-  onReadPhoto,
   recognitionDisabled,
 }: Props) {
   const { sharedStyles } = useTheme();
@@ -50,7 +48,7 @@ export default function ImportSourceForm({
 
   return (
     <>
-      <Text style={sharedStyles.subtitle}>Paste a list or choose a text, CSV or TSV file. You'll review the items before adding them.</Text>
+      <Text style={sharedStyles.subtitle}>Paste a list, choose a file or scan a photo. Review and edit the text before adding items.</Text>
       <ExchangeChoices
         options={[
           { value: "text", label: "Plain text" },
@@ -67,31 +65,17 @@ export default function ImportSourceForm({
         <Pressable disabled={pending} onPress={onPick}>
           <Text style={sharedStyles.actionText}>Choose file</Text>
         </Pressable>
-        <Pressable disabled={pending} onPress={onPickPhoto}>
+        <Pressable disabled={pending || recognitionDisabled} onPress={onPickPhoto} style={recognitionDisabled && sharedStyles.disabled}>
           <Text style={sharedStyles.actionText}>Import photo</Text>
         </Pressable>
       </View>
-      {photo && (
-        <View>
-          <Text style={sharedStyles.caption}>{photo.name}</Text>
-
-          <Image source={{ uri: photo.uri }} style={{ width: "100%", height: 180 }} resizeMode="contain" />
-
-          <Text style={sharedStyles.caption}>
-            {recognitionDisabled
-              ? "Photo recognition requires an available connection."
-              : "Read text sends this photo to the server for recognition. You can edit the result before importing."}
-          </Text>
-
-          <Pressable
-            disabled={pending || recognitionDisabled}
-            onPress={onReadPhoto}
-            style={(pending || recognitionDisabled) && sharedStyles.disabled}
-          >
-            <Text style={sharedStyles.actionText}>{pending ? "Please wait..." : source.trim() ? "Read text again" : "Read text"}</Text>
-          </Pressable>
-        </View>
-      )}
+      <Text style={sharedStyles.caption}>
+        {readingPhoto
+          ? "Reading photo…"
+          : recognitionDisabled
+            ? "Connect to OnHand to import a photo."
+            : "Selecting a photo sends it to OnHand for text recognition. Use a clear JPEG or PNG up to 8 MiB and 20 MP."}
+      </Text>
       {!!sourceName && <Text style={sharedStyles.caption}>{sourceName}</Text>}
       <FormInput
         label={text ? "Items" : "Separated data"}

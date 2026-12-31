@@ -1,5 +1,3 @@
-import { fetch as expoFetch } from "expo/fetch";
-
 import { supabase } from "@/lib/supabase";
 
 const API_URL = process.env.EXPO_PUBLIC_API_URL;
@@ -33,27 +31,35 @@ async function apiRequest<T>(path: string, method: "GET" | "POST" | "PATCH" | "D
   if (!data.session) throw new Error("Not signed in");
   if (!API_URL) throw new Error("API URL not configured");
 
-  const isForm = body instanceof FormData;
+  const isUpload = body instanceof ArrayBuffer;
   const isRead = method === "GET" || readOnly;
   const controller = new AbortController();
 
-  const timeout = setTimeout(() => controller.abort(), isRead && !isForm ? READ_TIMEOUT_MS : WRITE_TIMEOUT_MS);
+  const timeout = setTimeout(() => controller.abort(), isRead && !isUpload ? READ_TIMEOUT_MS : WRITE_TIMEOUT_MS);
 
   try {
-    const send = isForm ? expoFetch : fetch;
-
-    const response = await send(`${API_URL}${path}`, {
+    const response = await fetch(`${API_URL}${path}`, {
       method,
       signal: controller.signal,
-      headers: { Authorization: `Bearer ${data.session.access_token}`, ...(body && !isForm ? { "Content-Type": "application/json" } : {}) },
-      ...(body ? { body: isForm ? body : JSON.stringify(body) } : {}),
+      headers: {
+        Authorization: `Bearer ${data.session.access_token}`,
+        ...(body ? { "Content-Type": isUpload ? "application/octet-stream" : "application/json" } : {}),
+      },
+      ...(body ? { body: isUpload ? body : JSON.stringify(body) } : {}),
     }).catch(() => {
+      if (isUpload) throw new ApiError("Photo upload failed. Check your connection and choose the photo again.", null);
       throw new ApiError(isRead ? "Could not connect to the server." : WRITE_FAILURE_MESSAGE, null);
     });
     if (!response.ok) {
       const payload: unknown = await response.json().catch(() => null);
 
-      if (response.status < 500 && typeof payload === "object" && payload !== null && "detail" in payload && typeof payload.detail === "string") {
+      if (
+        (response.status < 500 || (isUpload && [503, 504].includes(response.status))) &&
+        typeof payload === "object" &&
+        payload !== null &&
+        "detail" in payload &&
+        typeof payload.detail === "string"
+      ) {
         throw new ApiError(payload.detail, response.status);
       }
 
@@ -103,6 +109,6 @@ export function apiDelete<T>(path: string): Promise<T> {
   return apiRequest<T>(path, "DELETE");
 }
 
-export function apiPostForm<T>(path: string, body: FormData, readOnly = false): Promise<T> {
-  return apiRequest<T>(path, "POST", body, readOnly);
+export function apiPostBytes<T>(path: string, body: ArrayBuffer): Promise<T> {
+  return apiRequest<T>(path, "POST", body, true);
 }
