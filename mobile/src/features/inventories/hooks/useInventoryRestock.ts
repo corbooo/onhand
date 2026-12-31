@@ -1,9 +1,9 @@
 import { useState } from "react";
 
-import type { ResourceSummary } from "@/types/resources";
 import type { InventoryItem } from "@/features/inventories/types";
 import { parseQuantity } from "@/features/items/utils";
 import { getErrorMessage } from "@/lib/errors";
+import type { ResourceSummary } from "@/types/resources";
 
 type RestockDraft = { item: InventoryItem; listId: string; listName: string; quantity: string };
 

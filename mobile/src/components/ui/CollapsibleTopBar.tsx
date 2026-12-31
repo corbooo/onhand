@@ -1,18 +1,15 @@
 import type { ReactNode } from "react";
-import type { LayoutChangeEvent } from "react-native";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View, type LayoutChangeEvent } from "react-native";
 import Animated, {
   Extrapolation,
   interpolate,
-  useDerivedValue,
   useAnimatedScrollHandler,
   useAnimatedStyle,
+  useDerivedValue,
   useSharedValue,
 } from "react-native-reanimated";
 
-import ConnectionIndicator from "@/components/ui/ConnectionIndicator";
-import type { ConnectionIndicatorProps } from "@/components/ui/ConnectionIndicator";
-
+import ConnectionIndicator, { type ConnectionIndicatorProps } from "@/components/ui/ConnectionIndicator";
 import { createThemedStyles, useTheme } from "@/theme/styles";
 import { layout, spacing } from "@/theme/tokens";
 

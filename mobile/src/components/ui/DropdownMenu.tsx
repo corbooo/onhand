@@ -1,9 +1,7 @@
-import { useRef, useState } from "react";
-import type { ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { Modal, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 
 import { MoreIcon } from "@/icons";
-
 import { createThemedStyles, useTheme } from "@/theme/styles";
 import { fontSize, layout, radius, spacing } from "@/theme/tokens";
 

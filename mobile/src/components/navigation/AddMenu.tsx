@@ -1,9 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
-import { AddIcon, FolderIcon, InventoryIcon, InviteIcon, JoinIcon, ListIcon, SpacesIcon } from "@/icons";
-
 import type { MenuAction } from "@/context/MenuContext";
-
+import { AddIcon, FolderIcon, InventoryIcon, InviteIcon, JoinIcon, ListIcon, SpacesIcon } from "@/icons";
 import { createThemedStyles, useTheme } from "@/theme/styles";
 import { radius, spacing } from "@/theme/tokens";
 

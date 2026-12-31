@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
 import { Pressable, type StyleProp, type ViewStyle } from "react-native";
-import { useReorder } from "@/context/ReorderContext";
 import Sortable from "react-native-sortables";
+
+import { useReorder } from "@/context/ReorderContext";
 
 type SortablePressableProps = {
   children: ReactNode;

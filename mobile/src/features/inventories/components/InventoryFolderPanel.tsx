@@ -1,14 +1,10 @@
 import type { ReactNode } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
-import type { ScrollView } from "react-native";
-import Animated, { FadeIn, FadeInDown } from "react-native-reanimated";
-import type { AnimatedRef } from "react-native-reanimated";
-
-import { AddIcon, CloseIcon, OpenFolderIcon, SelectAllIcon } from "@/icons";
+import { Pressable, StyleSheet, Text, View, type ScrollView } from "react-native";
+import Animated, { FadeIn, FadeInDown, type AnimatedRef } from "react-native-reanimated";
 
 import DropdownMenu from "@/components/ui/DropdownMenu";
 import { deleteAction, editAction } from "@/components/ui/menuActions";
-
+import { AddIcon, CloseIcon, OpenFolderIcon, SelectAllIcon } from "@/icons";
 import { createThemedStyles, useTheme } from "@/theme/styles";
 import { navigation, radius, spacing } from "@/theme/tokens";
 

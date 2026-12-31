@@ -1,8 +1,7 @@
 import { StyleSheet, Text, View } from "react-native";
-
 import Animated, { useAnimatedStyle, withTiming } from "react-native-reanimated";
-import { CheckmarkIcon } from "@/icons";
 
+import { CheckmarkIcon } from "@/icons";
 import { createThemedStyles, useTheme } from "@/theme/styles";
 import { spacing } from "@/theme/tokens";
 

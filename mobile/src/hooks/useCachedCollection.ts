@@ -1,10 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
 
 import { useAuth } from "@/context/AuthContext";
-
 import { useCacheRevision } from "@/hooks/useCacheRevision";
 import { useRealtimeRead } from "@/hooks/useRealtimeRead";
-
 import { startCachedRead, type CachedReadState } from "@/lib/cachedRead";
 
 type CollectionResult<T> = CachedReadState<T[]> & { scope: string };

@@ -1,25 +1,15 @@
 import { useState } from "react";
 import { View } from "react-native";
+
 import DropdownMenu, { type DropdownAction } from "@/components/ui/DropdownMenu";
 import { pinAction } from "@/components/ui/menuActions";
 import { usePinnedResources } from "@/context/PinnedResourcesContext";
-import { ACCENTS, usePreferences } from "@/context/PreferencesContext";
-import type { ResourceType, SpaceResource } from "@/types/resources";
+import { usePreferences } from "@/context/PreferencesContext";
 import { useTheme } from "@/theme/styles";
-import ResourceColorDialog from "./ResourceColorDialog";
+import type { SpaceResource } from "@/types/resources";
 
-export function useResourceAccent(type: ResourceType, id: string) {
-  const { colors } = useTheme();
-  const { mode, accents } = usePreferences();
-  const accent = ACCENTS.find((option) => option.value === accents[type + ":" + id]);
-  if (accent) {
-    const color = accent[mode];
-    return { color, backgroundColor: mode === "light" ? accent.lightSurface : color + "16", borderColor: color + "59" };
-  }
-  return type === "list"
-    ? { color: colors.primary, backgroundColor: colors.listSurface, borderColor: colors.listBorder }
-    : { color: colors.inventory, backgroundColor: colors.inventorySurface, borderColor: colors.inventoryBorder };
-}
+import { useResourceAccent } from "../hooks/useResourceAccent";
+import ResourceColorDialog from "./ResourceColorDialog";
 
 export default function ResourceMenu({
   resource,

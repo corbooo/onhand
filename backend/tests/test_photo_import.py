@@ -1,6 +1,6 @@
 import unittest
 from io import BytesIO
-from subprocess import TimeoutExpired
+from subprocess import CompletedProcess, TimeoutExpired
 from unittest.mock import patch
 from uuid import uuid4
 
@@ -11,7 +11,7 @@ from PIL import Image
 from core.auth import get_current_user_id
 from core.limits import MAX_BODY_BYTES, MAX_PHOTO_BYTES, RequestSizeLimit
 from routers import imports
-from services.ocr import prepare_image, recognize_photo
+from services.ocr import prepare_image, recognize_photo, recognize_text
 
 
 class PhotoImportTests(unittest.TestCase):
@@ -24,6 +24,17 @@ class PhotoImportTests(unittest.TestCase):
 
     def upload(self, data):
         return self.client.post("/imports/photo", content=data, headers={"Content-Type": "application/octet-stream"})
+
+    @patch("services.ocr.subprocess.run")
+    def test_only_empty_scan_retries_with_remaining_time(self, run):
+        milk = CompletedProcess([], 0, "Milk\n")
+        run.side_effect = [milk, CompletedProcess([], 0, "  "), milk]
+        self.assertEqual(recognize_text("clean.png"), "Milk")
+        self.assertEqual(run.call_count, 1)
+        with patch("services.ocr.monotonic", side_effect=[0, 0, 9]):
+            self.assertEqual(recognize_text("shadow.png"), "Milk")
+        self.assertIn("thresholding_method=2", run.call_args.args[0])
+        self.assertEqual(run.call_args.kwargs["timeout"], 6)
 
     def test_raw_and_legacy_uploads(self):
         data = b"x" * (MAX_BODY_BYTES + 1)

@@ -1,9 +1,7 @@
 import { useCallback, useRef } from "react";
 
 import { useRealtime, type RealtimeEvent } from "@/context/RealtimeContext";
-
 import { useForegroundEffect, useForegroundFocusEffect } from "@/hooks/useForegroundFocusEffect";
-
 import { cacheKeys } from "@/lib/cache";
 import type { CachedReadHandle } from "@/lib/cachedRead";
 

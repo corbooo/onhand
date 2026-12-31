@@ -1,12 +1,9 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
-import { CheckmarkIcon, RestoreIcon } from "@/icons";
-
-import ItemRowBody from "@/features/items/components/ItemRowBody";
-import ItemQuantity from "@/features/items/components/ItemQuantity";
-
 import { usePreferences } from "@/context/PreferencesContext";
-
+import ItemQuantity from "@/features/items/components/ItemQuantity";
+import ItemRowBody from "@/features/items/components/ItemRowBody";
+import { CheckmarkIcon, RestoreIcon } from "@/icons";
 import { createThemedStyles, useTheme } from "@/theme/styles";
 import { itemRowDensity } from "@/theme/tokens";
 

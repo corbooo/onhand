@@ -1,9 +1,9 @@
 import { StyleSheet } from "react-native";
 
+import { usePreferences } from "@/context/PreferencesContext";
+
 import { dark, light } from "./colors";
 import { fontSize, layout, navigation, radius, spacing } from "./tokens";
-
-import { usePreferences } from "@/context/PreferencesContext";
 function buildTheme(colors: typeof dark) {
   const screenRoot = { flex: 1, backgroundColor: colors.background };
 

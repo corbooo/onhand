@@ -1,11 +1,10 @@
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { DialogCancel, DialogFrame, type DialogBaseProps } from "@/components/dialogs/Dialog";
-
 import { createThemedStyles, useTheme } from "@/theme/styles";
 import { radius, spacing } from "@/theme/tokens";
 
-type SelectionOption = { id: string; label: string; swatch?: string };
+type SelectionOption = { id: string; label: string };
 
 type SelectionDialogProps = DialogBaseProps & {
   options: SelectionOption[];
@@ -67,7 +66,6 @@ export default function SelectionDialog({
                 onPress={() => onSelect(option.id)}
                 disabled={blocked}
               >
-                {option.swatch && <View style={{ width: 18, height: 18, borderRadius: 9, backgroundColor: option.swatch }} />}
                 <Text style={styles.optionText}>{option.label}</Text>
                 {selected && <Text style={sharedStyles.actionText}>✓</Text>}
               </Pressable>

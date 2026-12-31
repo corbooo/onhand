@@ -3,10 +3,8 @@ import { View } from "react-native";
 
 import CollapsibleSection from "@/components/ui/CollapsibleSection";
 import FormInput from "@/components/ui/FormInput";
-
-import type { ItemDraft, ItemSuggestionScope } from "@/features/items/types";
 import ItemNameField from "@/features/items/components/ItemNameField";
-
+import type { ItemDraft, ItemSuggestionScope } from "@/features/items/types";
 import { useTheme } from "@/theme/styles";
 
 type ItemFieldsProps<T extends ItemDraft> = {

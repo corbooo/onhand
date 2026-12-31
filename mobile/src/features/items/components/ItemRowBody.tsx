@@ -2,7 +2,6 @@ import { useRef, type ReactNode } from "react";
 import { Pressable, StyleSheet } from "react-native";
 
 import DragHandle from "@/components/ui/DragHandle";
-
 import { createThemedStyles } from "@/theme/styles";
 import { spacing } from "@/theme/tokens";
 

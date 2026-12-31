@@ -1,25 +1,22 @@
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import Animated from "react-native-reanimated";
-import { SafeAreaView } from "react-native-safe-area-context";
 import * as Application from "expo-application";
 import Constants from "expo-constants";
 import { Link } from "expo-router";
+import Animated from "react-native-reanimated";
+import { SafeAreaView } from "react-native-safe-area-context";
 
-import { AccountIcon, LogoutIcon, SettingsIcon, RestoreIcon } from "@/icons";
 import CMLogo from "@/assets/images/CM_Logo.svg";
-
+import MessageDialog from "@/components/dialogs/MessageDialog";
 import CollapsibleTopBar, { useCollapsibleTopBar } from "@/components/ui/CollapsibleTopBar";
 import LoadingIndicator from "@/components/ui/LoadingIndicator";
-import MessageDialog from "@/components/dialogs/MessageDialog";
 import PageHeader from "@/components/ui/PageHeader";
-
 import { useAuth } from "@/context/AuthContext";
-import { usePreferences, RESOURCE_LAYOUTS, ITEM_DENSITIES, MODES, TEXT_SIZES, HOLD_TIMES } from "@/context/PreferencesContext";
+import { HOLD_TIMES, ITEM_DENSITIES, MODES, RESOURCE_LAYOUTS, TEXT_SIZES, usePreferences } from "@/context/PreferencesContext";
+import { AccountIcon, LogoutIcon, RestoreIcon, SettingsIcon } from "@/icons";
 import { supabase } from "@/lib/supabase";
-
 import { createThemedStyles, useTheme } from "@/theme/styles";
-import { itemRowDensity, radius, layout, spacing } from "@/theme/tokens";
+import { itemRowDensity, layout, radius, spacing } from "@/theme/tokens";
 
 function Choices<T extends string>({
   title,

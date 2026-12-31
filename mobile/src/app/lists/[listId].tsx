@@ -1,11 +1,8 @@
-import LoadError from "@/components/ui/LoadError";
 import { useState } from "react";
 import { StyleSheet, Text, View, type ScrollView } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
-import Animated, { useAnimatedRef } from "react-native-reanimated";
 import { useLocalSearchParams, useRouter } from "expo-router";
-
-import { AddToInventoryIcon, CheckmarkIcon, ListIcon, RestoreIcon, SavedIcon, AddIcon, ShareIcon } from "@/icons";
+import Animated, { useAnimatedRef } from "react-native-reanimated";
+import { SafeAreaView } from "react-native-safe-area-context";
 
 import MessageDialog from "@/components/dialogs/MessageDialog";
 import SelectionDialog from "@/components/dialogs/SelectionDialog";
@@ -15,16 +12,17 @@ import CollapsibleTopBar, { useCollapsibleTopBar } from "@/components/ui/Collaps
 import DropdownMenu, { type DropdownAction } from "@/components/ui/DropdownMenu";
 import EmptyState from "@/components/ui/EmptyState";
 import LinkedResourceCards from "@/components/ui/LinkedResourceCards";
+import LoadError from "@/components/ui/LoadError";
 import LoadingIndicator from "@/components/ui/LoadingIndicator";
 import ResourceHeader from "@/components/ui/ResourceHeader";
 import SectionHeading from "@/components/ui/SectionHeading";
-import { ReorderProvider } from "@/context/ReorderContext";
 import SortableGroup from "@/components/ui/SortableGroup";
-
-import ImportDialog from "@/features/items/exchange/ImportDialog";
-import ExportDialog from "@/features/items/exchange/ExportDialog";
+import { useScreenActions } from "@/context/MenuContext";
+import { usePinnedResources } from "@/context/PinnedResourcesContext";
+import { ReorderProvider } from "@/context/ReorderContext";
 import ItemDetailsSheet from "@/features/items/components/ItemDetailsSheet";
-import ResourceSearch from "@/features/items/components/ResourceSearching";
+import ResourceSearch from "@/features/items/components/ResourceSearch";
+import ResourceExchangeMenu from "@/features/items/exchange/ResourceExchangeMenu";
 import { useItemEditor } from "@/features/items/hooks/useItemEditor";
 import { useResourceSearch } from "@/features/items/hooks/useResourceSearch";
 import { EMPTY_ITEM_DRAFT, parseItemDraft, toItemDraft } from "@/features/items/utils";
@@ -35,14 +33,11 @@ import { useList } from "@/features/lists/hooks/useList";
 import { useListTransfer } from "@/features/lists/hooks/useListTransfer";
 import type { ListItem, ListItemChanges, ListItemSection } from "@/features/lists/types";
 import ResourceConnectionDialogs from "@/features/spaces/components/ResourceConnectionDialogs";
+import { useResourceAccent } from "@/features/spaces/hooks/useResourceAccent";
 import { useResourceConnections } from "@/features/spaces/hooks/useResourceConnections";
-import ResourceMenu, { useResourceAccent } from "@/features/spaces/components/ResourceMenu";
-import { usePinnedResources } from "@/context/PinnedResourcesContext";
-
-import { useScreenActions } from "@/context/MenuContext";
 import { useConfirmation } from "@/hooks/useConfirmation";
+import { AddToInventoryIcon, CheckmarkIcon, ListIcon, RestoreIcon, SavedIcon } from "@/icons";
 import { getErrorMessage } from "@/lib/errors";
-
 import { createThemedStyles, useTheme } from "@/theme/styles";
 import { spacing } from "@/theme/tokens";
 
@@ -81,6 +76,9 @@ export default function ListScreen() {
     reorderItems,
   } = useList(listId);
 
+  const [message, setMessage] = useState<{ title: string; message: string } | null>(null);
+  const [focusedItemId, setFocusedItemId] = useState<string | null>(null);
+
   const editor = useItemEditor({
     disabled: busy || !list,
     emptyDraft: EMPTY_ITEM_DRAFT,
@@ -105,9 +103,6 @@ export default function ListScreen() {
 
   const sectionAction = sectionConfirmation.target;
 
-  const [exchange, setExchange] = useState<"import" | "export" | null>(null);
-  const [message, setMessage] = useState<{ title: string; message: string } | null>(null);
-  const [focusedItemId, setFocusedItemId] = useState<string | null>(null);
   const focusedItem = list?.items.find((item) => item.id === focusedItemId) ?? null;
 
   const activeItems = list?.items.filter((item) => !item.checked && !item.saved_for_later) ?? [];
@@ -276,25 +271,7 @@ export default function ListScreen() {
             searchOpen ? (
               <View style={sharedStyles.iconTarget} />
             ) : (
-              list && (
-                <ResourceMenu
-                  resource={{ id: list.id, name: list.name, space_id: list.space_id, type: "list" }}
-                  actions={[
-                    {
-                      label: "Import items",
-                      icon: <AddIcon width={20} height={20} color={colors.primary} />,
-                      disabled: busy,
-                      onPress: () => setExchange("import"),
-                    },
-                    {
-                      label: "Export items",
-                      icon: <ShareIcon width={20} height={20} color={colors.muted} />,
-                      disabled: busy || list.items.length === 0,
-                      onPress: () => setExchange("export"),
-                    },
-                  ]}
-                />
-              )
+              list && <ResourceExchangeMenu key={list.id} type="list" resource={list} onImport={importItems} disabled={busy} />
             )
           }
           icon={<ListIcon width={26} height={26} color={accent.color} />}
@@ -313,20 +290,6 @@ export default function ListScreen() {
           }
           collapseProgress={collapseProgress}
         />
-
-        {list && exchange === "import" && (
-          <ImportDialog
-            key={list.id}
-            resourceType="list"
-            existingNames={list.items.map((item) => item.name)}
-            disabled={busy}
-            onImport={importItems}
-            onClose={() => setExchange(null)}
-          />
-        )}
-        {list && exchange === "export" && (
-          <ExportDialog key={list.id} resourceType="list" name={list.name} items={list.items} disabled={busy} onClose={() => setExchange(null)} />
-        )}
 
         <ItemDetailsSheet
           item={focusedItem}

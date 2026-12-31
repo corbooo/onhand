@@ -1,9 +1,7 @@
 import { StyleSheet, View } from "react-native";
 
-import { FolderIcon, InventoryIcon, WarningIcon } from "@/icons";
-
 import StatCard from "@/components/ui/StatCard";
-
+import { FolderIcon, InventoryIcon, WarningIcon } from "@/icons";
 import { useTheme } from "@/theme/styles";
 import { spacing } from "@/theme/tokens";
 

@@ -1,17 +1,14 @@
 import { useState } from "react";
 import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
-import { useRouter } from "expo-router";
 import * as Linking from "expo-linking";
+import { useRouter } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
+import { SafeAreaView } from "react-native-safe-area-context";
 
-import { BackIcon } from "@/icons";
 import OnHandWordmark from "@/assets/images/wordmark.svg";
-
 import MessageDialog from "@/components/dialogs/MessageDialog";
-
+import { BackIcon } from "@/icons";
 import { supabase } from "@/lib/supabase";
-
 import { createThemedStyles, useTheme } from "@/theme/styles";
 import { spacing } from "@/theme/tokens";
 

@@ -1,5 +1,5 @@
-import { readDelimited, detectDelimiter, quoteCell, type Delimiter } from "./delimited.ts";
-import { checkSource, checkCount, emptyDraft, knownUnitPattern, quantityPattern, type ImportDraft } from "./model.ts";
+import { detectDelimiter, quoteCell, readDelimited, type Delimiter } from "./delimited.ts";
+import { checkCount, checkSource, emptyDraft, knownUnitPattern, quantityPattern, type ImportDraft } from "./model.ts";
 
 export const textOrders = [
   { value: "auto", label: "Auto detect" },
@@ -18,7 +18,7 @@ export const itemSeparators = [
 export type ItemSeparator = (typeof itemSeparators)[number]["value"];
 export type TextSeparator = ItemSeparator | "auto";
 
-export type TextImportOptions = { order?: TextOrder; separator?: TextSeparator };
+type TextImportOptions = { order?: TextOrder; separator?: TextSeparator };
 
 const qty = quantityPattern;
 const unit = `(?:${knownUnitPattern})`;
@@ -57,8 +57,8 @@ function splitContinuous(line: string, order: TextOrder): string[] {
 }
 
 function stripBullet(line: string) {
-  const unbulleted = line.trim().replace(/^[-*•]\s+/, "");
-  return { name: unbulleted.replace(/^\[(?: |x|X)\]\s*/, ""), status: /^\[x\]/i.test(unbulleted) ? "checked" : "" };
+  const unbulleted = line.trim().replace(/^(?:[-*•]|\d+[.)])\s+/, "");
+  return { name: unbulleted.replace(/^(?:\[[ xX]\]|[☐☑☒✓✔])\s*/, ""), status: /^(?:\[x\]|[☑☒✓✔])/i.test(unbulleted) ? "checked" : "" };
 }
 
 function textDraft(name: string, order: TextOrder, status: string): ImportDraft {

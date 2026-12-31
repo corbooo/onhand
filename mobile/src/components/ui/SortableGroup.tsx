@@ -1,11 +1,10 @@
 import type { ReactNode } from "react";
-import { StyleSheet, View } from "react-native";
-import type { ScrollView } from "react-native";
+import { StyleSheet, View, type ScrollView } from "react-native";
 import type { AnimatedRef } from "react-native-reanimated";
-import { useReorder } from "@/context/ReorderContext";
-import { usePreferences } from "@/context/PreferencesContext";
 import Sortable from "react-native-sortables";
 
+import { usePreferences } from "@/context/PreferencesContext";
+import { useReorder } from "@/context/ReorderContext";
 import { createThemedStyles } from "@/theme/styles";
 import { radius } from "@/theme/tokens";
 

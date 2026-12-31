@@ -2,11 +2,9 @@ import { useRef } from "react";
 import { Platform, Pressable, ScrollView, Text, View } from "react-native";
 
 import { DialogCancel, DialogFrame } from "@/components/dialogs/Dialog";
-import { ForwardIcon } from "@/icons";
-
 import type { InventoryFolder, InventoryItem } from "@/features/inventories/types";
-
 import { formatQuantity } from "@/features/items/utils";
+import { ForwardIcon } from "@/icons";
 import { useTheme } from "@/theme/styles";
 import { spacing } from "@/theme/tokens";
 

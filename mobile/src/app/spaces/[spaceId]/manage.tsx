@@ -1,23 +1,20 @@
-import LoadError from "@/components/ui/LoadError";
 import { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
+import { SafeAreaView } from "react-native-safe-area-context";
 
-import { EditIcon, ForwardIcon, LogoutIcon, SharedIcon, TrashIcon } from "@/icons";
-
-import LoadingIndicator from "@/components/ui/LoadingIndicator";
 import MessageDialog from "@/components/dialogs/MessageDialog";
 import NameDialog from "@/components/dialogs/NameDialog";
 import SpaceBackButton from "@/components/navigation/SpaceBackButton";
-import SpacePeople from "@/features/spaces/components/SpacePeople";
-
+import LoadError from "@/components/ui/LoadError";
+import LoadingIndicator from "@/components/ui/LoadingIndicator";
 import { deleteSpace, removeSpaceMember, renameSpace, type Space } from "@/features/spaces/api";
+import SpacePeople from "@/features/spaces/components/SpacePeople";
 import { useSpaces } from "@/features/spaces/hooks/useSpaces";
 import { useConfirmation } from "@/hooks/useConfirmation";
+import { EditIcon, ForwardIcon, LogoutIcon, SharedIcon, TrashIcon } from "@/icons";
 import { invalidateSpaceCache } from "@/lib/cache";
 import { getErrorMessage } from "@/lib/errors";
-
 import { createThemedStyles, useTheme } from "@/theme/styles";
 import { spacing } from "@/theme/tokens";
 

@@ -1,17 +1,13 @@
 import { useCallback, type ReactNode } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
-import { AccountIcon, OwnerIcon, RefreshIcon, RemoveMemberIcon } from "@/icons";
-
-import LoadingIndicator from "@/components/ui/LoadingIndicator";
 import MessageDialog from "@/components/dialogs/MessageDialog";
-
+import LoadingIndicator from "@/components/ui/LoadingIndicator";
 import { getSpaceMembers, removeSpaceMember, type SpaceMember } from "@/features/spaces/api";
-
 import { useConfirmation } from "@/hooks/useConfirmation";
 import { useLiveCollection } from "@/hooks/useLiveCollection";
 import { liveReadKeys } from "@/hooks/useRealtimeRead";
-
+import { AccountIcon, OwnerIcon, RefreshIcon, RemoveMemberIcon } from "@/icons";
 import { createThemedStyles, useTheme } from "@/theme/styles";
 
 type SpaceMembersProps = { spaceId: string; userId: string; isOwner: boolean; action?: ReactNode };

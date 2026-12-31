@@ -1,7 +1,7 @@
+import { Platform } from "react-native";
 import { File as ExpoFile } from "expo-file-system";
 import { ImageManipulator, SaveFormat } from "expo-image-manipulator";
 import * as ImagePicker from "expo-image-picker";
-import { Platform } from "react-native";
 
 import { apiPostFile } from "@/lib/api";
 
@@ -66,8 +66,8 @@ export async function importPhoto(source: PhotoSource) {
 
     const data = await apiPostFile<{ text: string }>("/imports/photo", file);
     if (typeof data?.text !== "string" || !data.text.trim()) throw new Error("No readable text was found.");
-    // Tesseract can mistake the lowercase L in lb for an I or i.
-    const text = data.text.trim().replace(/(\d[ \t]*)[Ii](bs?)\b/g, "$1l$2");
+    // Tesseract can mistake the lowercase L in lb for an I or a vertical bar.
+    const text = data.text.trim().replace(/(\d[ \t]*)[Ii|](bs?)\b/g, "$1l$2");
     return { name: photo.fileName || "List photo", text };
   } finally {
     if (Platform.OS === "web" && photo.uri.startsWith("blob:")) URL.revokeObjectURL(photo.uri);

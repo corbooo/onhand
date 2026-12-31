@@ -6,8 +6,8 @@ from psycopg.rows import DictRow
 
 from core.auth import get_current_user_id
 from core.database import get_connection
-from core.permissions import SPACE_ACCESS_CONDITION, ResourceType, lock_accessible_resource
-from schemas import SpaceResourceResponse
+from core.permissions import SPACE_ACCESS_CONDITION, lock_accessible_resource
+from schemas import ResourceType, SpaceResourceResponse
 from services.resources import PREFERENCE_MATCH
 
 router = APIRouter(prefix="/pins", tags=["Pins"])

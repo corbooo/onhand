@@ -1,10 +1,9 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { LinkIcon } from "@/icons";
-import type { ResourceSummary } from "@/types/resources";
-
 import { createThemedStyles, useTheme } from "@/theme/styles";
 import { layout, spacing } from "@/theme/tokens";
+import type { ResourceSummary } from "@/types/resources";
 
 type LinkedResourceCardsProps = { resources: ResourceSummary[]; onPress: (id: string) => void };
 

@@ -3,26 +3,20 @@ import { Pressable, Text, View } from "react-native";
 import * as Clipboard from "expo-clipboard";
 
 import Dialog from "@/components/dialogs/Dialog";
-import FormInput from "@/components/ui/FormInput";
-
+import type { InventoryFolder, InventoryItemInput } from "@/features/inventories/types";
 import { shouldReconcileMutation } from "@/lib/api";
 import { getErrorMessage } from "@/lib/errors";
-
-import type { InventoryFolder, InventoryItemInput } from "@/features/inventories/types";
-
 import { useTheme } from "@/theme/styles";
 import { spacing } from "@/theme/tokens";
 
-import { importPhoto, type PhotoSource } from "./photoImport";
-
 import {
   buildImport,
-  fieldLabels,
-  importFields,
   detectTableInput,
+  duplicateRowIds,
+  importFields,
+  listStatus,
   parseTable,
   parseText,
-  possibleDuplicate,
   prepareRows,
   suggestTableMapping,
   tableDrafts,
@@ -32,10 +26,11 @@ import {
   type ImportRow,
   type ListImportItem,
 } from "./format";
-import { pickImportFile } from "./files";
-import { ExchangeChoice } from "./ExchangeChoices";
-import ImportSourceForm, { defaultImportSettings } from "./ImportSourceForm";
 import ImportColumnForm from "./ImportColumnForm";
+import ImportRowEditor from "./ImportRowEditor";
+import ImportSourceForm, { defaultImportSettings, type ImportSource } from "./ImportSourceForm";
+import { importPhoto } from "./photoImport";
+import { pickImportFile } from "./pickImportFile";
 
 type Props = { existingNames: string[]; disabled: boolean; onClose: () => void } & (
   | { resourceType: "list"; onImport: (items: ListImportItem[]) => Promise<void> }
@@ -47,26 +42,26 @@ type Stage = "source" | "columns" | "preview";
 export default function ImportDialog(props: Props) {
   const { resourceType, existingNames, disabled, onClose } = props;
   const folders = props.resourceType === "inventory" ? props.folders : [];
-  const { colors, sharedStyles } = useTheme();
+  const { sharedStyles } = useTheme();
 
   const [stage, setStage] = useState<Stage>("source");
   const [settings, setSettings] = useState(defaultImportSettings);
   const [source, setSource] = useState("");
   const [sourceName, setSourceName] = useState("");
-  const [readingPhoto, setReadingPhoto] = useState(false);
   const [table, setTable] = useState<ReturnType<typeof parseTable> | null>(null);
   const [mapping, setMapping] = useState<ColumnMapping>({});
   const [rows, setRows] = useState<ImportRow[]>([]);
   const [editing, setEditing] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [pending, setPending] = useState(false);
+  const [operation, setOperation] = useState<ImportSource | "import" | null>(null);
   const [mustRefresh, setMustRefresh] = useState(false);
   const running = useRef(false);
 
+  const pending = operation !== null;
   const preview = buildImport(rows, resourceType, folders);
   const included = rows.filter((row) => row.included).length;
   const invalid = Object.keys(preview.errors).length;
-  const duplicateCount = rows.filter((row) => possibleDuplicate(row, rows, existingNames)).length;
+  const duplicates = duplicateRowIds(rows, existingNames);
 
   function replaceSource(text: string, filename = "", detect = false) {
     setSource(text);
@@ -74,42 +69,38 @@ export default function ImportDialog(props: Props) {
     setError(null);
     if (!filename && !detect) return;
 
-    const detected = detectTableInput(text, resourceType);
-    const spreadsheetFile = /\.(csv|tsv)$/i.test(filename);
-    if (detected || spreadsheetFile) {
-      setSettings((current) => ({ ...current, format: "csv", delimiter: "auto", hasHeader: detected?.hasHeader ?? true }));
+    const tableInput = detectTableInput(text, resourceType, filename);
+    if (tableInput) {
+      setSettings({ ...defaultImportSettings, format: "csv", hasHeader: tableInput.hasHeader });
     } else if (filename) {
-      setSettings((current) => ({ ...current, format: "text" }));
+      setSettings(defaultImportSettings);
     }
   }
 
-  async function loadSource(kind: "file" | "clipboard" | PhotoSource) {
+  async function loadSource(kind: ImportSource) {
     const isPhoto = kind === "photo" || kind === "camera";
     if (running.current || (isPhoto && disabled)) return;
     running.current = true;
-    setPending(true);
+    setOperation(kind);
     setError(null);
 
     try {
       if (isPhoto) {
-        setReadingPhoto(true);
         const photo = await importPhoto(kind);
-        if (photo) {
-          setSettings(defaultImportSettings);
-          replaceSource(photo.text, photo.name, true);
-        }
+        if (photo) replaceSource(photo.text, photo.name, true);
       } else if (kind === "file") {
         const file = await pickImportFile();
         if (file) replaceSource(file.text, file.name);
       } else {
-        replaceSource(await Clipboard.getStringAsync(), "", true);
+        const text = await Clipboard.getStringAsync();
+        if (!text.trim()) throw new Error("The clipboard is empty. Copy a list first.");
+        replaceSource(text, "Clipboard", true);
       }
     } catch (error) {
       setError(getErrorMessage(error, "Could not read the data."));
     } finally {
-      setReadingPhoto(false);
       running.current = false;
-      setPending(false);
+      setOperation(null);
     }
   }
 
@@ -167,7 +158,7 @@ export default function ImportDialog(props: Props) {
   async function confirm() {
     if (running.current || disabled || mustRefresh || invalid || preview.message || !preview.entries.length) return;
     running.current = true;
-    setPending(true);
+    setOperation("import");
     setError(null);
     try {
       // The same resource type was used to validate every row.
@@ -185,28 +176,8 @@ export default function ImportDialog(props: Props) {
       }
     } finally {
       running.current = false;
-      setPending(false);
+      setOperation(null);
     }
-  }
-
-  function choice(label: string, selected: boolean, onPress: () => void) {
-    return <ExchangeChoice key={label} label={label} selected={selected} disabled={pending} onPress={onPress} />;
-  }
-
-  function draftField(row: ImportRow, field: Field) {
-    const numeric = field === "quantity" || field === "threshold";
-    return (
-      <FormInput
-        key={field}
-        label={fieldLabels[field]}
-        value={row.draft[field]}
-        editable={!pending}
-        keyboardType={numeric ? "decimal-pad" : "default"}
-        multiline={field === "notes"}
-        maxLength={field === "notes" ? 500 : field === "unit" ? 50 : 100}
-        onChangeText={(value) => updateRow(row.id, field, value)}
-      />
-    );
   }
 
   return (
@@ -224,7 +195,13 @@ export default function ImportDialog(props: Props) {
       busy={pending}
       disabled={stage === "preview" && (disabled || mustRefresh)}
       error={error ?? (stage === "preview" ? preview.message : null)}
-      confirmLabel={stage === "source" && settings.format === "csv" ? "Match columns" : stage === "preview" ? `Import ${included} items` : "Preview"}
+      confirmLabel={
+        stage === "source" && settings.format === "csv"
+          ? "Match columns"
+          : stage === "preview"
+            ? `Import ${included} ${included === 1 ? "item" : "items"}`
+            : "Preview"
+      }
       confirmDisabled={
         stage === "source" ? !source.trim() : stage === "columns" ? mapping.name === undefined : included === 0 || invalid > 0 || !!preview.message
       }
@@ -242,10 +219,8 @@ export default function ImportDialog(props: Props) {
             setError(null);
           }}
           onChangeSource={(value) => replaceSource(value, "", !source.trim())}
-          readingPhoto={readingPhoto}
-          onPaste={() => void loadSource("clipboard")}
-          onPick={() => void loadSource("file")}
-          onPickPhoto={(kind) => void loadSource(kind)}
+          readingPhoto={operation === "photo" || operation === "camera"}
+          onLoad={(kind) => void loadSource(kind)}
           recognitionDisabled={disabled}
         />
       )}
@@ -259,7 +234,7 @@ export default function ImportDialog(props: Props) {
           <Text style={sharedStyles.subtitle}>
             {included} of {rows.length} items selected. Tap an item to edit its details. Existing items are kept.
           </Text>
-          {duplicateCount > 0 && (
+          {duplicates.size > 0 && (
             <Text style={sharedStyles.caption}>Possible duplicates are skipped initially. You may include them individually.</Text>
           )}
           {invalid > 0 && (
@@ -268,16 +243,19 @@ export default function ImportDialog(props: Props) {
             </Text>
           )}
           {rows.map((row) => {
-            const duplicate = possibleDuplicate(row, rows, existingNames);
+            const duplicate = duplicates.has(row.id);
             const open = editing === row.id;
+            const { quantity, unit, status, folder } = row.draft;
+            const section = resourceType === "list" && status ? listStatus(status) : null;
             return (
               <View key={row.id} style={[sharedStyles.outlinedCard, { gap: spacing.sm, opacity: row.included || open ? 1 : 0.72 }]}>
                 <View style={sharedStyles.rowBetween}>
                   <Pressable style={{ flex: 1 }} onPress={() => setEditing(open ? null : row.id)} disabled={pending || mustRefresh}>
                     <Text style={sharedStyles.itemTitle}>{row.draft.name.trim() || "Unnamed item"}</Text>
                     <Text style={sharedStyles.caption}>
-                      {[row.draft.quantity, row.draft.unit, duplicate ? "Possible duplicate" : "", row.draft.folder].filter(Boolean).join(" · ") ||
-                        "Tap to edit"}
+                      {[[quantity, unit].filter(Boolean).join(" "), section, folder, duplicate ? "Possible duplicate" : ""]
+                        .filter(Boolean)
+                        .join(" · ") || "Tap to edit"}
                     </Text>
                   </Pressable>
                   <Pressable onPress={() => toggleRow(row.id)} disabled={pending || mustRefresh}>
@@ -286,46 +264,14 @@ export default function ImportDialog(props: Props) {
                 </View>
                 {!!preview.errors[row.id] && <Text style={sharedStyles.errorText}>{preview.errors[row.id]}</Text>}
                 {open && (
-                  <>
-                    {(["name", "quantity", "unit", "notes"] as Field[]).map((field) => draftField(row, field))}
-                    {resourceType === "list" ? (
-                      <View style={sharedStyles.formField}>
-                        <Text style={sharedStyles.subtitle}>Status {row.draft.status ? `(${row.draft.status})` : ""}</Text>
-                        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.xs }}>
-                          {["Remaining", "Checked", "Saved for later"].map((status) =>
-                            choice(status, (row.draft.status || "remaining").toLowerCase().replace(/_/g, " ") === status.toLowerCase(), () =>
-                              updateRow(row.id, "status", status),
-                            ),
-                          )}
-                        </View>
-                      </View>
-                    ) : (
-                      <>
-                        {draftField(row, "threshold")}
-                        <Text style={sharedStyles.subtitle}>Folder {row.draft.folder ? `(${row.draft.folder})` : ""}</Text>
-                        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.xs }}>
-                          {choice("Inventory root", !row.draft.folder, () => updateRow(row.id, "folder", ""))}
-                          {folders.map((folder) => (
-                            <Pressable
-                              key={folder.id}
-                              onPress={() => updateRow(row.id, "folder", folder.name)}
-                              disabled={pending}
-                              style={[
-                                sharedStyles.outline,
-                                { padding: spacing.sm },
-                                row.draft.folder === folder.name && { borderColor: colors.primary },
-                              ]}
-                            >
-                              <Text style={sharedStyles.subtitle}>{folder.name}</Text>
-                            </Pressable>
-                          ))}
-                        </View>
-                      </>
-                    )}
-                    <Pressable onPress={() => setEditing(null)} disabled={pending}>
-                      <Text style={sharedStyles.actionText}>Done editing</Text>
-                    </Pressable>
-                  </>
+                  <ImportRowEditor
+                    row={row}
+                    resourceType={resourceType}
+                    folders={folders}
+                    pending={pending || mustRefresh}
+                    onChange={(field, value) => updateRow(row.id, field, value)}
+                    onDone={() => setEditing(null)}
+                  />
                 )}
               </View>
             );

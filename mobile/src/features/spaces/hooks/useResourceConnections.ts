@@ -1,11 +1,10 @@
 import { useCallback, useRef, useState } from "react";
 
+import type { MenuAction } from "@/context/MenuContext";
 import { getSpaceResources } from "@/features/spaces/api";
 import { useCachedCollection } from "@/hooks/useCachedCollection";
 import { cacheKeys } from "@/lib/cache";
 import { getErrorMessage } from "@/lib/errors";
-
-import type { MenuAction } from "@/context/MenuContext";
 import type { ResourceSummary, ResourceType } from "@/types/resources";
 
 type Mode = "manage" | "link" | "unlink" | "match" | "auto-match";

@@ -3,15 +3,24 @@ import { Pressable, Text, View } from "react-native";
 
 import FormInput from "@/components/ui/FormInput";
 import { useTheme } from "@/theme/styles";
-import { spacing } from "@/theme/tokens";
+import { layout, radius, spacing } from "@/theme/tokens";
 
-import type { PhotoSource } from "./photoImport";
 import ExchangeChoices from "./ExchangeChoices";
 import { delimiters, itemSeparators, MAX_SOURCE_BYTES, textOrders, type DelimiterChoice, type TextOrder, type TextSeparator } from "./format";
+import type { PhotoSource } from "./photoImport";
 
-export type ImportSettings = { format: "text" | "csv"; order: TextOrder; separator: TextSeparator; delimiter: DelimiterChoice; hasHeader: boolean };
+export type ImportSource = "file" | "clipboard" | PhotoSource;
+
+type ImportSettings = { format: "text" | "csv"; order: TextOrder; separator: TextSeparator; delimiter: DelimiterChoice; hasHeader: boolean };
 
 export const defaultImportSettings: ImportSettings = { format: "text", order: "auto", separator: "auto", delimiter: "auto", hasHeader: true };
+
+const sources = [
+  { value: "file", label: "Choose file" },
+  { value: "clipboard", label: "Paste text" },
+  { value: "photo", label: "Choose photo" },
+  { value: "camera", label: "Take photo" },
+] as const;
 
 type Props = {
   settings: ImportSettings;
@@ -20,10 +29,8 @@ type Props = {
   pending: boolean;
   onChangeSettings: (settings: ImportSettings) => void;
   onChangeSource: (source: string) => void;
-  onPaste: () => void;
-  onPick: () => void;
+  onLoad: (source: ImportSource) => void;
   readingPhoto: boolean;
-  onPickPhoto: (kind: PhotoSource) => void;
   recognitionDisabled: boolean;
 };
 
@@ -34,10 +41,8 @@ export default function ImportSourceForm({
   pending,
   onChangeSettings,
   onChangeSource,
-  onPaste,
-  onPick,
+  onLoad,
   readingPhoto,
-  onPickPhoto,
   recognitionDisabled,
 }: Props) {
   const { sharedStyles } = useTheme();
@@ -49,48 +54,46 @@ export default function ImportSourceForm({
 
   return (
     <>
-      <Text style={sharedStyles.subtitle}>Paste a list, choose a file or scan a photo. Review and edit the text before adding items.</Text>
-      <ExchangeChoices
-        options={[
-          { value: "text", label: "Plain text" },
-          { value: "csv", label: "Separated fields" },
-        ]}
-        value={settings.format}
-        disabled={pending}
-        onChange={(format) => update({ format })}
-      />
-      <View style={[sharedStyles.rowMedium, { flexWrap: "wrap" }]}>
-        <Pressable disabled={pending} onPress={onPaste}>
-          <Text style={sharedStyles.actionText}>Paste clipboard</Text>
-        </Pressable>
-        <Pressable disabled={pending} onPress={onPick}>
-          <Text style={sharedStyles.actionText}>Choose file</Text>
-        </Pressable>
-        <Pressable
-          disabled={pending || recognitionDisabled}
-          onPress={() => onPickPhoto("photo")}
-          style={recognitionDisabled && sharedStyles.disabled}
-        >
-          <Text style={sharedStyles.actionText}>Choose photo</Text>
-        </Pressable>
-        <Pressable
-          disabled={pending || recognitionDisabled}
-          onPress={() => onPickPhoto("camera")}
-          style={recognitionDisabled && sharedStyles.disabled}
-        >
-          <Text style={sharedStyles.actionText}>Take photo</Text>
-        </Pressable>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
+        {sources.map(({ value, label }) => {
+          const blocked = pending || (recognitionDisabled && (value === "camera" || value === "photo"));
+          return (
+            <Pressable
+              key={value}
+              disabled={blocked}
+              onPress={() => onLoad(value)}
+              style={[
+                sharedStyles.outline,
+                sharedStyles.center,
+                { flexBasis: "45%", flexGrow: 1, minHeight: layout.touchTarget, borderRadius: radius.sm },
+                blocked && sharedStyles.disabled,
+              ]}
+            >
+              <Text style={sharedStyles.actionText}>{label}</Text>
+            </Pressable>
+          );
+        })}
       </View>
+      <Text style={sharedStyles.caption}>TXT, CSV or TSV · up to 256 KiB. Export Excel or Sheets files as CSV first.</Text>
       <Text style={sharedStyles.caption}>
         {readingPhoto
           ? "Reading photo…"
           : recognitionDisabled
             ? "Connect to OnHand to import a photo."
-            : "Photos are sent to OnHand for text recognition. Use a clear photo with one item per line."}
+            : "Photos go to OnHand for text recognition. Crop to one column and review the results before importing."}
       </Text>
       {!!sourceName && <Text style={sharedStyles.caption}>{sourceName}</Text>}
+      <ExchangeChoices
+        options={[
+          { value: "text", label: "Plain text" },
+          { value: "csv", label: "Table (CSV / TSV)" },
+        ]}
+        value={settings.format}
+        disabled={pending}
+        onChange={(format) => update({ format })}
+      />
       <FormInput
-        label={text ? "Items" : "Separated data"}
+        label={text ? "Items" : "Table data"}
         value={source}
         onChangeText={onChangeSource}
         multiline
@@ -127,7 +130,7 @@ export default function ImportSourceForm({
                 onChange={(separator) => update({ separator })}
               />
               <Text style={sharedStyles.caption}>
-                Check the preview if the arrangement is unclear. For unusual units or exact columns, use Separated fields.
+                Check the preview if the arrangement is unclear. For unusual units or exact columns, choose Table.
               </Text>
             </View>
           )}

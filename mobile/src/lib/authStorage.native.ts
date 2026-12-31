@@ -1,6 +1,6 @@
 import "expo-sqlite/localStorage/install";
 
-import { AESEncryptionKey, AESSealedData, aesEncryptAsync, aesDecryptAsync } from "expo-crypto";
+import { aesDecryptAsync, aesEncryptAsync, AESEncryptionKey, AESSealedData } from "expo-crypto";
 import * as SecureStore from "expo-secure-store";
 
 const PREFIX = "onhand.auth.v1.";

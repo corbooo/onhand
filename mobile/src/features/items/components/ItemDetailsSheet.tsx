@@ -2,20 +2,20 @@ import { useLayoutEffect, useRef } from "react";
 import { Modal, Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import { GestureDetector, GestureHandlerRootView, useNativeGesture, usePanGesture } from "react-native-gesture-handler";
 import Animated, { useAnimatedScrollHandler, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
-import { scheduleOnRN } from "react-native-worklets";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { scheduleOnRN } from "react-native-worklets";
 
-import { CloseIcon, EditIcon, InventoryIcon, ListIcon, TrashIcon } from "@/icons";
 import type { DropdownAction } from "@/components/ui/DropdownMenu";
 import type { Item } from "@/features/items/types";
 import { formatQuantity } from "@/features/items/utils";
-
+import { CloseIcon, EditIcon, InventoryIcon, ListIcon, TrashIcon } from "@/icons";
 import { createThemedStyles, useTheme } from "@/theme/styles";
 import { layout, radius, spacing } from "@/theme/tokens";
+import type { ResourceType } from "@/types/resources";
 
 type ItemDetailsSheetProps = {
   item: Item | null;
-  resourceType: "list" | "inventory";
+  resourceType: ResourceType;
   status?: string;
   statusColor?: string;
   details?: { label: string; value: string }[];

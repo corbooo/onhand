@@ -1,16 +1,14 @@
-import { useReducedMotion } from "react-native-reanimated";
 import { Stack } from "expo-router";
+import { StatusBar } from "expo-status-bar";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
+import { useReducedMotion } from "react-native-reanimated";
 
 import AddMenuHost from "@/components/navigation/AddMenuHost";
-
 import { AuthProvider } from "@/context/AuthContext";
 import { MenuProvider } from "@/context/MenuContext";
 import { PinnedResourcesProvider } from "@/context/PinnedResourcesContext";
-import { StatusBar } from "expo-status-bar";
 import { PreferencesProvider, usePreferences } from "@/context/PreferencesContext";
 import { RealtimeProvider } from "@/context/RealtimeContext";
-
 import { useTheme } from "@/theme/styles";
 
 export default function RootLayout() {

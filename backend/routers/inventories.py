@@ -24,7 +24,7 @@ from schemas import (
     ResourceResponse,
 )
 from services.catalog import associate_item_match, find_item_matches, rename_item
-from services.items import create_inventory_entry, validate_inventory_folder, validate_low_stock_threshold
+from services.items import create_inventory_entry, import_entries, item_changes, validate_inventory_folder, validate_low_stock_threshold
 from services.reorder import reorder_collection
 from services.resources import create_resource, delete_resource, rename_resource, set_resource_link
 from services.transfers import lock_linked_resources, restock_inventory_item
@@ -241,15 +241,7 @@ def create_inventory_item(inventory_id: UUID, data: InventoryItemCreateRequest, 
 def import_inventory_items(inventory_id: UUID, data: InventoryItemsImportRequest, user_id: UUID = Depends(get_current_user_id)):
     with get_connection() as conn, conn.cursor() as cursor:
         space_id = lock_accessible_inventory(cursor, inventory_id, user_id)
-        entries = []
-
-        for index, item in enumerate(data.items, start=1):
-            try:
-                entries.append(create_inventory_entry(cursor, inventory_id, space_id, item))
-            except HTTPException as exc:
-                raise HTTPException(exc.status_code, f"Item {index}: {exc.detail}") from exc
-
-        return entries
+        return import_entries(data.items, lambda item: create_inventory_entry(cursor, inventory_id, space_id, item))
 
 
 @router.patch("/inventories/{inventory_id}/items/reorder", status_code=204)
@@ -299,17 +291,7 @@ def delete_inventory_items(inventory_id: UUID, data: InventoryItemsRequest, user
 
 @router.patch("/inventories/{inventory_id}/items/{item_id}", response_model=InventoryItemResponse)
 def update_inventory_item(inventory_id: UUID, item_id: UUID, data: InventoryItemUpdate, user_id: UUID = Depends(get_current_user_id)):
-    changes = data.model_dump(exclude_unset=True)
-
-    if not changes:
-        raise HTTPException(422, "No fields to update")
-
-    if "name" in changes and changes["name"] is None:
-        raise HTTPException(422, "Name cannot be blank")
-
-    for field in ("unit", "notes"):
-        if field in changes:
-            changes[field] = (changes[field] or "").strip() or None
+    changes = item_changes(data)
 
     with get_connection() as conn:
         with conn.cursor() as cursor:

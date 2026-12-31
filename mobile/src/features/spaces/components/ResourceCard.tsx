@@ -1,17 +1,16 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Link } from "expo-router";
 
-import { InventoryIcon, ListIcon, PinIcon } from "@/icons";
-
-import ResourceMenu, { useResourceAccent } from "@/features/spaces/components/ResourceMenu";
 import DragHandle from "@/components/ui/DragHandle";
 import { deleteAction, editAction } from "@/components/ui/menuActions";
-
 import { usePinnedResources } from "@/context/PinnedResourcesContext";
 import type { SpaceResource } from "@/features/spaces/api";
-
+import { InventoryIcon, ListIcon, PinIcon } from "@/icons";
 import { createThemedStyles, useTheme } from "@/theme/styles";
 import { spacing } from "@/theme/tokens";
+
+import { useResourceAccent } from "../hooks/useResourceAccent";
+import ResourceMenu from "./ResourceMenu";
 
 type ResourceCardProps = {
   resource: SpaceResource;

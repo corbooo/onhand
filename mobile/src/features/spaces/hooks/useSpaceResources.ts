@@ -2,22 +2,19 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { useAuth } from "@/context/AuthContext";
 import { useRealtime } from "@/context/RealtimeContext";
-
 import {
   createSpaceResource,
   deleteSpaceResource,
   getSpaceResources,
-  reorderSpaceResources,
   renameSpaceResource,
+  reorderSpaceResources,
   type ResourceType,
   type SpaceResource,
 } from "@/features/spaces/api";
-
 import { useCacheRevision } from "@/hooks/useCacheRevision";
 import { useRealtimeRead } from "@/hooks/useRealtimeRead";
-
 import { shouldReconcileMutation } from "@/lib/api";
-import { cacheKeys, readCache, removeCache, writeCache, getCacheRevision } from "@/lib/cache";
+import { cacheKeys, getCacheRevision, readCache, removeCache, writeCache } from "@/lib/cache";
 import { startCachedRead, type CachedReadState } from "@/lib/cachedRead";
 import { supabase } from "@/lib/supabase";
 

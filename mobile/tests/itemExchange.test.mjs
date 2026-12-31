@@ -1,12 +1,14 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
+import { exportFileName, validateImportFile, validateImportText } from "../src/features/items/exchange/fileFormat.ts";
 import {
   buildImport,
   byteLength,
   defaultTextExport,
   defaultTableExport,
   detectTableInput,
+  duplicateRowIds,
   exportFileType,
   exportItems,
   parseTable,
@@ -259,4 +261,60 @@ test("explicit new lines override continuous splitting and literal quotes are pr
     parseText('"Apple" juice\nBread', { order: "name-only" }).map((row) => row.name),
     ['"Apple" juice', "Bread"],
   );
+});
+
+test("CSV and TSV filenames do not imply a header", () => {
+  for (const [filename, text] of [
+    ["list.CSV", "Milk,1\nTea,2"],
+    ["list.tsv", "Milk\t1\nTea\t2"],
+    ["list.csv", "Milk\nTea"],
+  ]) {
+    const detected = detectTableInput(text, "list", filename);
+    assert.deepEqual(detected, { hasHeader: false });
+    const table = parseTable(text, detected);
+    assert.deepEqual(
+      tableDrafts(table, suggestTableMapping(table, "list"), "list").map((row) => row.name),
+      ["Milk", "Tea"],
+    );
+  }
+  assert.deepEqual(detectTableInput("name,quantity\nMilk,1", "list", "list.csv"), { hasHeader: true });
+});
+
+test("preview recomputes duplicates after an edit", () => {
+  const rows = prepareRows(parseText("Tea\nMilk\n milk"), ["tea"]);
+  assert.deepEqual(
+    rows.map((row) => row.included),
+    [false, true, false],
+  );
+  assert.deepEqual([...duplicateRowIds(rows, ["tea"])], [0, 1, 2]);
+  rows[2].draft.name = "Bread";
+  assert.deepEqual([...duplicateRowIds(rows, ["tea"])], [0]);
+});
+
+test("numbers and checkbox markers keep decimal quantities and checked status", () => {
+  const rows = parseText("1. ☐ 2.5 lb Potatoes\n2) ✓ Milk\n☑ Bread\n2% Yogurt");
+  assert.deepEqual(
+    rows.map((row) => row.name),
+    ["Potatoes", "Milk", "Bread", "2% Yogurt"],
+  );
+  assert.equal(rows[0].quantity, "2.5");
+  assert.deepEqual(
+    rows.map((row) => row.status),
+    ["", "checked", "checked", ""],
+  );
+});
+
+test("export names are portable and keep a single extension", () => {
+  assert.equal(exportFileName("Kitchen/Freezer.csv", ".tsv"), "Kitchen_Freezer.tsv");
+  assert.equal(exportFileName("CON", ".txt"), "_CON.txt");
+  assert.equal(exportFileName("...", ".txt"), "OnHand.txt");
+  assert.ok(byteLength(exportFileName("🍎".repeat(100), ".csv")) < 256);
+});
+
+test("import errors explain how to fix unsupported files", () => {
+  assert.throws(() => validateImportFile("list.XLSX", 450), /CSV or TSV/);
+  assert.throws(() => validateImportFile("list.txt", 0), /empty/);
+  assert.throws(() => validateImportFile("list.csv", 256 * 1024 + 1), /256/);
+  assert.throws(() => validateImportText("a\0b"), /UTF-8/);
+  assert.equal(validateImportText("\uFEFFCrème brûlée"), "Crème brûlée");
 });

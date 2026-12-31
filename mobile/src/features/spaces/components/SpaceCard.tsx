@@ -1,10 +1,8 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Link } from "expo-router";
 
-import { ForwardIcon, OwnerIcon, PersonalIcon, SharedIcon } from "@/icons";
-
 import type { Space } from "@/features/spaces/api";
-
+import { ForwardIcon, OwnerIcon, PersonalIcon, SharedIcon } from "@/icons";
 import { createThemedStyles, useTheme } from "@/theme/styles";
 import { spacing } from "@/theme/tokens";
 

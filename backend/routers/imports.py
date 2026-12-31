@@ -51,7 +51,7 @@ def import_photo(user_id: UUID = Depends(get_current_user_id), data: bytes = Dep
         raise HTTPException(422, str(exc)) from exc
 
     except FileNotFoundError as exc:
-        raise HTTPException(503, "OnHand could not find Tesseract on the server.") from exc
+        raise HTTPException(503, "Photo scanning is unavailable on this server. Paste the list or choose a text file instead.") from exc
 
     except subprocess.TimeoutExpired as exc:
         raise HTTPException(504, "Reading took too long. Try cropping the photo.") from exc

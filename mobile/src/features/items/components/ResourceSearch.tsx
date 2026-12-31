@@ -1,12 +1,10 @@
 import { useRef, useState, type ComponentRef, type ReactNode } from "react";
 import { Keyboard, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 
-import { CloseIcon, ForwardIcon, SearchIcon } from "@/icons";
 import SectionHeading from "@/components/ui/SectionHeading";
-
 import type { Item } from "@/features/items/types";
 import { formatQuantity } from "@/features/items/utils";
-
+import { CloseIcon, ForwardIcon, SearchIcon } from "@/icons";
 import { createThemedStyles, useTheme } from "@/theme/styles";
 import { radius, spacing } from "@/theme/tokens";
 

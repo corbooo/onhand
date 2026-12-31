@@ -3,11 +3,11 @@ import { Keyboard, Pressable, Text } from "react-native";
 
 import Dialog, { type FormDialogProps } from "@/components/dialogs/Dialog";
 import ItemFields from "@/features/items/components/ItemFields";
-import InventoryPicker from "./InventoryPicker";
-
 import type { ItemDraft, ItemSuggestionScope } from "@/features/items/types";
 import { InventoryIcon } from "@/icons";
 import { useTheme } from "@/theme/styles";
+
+import InventoryPicker from "./InventoryPicker";
 
 type ItemDialogProps = FormDialogProps & { draft: ItemDraft; suggestionScope?: ItemSuggestionScope; onChange: (draft: ItemDraft) => void };
 

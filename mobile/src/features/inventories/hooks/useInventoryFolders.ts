@@ -6,14 +6,14 @@ import type { useInventory } from "@/features/inventories/hooks/useInventory";
 import type { InventoryFolder, InventoryItem } from "@/features/inventories/types";
 import { getErrorMessage } from "@/lib/errors";
 
+import { folderDestinations, ROOT_DESTINATION } from "../utils";
+
 type FolderDialog = { mode: "create" } | { mode: "rename" | "delete"; folder: InventoryFolder };
 
 type FolderActions = Pick<
   ReturnType<typeof useInventory>,
   "inventory" | "busy" | "mutating" | "updateItem" | "saveFolder" | "removeFolder" | "reorderItems" | "reorderFolders"
 >;
-
-const ROOT_DESTINATION = "root";
 
 export function useInventoryFolders({
   inventory,
@@ -37,13 +37,9 @@ export function useInventoryFolders({
 
   const activeFolder = inventory?.folders.find((folder) => folder.id === activeFolderId);
   const currentFolderId = activeFolder?.id ?? null;
-  const visibleItems = inventory?.items.filter((item) => item.folder_id === currentFolderId) ?? [];
   const rootItems = inventory?.items.filter((item) => item.folder_id === null) ?? [];
-
-  const moveOptions = [
-    { id: ROOT_DESTINATION, label: "Inventory root" },
-    ...(inventory?.folders ?? []).map((folder) => ({ id: folder.id, label: folder.name })),
-  ].filter((option) => option.id !== (movingItem?.folder_id ?? ROOT_DESTINATION));
+  const visibleItems = currentFolderId ? (inventory?.items.filter((item) => item.folder_id === currentFolderId) ?? []) : rootItems;
+  const moveOptions = folderDestinations(inventory?.folders ?? [], movingItem?.folder_id ?? null);
 
   function openFolder(folderId: string) {
     setReorderError(null);

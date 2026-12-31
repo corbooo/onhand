@@ -1,12 +1,9 @@
 import { Pressable, ScrollView, Text, View } from "react-native";
 
 import FormInput from "@/components/ui/FormInput";
-
 import { useItemSuggestions } from "@/features/items/hooks/useItemSuggestions";
 import type { ItemSuggestionScope } from "@/features/items/types";
-
 import { LinkIcon } from "@/icons";
-
 import { useTheme } from "@/theme/styles";
 
 type ItemNameFieldProps = {

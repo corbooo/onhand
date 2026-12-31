@@ -103,6 +103,7 @@ export default function ExportOptionsForm({ resourceType, format, textOptions, t
             <View style={{ flexDirection: "row", gap: spacing.sm, alignItems: "center" }}>
               <Pressable
                 disabled={disabled || index === 0}
+                hitSlop={4}
                 onPress={() => move(index, -1)}
                 style={(disabled || index === 0) && sharedStyles.disabled}
               >
@@ -110,6 +111,7 @@ export default function ExportOptionsForm({ resourceType, format, textOptions, t
               </Pressable>
               <Pressable
                 disabled={disabled || index === tableOptions.fields.length - 1}
+                hitSlop={4}
                 onPress={() => move(index, 1)}
                 style={(disabled || index === tableOptions.fields.length - 1) && sharedStyles.disabled}
               >

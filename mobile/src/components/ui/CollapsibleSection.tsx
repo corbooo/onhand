@@ -1,11 +1,8 @@
-import { useState } from "react";
-import type { ReactNode } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
-import type { StyleProp, TextStyle, ViewStyle } from "react-native";
+import { useState, type ReactNode } from "react";
+import { Pressable, StyleSheet, Text, View, type StyleProp, type TextStyle, type ViewStyle } from "react-native";
 import Animated, { FadeIn, useAnimatedStyle, withTiming } from "react-native-reanimated";
 
 import { ForwardIcon } from "@/icons";
-
 import { useTheme } from "@/theme/styles";
 import { fontSize, layout, spacing } from "@/theme/tokens";
 

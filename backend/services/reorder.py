@@ -5,7 +5,8 @@ from fastapi import HTTPException
 from psycopg import sql
 
 from core.database import get_connection
-from core.permissions import ResourceType, lock_accessible_resource, require_space_access
+from core.permissions import lock_accessible_resource, require_space_access
+from schemas import ResourceType
 
 Collection = Literal["list_items", "inventory_items", "inventory_folders"]
 

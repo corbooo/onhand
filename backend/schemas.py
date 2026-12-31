@@ -4,9 +4,17 @@ from uuid import UUID
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field, field_validator, model_validator
 
+ResourceType = Literal["list", "inventory"]
+
+
+def clean_text(value: str) -> str:
+    if "\x00" in value:
+        raise ValueError("Text cannot contain null characters")
+    return value.strip()
+
 
 def normalize_name(value: str) -> str:
-    name = value.strip()
+    name = clean_text(value)
 
     if not name:
         raise ValueError("Name cannot be blank")
@@ -27,6 +35,11 @@ class ItemFields(BaseModel):
     quantity: Quantity | None = None
     unit: Unit | None = None
     notes: Notes | None = None
+
+    @field_validator("unit", "notes")
+    @classmethod
+    def clean_optional_text(cls, value: str | None) -> str | None:
+        return clean_text(value or "") or None
 
 
 class ItemSuggestion(BaseModel):
@@ -54,7 +67,7 @@ class ResourceResponse(BaseModel):
 
 
 class SpaceResourceResponse(ResourceResponse):
-    type: Literal["list", "inventory"]
+    type: ResourceType
 
 
 class RecentResourceResponse(SpaceResourceResponse):
@@ -243,7 +256,7 @@ class InventoryItemsMoveRequest(InventoryItemsRequest):
 
 
 class ResourceKey(BaseModel):
-    type: Literal["list", "inventory"]
+    type: ResourceType
     id: UUID
 
 

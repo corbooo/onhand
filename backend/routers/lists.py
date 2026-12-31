@@ -21,7 +21,7 @@ from schemas import (
     ResourceResponse,
 )
 from services.catalog import associate_item_match, rename_item
-from services.items import create_list_entry
+from services.items import create_list_entry, import_entries, item_changes
 from services.reorder import reorder_collection
 from services.resources import create_resource, delete_resource, rename_resource
 from services.transfers import lock_linked_resources, transfer_list_item
@@ -151,15 +151,9 @@ def create_list_item(list_id: UUID, data: ListItemCreateRequest, user_id: UUID =
 def import_list_items(list_id: UUID, data: ListItemsImportRequest, user_id: UUID = Depends(get_current_user_id)):
     with get_connection() as conn, conn.cursor() as cursor:
         space_id = lock_accessible_list(cursor, list_id, user_id)
-        entries = []
-
-        for index, item in enumerate(data.items, start=1):
-            try:
-                entries.append(create_list_entry(cursor, list_id, space_id, item, checked=item.checked, saved_for_later=item.saved_for_later))
-            except HTTPException as exc:
-                raise HTTPException(exc.status_code, f"Item {index}: {exc.detail}") from exc
-
-        return entries
+        return import_entries(
+            data.items, lambda item: create_list_entry(cursor, list_id, space_id, item, checked=item.checked, saved_for_later=item.saved_for_later)
+        )
 
 
 @router.patch("/lists/{list_id}/items/reorder", status_code=204)
@@ -169,13 +163,7 @@ def reorder_list_items(list_id: UUID, data: ItemReorderRequest, user_id: UUID = 
 
 @router.patch("/lists/{list_id}/items/{item_id}", response_model=ListItemResponse)
 def update_list_item(list_id: UUID, item_id: UUID, data: ListItemUpdate, user_id: UUID = Depends(get_current_user_id)):
-    changes = data.model_dump(exclude_unset=True)
-
-    if not changes:
-        raise HTTPException(422, "No fields to update")
-
-    if "name" in changes and changes["name"] is None:
-        raise HTTPException(422, "Name cannot be blank")
+    changes = item_changes(data)
 
     for field in ("checked", "saved_for_later"):
         if field in changes and changes[field] is None:
@@ -183,10 +171,6 @@ def update_list_item(list_id: UUID, item_id: UUID, data: ListItemUpdate, user_id
 
     if data.checked and data.saved_for_later:
         raise HTTPException(422, "An item cannot be both checked and saved")
-
-    for field in ("unit", "notes"):
-        if field in changes:
-            changes[field] = (changes[field] or "").strip() or None
 
     with get_connection() as conn:
         with conn.cursor() as cursor:

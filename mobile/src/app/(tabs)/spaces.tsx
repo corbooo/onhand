@@ -1,27 +1,24 @@
-import LoadError from "@/components/ui/LoadError";
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
+import { useRouter } from "expo-router";
 import Animated from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useRouter } from "expo-router";
 
-import { AddIcon, JoinIcon, PersonalIcon, SharedIcon, SpacesIcon } from "@/icons";
-
-import CollapsibleTopBar, { useCollapsibleTopBar } from "@/components/ui/CollapsibleTopBar";
 import Dialog from "@/components/dialogs/Dialog";
+import NameDialog from "@/components/dialogs/NameDialog";
+import CollapsibleTopBar, { useCollapsibleTopBar } from "@/components/ui/CollapsibleTopBar";
 import EmptyState from "@/components/ui/EmptyState";
 import FormInput from "@/components/ui/FormInput";
+import LoadError from "@/components/ui/LoadError";
 import LoadingIndicator from "@/components/ui/LoadingIndicator";
-import NameDialog from "@/components/dialogs/NameDialog";
 import PageHeader from "@/components/ui/PageHeader";
 import SectionHeading from "@/components/ui/SectionHeading";
-import SpaceCard from "@/features/spaces/components/SpaceCard";
-
 import { useScreenActions } from "@/context/MenuContext";
-import { useSpaces } from "@/features/spaces/hooks/useSpaces";
 import { createSpace, joinSpace } from "@/features/spaces/api";
+import SpaceCard from "@/features/spaces/components/SpaceCard";
+import { useSpaces } from "@/features/spaces/hooks/useSpaces";
+import { AddIcon, JoinIcon, PersonalIcon, SharedIcon, SpacesIcon } from "@/icons";
 import { getErrorMessage } from "@/lib/errors";
-
 import { createThemedStyles, useTheme } from "@/theme/styles";
 import { radius, spacing } from "@/theme/tokens";
 

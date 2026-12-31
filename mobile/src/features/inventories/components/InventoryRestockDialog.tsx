@@ -3,7 +3,6 @@ import { Text } from "react-native";
 import Dialog, { type FormDialogProps } from "@/components/dialogs/Dialog";
 import FormInput from "@/components/ui/FormInput";
 import type { InventoryItem } from "@/features/inventories/types";
-
 import { useTheme } from "@/theme/styles";
 
 type InventoryRestockDialogProps = FormDialogProps & {

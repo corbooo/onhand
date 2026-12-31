@@ -1,5 +1,5 @@
-import type { ResourceDetail, ResourceSummary } from "@/types/resources";
 import type { Item, ItemDraft, ItemInput } from "@/features/items/types";
+import type { ResourceDetail, ResourceSummary } from "@/types/resources";
 
 export type InventoryItem = Item & { low_stock_threshold: number | null; folder_id: string | null };
 

@@ -1,6 +1,5 @@
 import { apiDelete, apiGet, apiPatch, apiPost } from "@/lib/api";
-
-import type { ResourceType, ResourceSummary, SpaceResource, RecentResource } from "@/types/resources";
+import type { RecentResource, ResourceSummary, ResourceType, SpaceResource } from "@/types/resources";
 
 export type { ResourceType, SpaceResource, RecentResource } from "@/types/resources";
 

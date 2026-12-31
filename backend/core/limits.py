@@ -63,7 +63,8 @@ class RequestSizeLimit:
             chunk = message.get("body", b"")
 
             if len(body) + len(chunk) > body_limit:
-                response = JSONResponse(status_code=413, content={"detail": "Request body is too large"})
+                detail = "Choose a photo no larger than 8 MiB." if is_photo else "Request body is too large"
+                response = JSONResponse(status_code=413, content={"detail": detail})
 
                 await response(scope, receive, send)
                 return
@@ -73,6 +74,7 @@ class RequestSizeLimit:
             if not message.get("more_body", False):
                 break
 
+        del chunk, message
         delivered = False
 
         async def receive_body():
@@ -83,6 +85,8 @@ class RequestSizeLimit:
 
             delivered = True
 
-            return {"type": "http.request", "body": bytes(body), "more_body": False}
+            payload = bytes(body)
+            body.clear()
+            return {"type": "http.request", "body": payload, "more_body": False}
 
         await self.app(scope, receive_body, send)

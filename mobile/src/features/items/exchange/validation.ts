@@ -3,10 +3,10 @@ import type { ResourceType } from "@/types/resources";
 
 import {
   byteLength,
-  normalizeName,
-  numericPattern,
   MAX_IMPORT_BYTES,
   MAX_IMPORT_ITEMS,
+  normalizeName,
+  numericPattern,
   type ImportDraft,
   type ImportItem,
   type ImportRow,
@@ -22,13 +22,15 @@ export function prepareRows(drafts: ImportDraft[], existingNames: string[]): Imp
   });
 }
 
-export function possibleDuplicate(row: ImportRow, rows: ImportRow[], existingNames: string[]): boolean {
-  const key = normalizeName(row.draft.name);
-  return (
-    !!key &&
-    (existingNames.some((name) => normalizeName(name) === key) ||
-      rows.some((other) => other.id !== row.id && normalizeName(other.draft.name) === key))
-  );
+export function duplicateRowIds(rows: ImportRow[], existingNames: string[]) {
+  const seen = new Set(existingNames.map(normalizeName));
+  const duplicates = new Set<string>();
+  for (const { draft } of rows) {
+    const key = normalizeName(draft.name);
+    if (key && seen.has(key)) duplicates.add(key);
+    seen.add(key);
+  }
+  return new Set(rows.filter(({ draft }) => duplicates.has(normalizeName(draft.name))).map(({ id }) => id));
 }
 
 function numberValue(value: string, label: string): number | null {
@@ -38,6 +40,14 @@ function numberValue(value: string, label: string): number | null {
   const number = Number(text);
   if (!Number.isFinite(number)) throw new Error(`${label} is too large.`);
   return number;
+}
+
+export function listStatus(value: string) {
+  const status = normalizeName(value).replace(/[_-]/g, " ");
+  if (["", "remaining", "active"].includes(status)) return "Remaining";
+  if (["checked", "purchased"].includes(status)) return "Checked";
+  if (["saved", "saved for later"].includes(status)) return "Saved for later";
+  return null;
 }
 
 export function validateDraft(draft: ImportDraft, type: ResourceType, folders: InventoryFolder[] = []): ImportItem {
@@ -52,11 +62,9 @@ export function validateDraft(draft: ImportDraft, type: ResourceType, folders: I
   const common = { name, quantity, unit: unit || null, notes: notes || null };
 
   if (type === "list") {
-    const status = normalizeName(draft.status).replace(/[_-]/g, " ");
-    const checked = ["checked", "purchased"].includes(status);
-    const saved = ["saved", "saved for later"].includes(status);
-    if (!checked && !saved && !["", "remaining", "active"].includes(status)) throw new Error("Choose Remaining, Checked or Saved for later.");
-    return { ...common, checked, saved_for_later: saved };
+    const status = listStatus(draft.status);
+    if (!status) throw new Error("Choose Remaining, Checked or Saved for later.");
+    return { ...common, checked: status === "Checked", saved_for_later: status === "Saved for later" };
   }
 
   const threshold = numberValue(draft.threshold, "Low-stock threshold");

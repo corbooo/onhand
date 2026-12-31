@@ -1,16 +1,13 @@
 import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
 
-import { InfoIcon, MoreIcon, SortIcon } from "@/icons";
-
 import Dialog from "@/components/dialogs/Dialog";
-
-import { CheckmarkIcon, DragIcon, FolderIcon, ForwardIcon, RestoreIcon, SelectAllIcon } from "@/icons";
-
+import { CheckmarkIcon, DragIcon, FolderIcon, ForwardIcon, InfoIcon, MoreIcon, RestoreIcon, SelectAllIcon, SortIcon } from "@/icons";
 import { useTheme } from "@/theme/styles";
 import { radius } from "@/theme/tokens";
+import type { ResourceType } from "@/types/resources";
 
-type ResourceHelpProps = { resourceType: "list" | "inventory" | "space" };
+type ResourceHelpProps = { resourceType: ResourceType | "space" };
 
 export default function ResourceHelp({ resourceType }: ResourceHelpProps) {
   const { colors, sharedStyles } = useTheme();
@@ -61,6 +58,13 @@ export default function ResourceHelp({ resourceType }: ResourceHelpProps) {
           title: "View details",
           description: "Tap an item to view its details and actions.",
         },
+        {
+          Icon: MoreIcon,
+          color: colors.secondary,
+          background: colors.spaceSurface,
+          title: "Import or export",
+          description: "Open the top menu to scan a list, import a file or save the contents to your device.",
+        },
         ...(isInventory
           ? [
               {
@@ -91,7 +95,7 @@ export default function ResourceHelp({ resourceType }: ResourceHelpProps) {
                 color: colors.folder,
                 background: colors.folderSurface,
                 title: "Restore items",
-                description: "Return checked or saved items to the active list.",
+                description: "Move checked or saved items back to Remaining.",
               },
             ]),
         {

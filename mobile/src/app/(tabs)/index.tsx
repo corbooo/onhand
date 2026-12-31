@@ -1,23 +1,20 @@
-import LoadError from "@/components/ui/LoadError";
 import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Link, useRouter } from "expo-router";
 import Animated from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Link, useRouter } from "expo-router";
 
-import { AccountIcon, ForwardIcon, HomeIcon, PersonalIcon, SpacesIcon } from "@/icons";
 import OnHandWordmark from "@/assets/images/wordmark.svg";
-
 import CollapsibleTopBar, { useCollapsibleTopBar } from "@/components/ui/CollapsibleTopBar";
 import EmptyState from "@/components/ui/EmptyState";
+import LoadError from "@/components/ui/LoadError";
 import LoadingIndicator from "@/components/ui/LoadingIndicator";
+import SectionHeading from "@/components/ui/SectionHeading";
+import { usePinnedResources } from "@/context/PinnedResourcesContext";
 import ResourceCard from "@/features/spaces/components/ResourceCard";
 import SpaceCard from "@/features/spaces/components/SpaceCard";
-import SectionHeading from "@/components/ui/SectionHeading";
-
-import { useSpaces } from "@/features/spaces/hooks/useSpaces";
-import { usePinnedResources } from "@/context/PinnedResourcesContext";
 import { useRecentResources } from "@/features/spaces/hooks/useRecentResources";
-
+import { useSpaces } from "@/features/spaces/hooks/useSpaces";
+import { AccountIcon, ForwardIcon, HomeIcon, PersonalIcon, SpacesIcon } from "@/icons";
 import { createThemedStyles, useTheme } from "@/theme/styles";
 import { spacing } from "@/theme/tokens";
 

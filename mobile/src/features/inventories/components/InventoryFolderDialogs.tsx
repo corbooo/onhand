@@ -1,7 +1,6 @@
 import MessageDialog from "@/components/dialogs/MessageDialog";
 import NameDialog from "@/components/dialogs/NameDialog";
 import SelectionDialog from "@/components/dialogs/SelectionDialog";
-
 import type { useInventoryFolders } from "@/features/inventories/hooks/useInventoryFolders";
 
 type InventoryFolderDialogsProps = { folders: ReturnType<typeof useInventoryFolders>; busy: boolean; disabled: boolean };

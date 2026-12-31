@@ -1,7 +1,6 @@
 import { Text } from "react-native";
 
 import Dialog, { type DialogProps } from "@/components/dialogs/Dialog";
-
 import { useTheme } from "@/theme/styles";
 
 type MessageDialogProps = Omit<DialogProps, "children"> & { message: string };

@@ -1,5 +1,5 @@
-import type { ResourceSummary, ResourceDetail } from "@/types/resources";
 import type { Item, ItemInput } from "@/features/items/types";
+import type { ResourceDetail, ResourceSummary } from "@/types/resources";
 
 export type ListItem = Item & { checked: boolean; saved_for_later: boolean };
 

@@ -1,34 +1,30 @@
-import LoadError from "@/components/ui/LoadError";
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, View, type ScrollView } from "react-native";
+import { Link, useLocalSearchParams } from "expo-router";
 import Animated, { useAnimatedRef } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Link, useLocalSearchParams } from "expo-router";
 
-import { InventoryIcon, ListIcon, PersonalIcon, SettingsIcon, SharedIcon, SortIcon } from "@/icons";
-
+import MessageDialog from "@/components/dialogs/MessageDialog";
+import NameDialog from "@/components/dialogs/NameDialog";
+import SpaceBackButton from "@/components/navigation/SpaceBackButton";
 import CollapsibleTopBar, { useCollapsibleTopBar } from "@/components/ui/CollapsibleTopBar";
 import DropdownMenu from "@/components/ui/DropdownMenu";
 import EmptyState from "@/components/ui/EmptyState";
+import LoadError from "@/components/ui/LoadError";
 import LoadingIndicator from "@/components/ui/LoadingIndicator";
-import MessageDialog from "@/components/dialogs/MessageDialog";
-import NameDialog from "@/components/dialogs/NameDialog";
-import ResourceCard from "@/features/spaces/components/ResourceCard";
 import ResourceHelp from "@/components/ui/ResourceHelp";
-import SortableGroup from "@/components/ui/SortableGroup";
-
 import SectionHeading from "@/components/ui/SectionHeading";
-import SpaceBackButton from "@/components/navigation/SpaceBackButton";
-
+import SortableGroup from "@/components/ui/SortableGroup";
 import { useScreenActions } from "@/context/MenuContext";
 import { usePinnedResources } from "@/context/PinnedResourcesContext";
 import { usePreferences } from "@/context/PreferencesContext";
 import { ReorderProvider } from "@/context/ReorderContext";
-import { useSpaces } from "@/features/spaces/hooks/useSpaces";
-import { useSpaceResources } from "@/features/spaces/hooks/useSpaceResources";
 import type { ResourceType, SpaceResource } from "@/features/spaces/api";
+import ResourceCard from "@/features/spaces/components/ResourceCard";
+import { useSpaceResources } from "@/features/spaces/hooks/useSpaceResources";
+import { useSpaces } from "@/features/spaces/hooks/useSpaces";
 import { useConfirmation } from "@/hooks/useConfirmation";
-
+import { InventoryIcon, ListIcon, PersonalIcon, SettingsIcon, SharedIcon, SortIcon } from "@/icons";
 import { createThemedStyles, useTheme } from "@/theme/styles";
 import { radius, spacing } from "@/theme/tokens";
 

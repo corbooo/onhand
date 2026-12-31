@@ -1,15 +1,11 @@
-import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
-import type { ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { AppState, Platform } from "react-native";
 
 import { useAuth } from "@/context/AuthContext";
-
 import { getSpaces } from "@/features/spaces/api";
-
 import { cacheKeys, getCacheRevision, invalidateSpaceCache, reconcileSpaceCache } from "@/lib/cache";
 import { startCachedRead, type CachedReadHandle } from "@/lib/cachedRead";
 import { supabase } from "@/lib/supabase";
-
 import type { ResourceType } from "@/types/resources";
 
 type ChangeOperation = "INSERT" | "UPDATE" | "DELETE";
@@ -29,7 +25,7 @@ type SpaceChange = { type: "space"; spaceId: string; operation: ChangeOperation 
 type InvitationChange = { type: "invitations"; spaceId: string; operation: ChangeOperation };
 
 type SpaceScopedChange = ResourceChange | SpaceChange | InvitationChange;
-export type RealtimeChange = SpaceScopedChange | { type: "pins" };
+type RealtimeChange = SpaceScopedChange | { type: "pins" };
 
 type ResyncEvent = { type: "resync" };
 
@@ -158,7 +154,7 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
         .subscribe((status, error) => {
           if (!active) return;
 
-          console.log("Realtime status:", status, error);
+          if (__DEV__ && error) console.warn("Realtime status:", status, error);
 
           if (status === "SUBSCRIBED") {
             checkMembership(userId);

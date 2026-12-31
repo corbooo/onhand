@@ -4,8 +4,7 @@ from fastapi import HTTPException
 from psycopg import Cursor, sql
 from psycopg.rows import DictRow
 
-from core.permissions import ResourceType
-from schemas import ItemMatch
+from schemas import ItemMatch, ResourceType
 
 
 def create_item(cursor: Cursor[DictRow], space_id: UUID, name: str) -> UUID:
@@ -57,10 +56,7 @@ def detach_catalog_component(cursor: Cursor[DictRow], space_id: UUID, list_ids: 
 
     for item in cursor.fetchall():
         new_id = create_item(cursor, space_id, item["name"])
-        cursor.execute(
-            "UPDATE public.list_items SET item_id = %s WHERE item_id = %s AND list_id = ANY(%s::uuid[])",
-            (new_id, item["id"], list_ids),
-        )
+        cursor.execute("UPDATE public.list_items SET item_id = %s WHERE item_id = %s AND list_id = ANY(%s::uuid[])", (new_id, item["id"], list_ids))
         cursor.execute(
             "UPDATE public.inventory_items SET item_id = %s WHERE item_id = %s AND inventory_id = ANY(%s::uuid[])",
             (new_id, item["id"], inventory_ids),
@@ -162,10 +158,7 @@ def associate_item_match(cursor: Cursor[DictRow], inventory_id: UUID, list_id: U
         """,
         (pair["list_catalog_id"], pair["inventory_catalog_id"]),
     )
-    cursor.execute(
-        "UPDATE public.list_items SET item_id = %s WHERE item_id = %s",
-        (pair["list_catalog_id"], pair["inventory_catalog_id"]),
-    )
+    cursor.execute("UPDATE public.list_items SET item_id = %s WHERE item_id = %s", (pair["list_catalog_id"], pair["inventory_catalog_id"]))
 
 
 def linked_catalog_items_sql(resource_type: ResourceType) -> sql.SQL:
@@ -258,4 +251,3 @@ def resolve_item_for_creation(
         raise HTTPException(409, "Item suggestion is no longer available")
 
     return catalog_id
-

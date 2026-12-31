@@ -1,3 +1,4 @@
+import type { ResourceType } from "@/types/resources";
 import "expo-sqlite/localStorage/install";
 
 type CacheEntry<T> = { data: T; updatedAt: number };
@@ -30,7 +31,7 @@ export const cacheKeys = {
   recentResources: "recent-resources",
   pinnedResources: "pinned-resources",
   spaceResources: (spaceId: string) => `space:${spaceId}:resources`,
-  resource: (type: "list" | "inventory", id: string) => `${type}:${id}`,
+  resource: (type: ResourceType, id: string) => `${type}:${id}`,
 } as const;
 
 function getUserPrefix(userId: string) {

@@ -1,11 +1,8 @@
-import LoadError from "@/components/ui/LoadError";
 import { useCallback, useRef, useState } from "react";
-import { Pressable, Text, View, type ScrollView } from "react-native";
+import { Text, View, type ScrollView } from "react-native";
+import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
+import Animated, { useAnimatedRef } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
-import Animated, { FadeInDown, useAnimatedRef } from "react-native-reanimated";
-import { useLocalSearchParams, useFocusEffect, useRouter } from "expo-router";
-
-import { AddToListIcon, InventoryIcon, MoveIcon, RemoveIcon, SelectAllIcon, TrashIcon, AddIcon, ShareIcon } from "@/icons";
 
 import MessageDialog from "@/components/dialogs/MessageDialog";
 import SelectionDialog from "@/components/dialogs/SelectionDialog";
@@ -15,41 +12,39 @@ import type { DropdownAction } from "@/components/ui/DropdownMenu";
 import EmptyState from "@/components/ui/EmptyState";
 import FolderCard from "@/components/ui/FolderCard";
 import LinkedResourceCards from "@/components/ui/LinkedResourceCards";
+import LoadError from "@/components/ui/LoadError";
 import LoadingIndicator from "@/components/ui/LoadingIndicator";
 import ResourceHeader from "@/components/ui/ResourceHeader";
 import SectionHeading from "@/components/ui/SectionHeading";
-import { ReorderProvider } from "@/context/ReorderContext";
 import SortableGroup from "@/components/ui/SortableGroup";
-
-import ImportDialog from "@/features/items/exchange/ImportDialog";
-import ExportDialog from "@/features/items/exchange/ExportDialog";
-import ItemDetailsSheet from "@/features/items/components/ItemDetailsSheet";
-import ResourceSearch from "@/features/items/components/ResourceSearching";
-import { useItemEditor } from "@/features/items/hooks/useItemEditor";
-import { useResourceSearch } from "@/features/items/hooks/useResourceSearch";
-import { formatQuantity } from "@/features/items/utils";
+import { useScreenActions } from "@/context/MenuContext";
+import { usePinnedResources } from "@/context/PinnedResourcesContext";
+import { ReorderProvider } from "@/context/ReorderContext";
 import InventoryFolderDialogs from "@/features/inventories/components/InventoryFolderDialogs";
 import InventoryFolderPanel from "@/features/inventories/components/InventoryFolderPanel";
 import InventoryItemDialog from "@/features/inventories/components/InventoryItemDialog";
 import InventoryItemRow from "@/features/inventories/components/InventoryItemRow";
 import InventoryRestockDialog from "@/features/inventories/components/InventoryRestockDialog";
+import InventorySelectionBar from "@/features/inventories/components/InventorySelectionBar";
 import InventorySummary from "@/features/inventories/components/InventorySummary";
+import LowStockDialog from "@/features/inventories/components/LowStockDialog";
 import { useInventory } from "@/features/inventories/hooks/useInventory";
 import { useInventoryFolders } from "@/features/inventories/hooks/useInventoryFolders";
 import { useInventoryRestock } from "@/features/inventories/hooks/useInventoryRestock";
 import type { InventoryItem } from "@/features/inventories/types";
-import { EMPTY_DRAFT, isLowStock, parseInventoryDraft, toInventoryDraft } from "@/features/inventories/utils";
-import LowStockDialog from "@/features/inventories/components/LowStockDialog";
+import { EMPTY_DRAFT, folderDestinations, isLowStock, parseInventoryDraft, ROOT_DESTINATION, toInventoryDraft } from "@/features/inventories/utils";
+import ItemDetailsSheet from "@/features/items/components/ItemDetailsSheet";
+import ResourceSearch from "@/features/items/components/ResourceSearch";
+import ResourceExchangeMenu from "@/features/items/exchange/ResourceExchangeMenu";
+import { useItemEditor } from "@/features/items/hooks/useItemEditor";
+import { useResourceSearch } from "@/features/items/hooks/useResourceSearch";
+import { formatQuantity } from "@/features/items/utils";
 import ResourceConnectionDialogs from "@/features/spaces/components/ResourceConnectionDialogs";
+import { useResourceAccent } from "@/features/spaces/hooks/useResourceAccent";
 import { useResourceConnections } from "@/features/spaces/hooks/useResourceConnections";
-import ResourceMenu, { useResourceAccent } from "@/features/spaces/components/ResourceMenu";
-import { usePinnedResources } from "@/context/PinnedResourcesContext";
-
-import { useScreenActions } from "@/context/MenuContext";
 import { useConfirmation } from "@/hooks/useConfirmation";
-
+import { AddToListIcon, InventoryIcon, MoveIcon, RemoveIcon, SelectAllIcon } from "@/icons";
 import { getErrorMessage } from "@/lib/errors";
-
 import { useTheme } from "@/theme/styles";
 import { spacing } from "@/theme/tokens";
 
@@ -76,7 +71,7 @@ export default function InventoryScreen() {
     updateItem,
     createItem: persistItem,
     importItems,
-    removeItem: deleteItem,
+    deleteItem,
     moveItems,
     removeItems,
     updateLink: persistLink,
@@ -84,14 +79,24 @@ export default function InventoryScreen() {
     restockItem,
   } = inventoryState;
 
-  const navigationBusy = mutating;
-
   const folders = useInventoryFolders(inventoryState);
   const { activeFolder, visibleItems, rootItems } = folders;
 
+  const pins = usePinnedResources();
+  const { searchOpen, openSearch, closeSearch } = useResourceSearch(resetScroll);
+
+  const [focusedItemId, setFocusedItemId] = useState<string | null>(null);
+  const [lowStockOpen, setLowStockOpen] = useState(false);
   const [selectedIds, setSelectedIds] = useState<Set<string> | null>(null);
+  const [bulkMoveOpen, setBulkMoveOpen] = useState(false);
+  const [bulkMoveError, setBulkMoveError] = useState<string | null>(null);
+  const bulkMoving = useRef(false);
+
+  const focusedItem = inventory?.items.find((item) => item.id === focusedItemId) ?? null;
   const selecting = selectedIds !== null;
   const selectedItems = visibleItems.filter((item) => selectedIds?.has(item.id));
+  const moveDestinations = folderDestinations(inventory?.folders ?? [], folders.currentFolderId);
+
   useFocusEffect(
     useCallback(() => {
       setSelectedIds(null);
@@ -99,21 +104,6 @@ export default function InventoryScreen() {
       setBulkMoveError(null);
     }, [inventoryId, folders.currentFolderId]),
   );
-
-  const { searchOpen, openSearch, closeSearch } = useResourceSearch(resetScroll);
-
-  const [exchange, setExchange] = useState<"import" | "export" | null>(null);
-  const [bulkMoveOpen, setBulkMoveOpen] = useState(false);
-  const [bulkMoveError, setBulkMoveError] = useState<string | null>(null);
-  const bulkMoving = useRef(false);
-  const moveDestinations = [
-    { id: "root", label: "Inventory root" },
-    ...(inventory?.folders ?? []).map((folder) => ({ id: folder.id, label: folder.name })),
-  ].filter((option) => option.id !== (folders.currentFolderId ?? "root"));
-
-  const pins = usePinnedResources();
-  const [focusedItemId, setFocusedItemId] = useState<string | null>(null);
-  const focusedItem = inventory?.items.find((item) => item.id === focusedItemId) ?? null;
 
   const editor = useItemEditor({
     disabled: busy || !inventory,
@@ -140,7 +130,6 @@ export default function InventoryScreen() {
 
   const totalItems = inventory?.items.length ?? 0;
 
-  const [lowStockOpen, setLowStockOpen] = useState(false);
   const lowStockItems = inventory?.items.filter(isLowStock) ?? [];
   const lowStockCount = lowStockItems.length;
   const stockSummary = (
@@ -226,7 +215,7 @@ export default function InventoryScreen() {
     try {
       const ids = selectedItems.map((item) => item.id);
 
-      await moveItems(ids, destinationId === "root" ? null : destinationId);
+      await moveItems(ids, destinationId === ROOT_DESTINATION ? null : destinationId);
 
       setBulkMoveOpen(false);
       cancelSelection();
@@ -247,73 +236,22 @@ export default function InventoryScreen() {
   }
 
   function renderItemsHeading(items: InventoryItem[], folderId: string | null) {
-    if (selecting && folderId === folders.currentFolderId) {
-      if (selecting && folderId === folders.currentFolderId) {
-        const unavailable = busy || selectedItems.length === 0;
-        const moveDisabled = unavailable || moveDestinations.length === 0;
-
-        return (
-          <View style={sharedStyles.section}>
-            <SectionHeading
-              title={`${selectedItems.length} selected`}
-              action={
-                <View style={sharedStyles.rowMedium}>
-                  <Pressable disabled={busy} onPress={toggleSelectAll}>
-                    <Text style={sharedStyles.actionText}>{selectedItems.length === items.length ? "Deselect all" : "Select all"}</Text>
-                  </Pressable>
-
-                  <Pressable disabled={busy} onPress={cancelSelection}>
-                    <Text style={sharedStyles.dangerText}>Cancel</Text>
-                  </Pressable>
-                </View>
-              }
-            />
-
-            <Animated.View
-              entering={FadeInDown.duration(180).withInitialValues({ opacity: 0, transform: [{ translateY: 6 }] })}
-              style={sharedStyles.rowSmall}
-            >
-              <Pressable
-                disabled={moveDisabled}
-                onPress={() => {
-                  setBulkMoveError(null);
-                  setBulkMoveOpen(true);
-                }}
-                style={[
-                  sharedStyles.button,
-                  sharedStyles.rowSmall,
-                  sharedStyles.outline,
-                  { flex: 1, backgroundColor: colors.spaceSurface },
-                  moveDisabled && sharedStyles.disabled,
-                ]}
-              >
-                <MoveIcon width={20} height={20} color={colors.secondary} />
-
-                <Text style={sharedStyles.actionText}>Move</Text>
-              </Pressable>
-
-              <Pressable
-                disabled={unavailable}
-                onPress={() => bulkRemoval.open(selectedItems.map((item) => item.id))}
-                style={[
-                  sharedStyles.button,
-                  sharedStyles.rowSmall,
-                  sharedStyles.outline,
-                  { flex: 1, backgroundColor: colors.dangerSurface },
-                  unavailable && sharedStyles.disabled,
-                ]}
-              >
-                <TrashIcon width={20} height={20} color={colors.danger} />
-
-                <Text style={sharedStyles.dangerText}>Remove</Text>
-              </Pressable>
-            </Animated.View>
-          </View>
-        );
-      }
-    }
-
-    return <SectionHeading title="Items" count={items.length} />;
+    if (!selecting || folderId !== folders.currentFolderId) return <SectionHeading title="Items" count={items.length} />;
+    return (
+      <InventorySelectionBar
+        busy={busy}
+        selectedCount={selectedItems.length}
+        totalCount={items.length}
+        canMove={moveDestinations.length > 0}
+        onToggleAll={toggleSelectAll}
+        onCancel={cancelSelection}
+        onMove={() => {
+          setBulkMoveError(null);
+          setBulkMoveOpen(true);
+        }}
+        onRemove={() => bulkRemoval.open(selectedItems.map((item) => item.id))}
+      />
+    );
   }
 
   function renderItems(items: InventoryItem[], ref: typeof scrollRef, folderId: string | null) {
@@ -383,21 +321,13 @@ export default function InventoryScreen() {
               <View style={sharedStyles.iconTarget} />
             ) : (
               inventory && (
-                <ResourceMenu
-                  resource={{ id: inventory.id, name: inventory.name, space_id: inventory.space_id, type: "inventory" }}
+                <ResourceExchangeMenu
+                  key={inventory.id}
+                  type="inventory"
+                  resource={inventory}
+                  onImport={importItems}
+                  disabled={busy || selecting || !!activeFolder}
                   actions={[
-                    {
-                      label: "Import items",
-                      icon: <AddIcon width={20} height={20} color={colors.primary} />,
-                      disabled: busy || selecting || !!activeFolder,
-                      onPress: () => setExchange("import"),
-                    },
-                    {
-                      label: "Export items",
-                      icon: <ShareIcon width={20} height={20} color={colors.muted} />,
-                      disabled: busy || selecting || !!activeFolder || inventory.items.length === 0,
-                      onPress: () => setExchange("export"),
-                    },
                     {
                       label: "Select items",
                       icon: <SelectAllIcon width={20} height={20} color={colors.secondary} />,
@@ -427,29 +357,6 @@ export default function InventoryScreen() {
           }
           collapseProgress={collapseProgress}
         />
-
-        {inventory && exchange === "import" && (
-          <ImportDialog
-            key={inventory.id}
-            resourceType="inventory"
-            existingNames={inventory.items.map((item) => item.name)}
-            folders={inventory.folders}
-            disabled={busy}
-            onImport={importItems}
-            onClose={() => setExchange(null)}
-          />
-        )}
-        {inventory && exchange === "export" && (
-          <ExportDialog
-            key={inventory.id}
-            resourceType="inventory"
-            name={inventory.name}
-            items={inventory.items}
-            folders={inventory.folders}
-            disabled={busy}
-            onClose={() => setExchange(null)}
-          />
-        )}
 
         <LowStockDialog
           visible={lowStockOpen}
@@ -627,7 +534,7 @@ export default function InventoryScreen() {
                       name={folder.name}
                       itemCount={inventory.items.filter((item) => item.folder_id === folder.id).length}
                       reorderable={inventory.folders.length > 1 && !busy && !selecting && !activeFolder}
-                      navigationDisabled={navigationBusy || !!activeFolder}
+                      navigationDisabled={mutating || !!activeFolder}
                       onOpen={() => folders.openFolder(folder.id)}
                     />
                   )}
@@ -652,7 +559,7 @@ export default function InventoryScreen() {
             itemCount={visibleItems.length}
             scrollRef={folderScrollRef}
             busy={busy}
-            navigationDisabled={navigationBusy}
+            navigationDisabled={mutating}
             selecting={selecting}
             onSelectItems={startSelection}
             onAdd={() => editor.open()}

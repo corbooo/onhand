@@ -4,7 +4,8 @@ from fastapi import HTTPException
 from psycopg import sql
 
 from core.database import get_connection
-from core.permissions import RESOURCE_TABLES, SPACE_ACCESS_CONDITION, ResourceType, get_accessible_resource_space_id, lock_accessible_resource
+from core.permissions import RESOURCE_TABLES, SPACE_ACCESS_CONDITION, get_accessible_resource_space_id, lock_accessible_resource
+from schemas import ResourceType
 from services.catalog import detach_catalog_component
 
 # Match by type as well as ID because lists and inventories have separate primary keys.
@@ -70,10 +71,7 @@ def rename_resource(resource_type: ResourceType, resource_id: UUID, user_id: UUI
 def lock_space_resources(cursor, space_id: UUID) -> None:
     # Match, unlink and delete can affect several resources; use the same lock order.
     for table in ("lists", "inventories"):
-        cursor.execute(
-            sql.SQL("SELECT id FROM {} WHERE space_id = %s ORDER BY id FOR UPDATE").format(sql.Identifier("public", table)),
-            (space_id,),
-        )
+        cursor.execute(sql.SQL("SELECT id FROM {} WHERE space_id = %s ORDER BY id FOR UPDATE").format(sql.Identifier("public", table)), (space_id,))
         cursor.fetchall()
 
 
@@ -95,9 +93,10 @@ def resource_graph(cursor, space_id: UUID) -> dict:
     cursor.execute("SELECT list_id, inventory_id FROM public.resource_links WHERE space_id = %s", (space_id,))
     graph = {}
     for row in cursor.fetchall():
-        a, b = ("list", row["list_id"]), ("inventory", row["inventory_id"])
-        graph.setdefault(a, set()).add(b)
-        graph.setdefault(b, set()).add(a)
+        list_node = ("list", row["list_id"])
+        inventory_node = ("inventory", row["inventory_id"])
+        graph.setdefault(list_node, set()).add(inventory_node)
+        graph.setdefault(inventory_node, set()).add(list_node)
     return graph
 
 
@@ -113,11 +112,7 @@ def component(graph: dict, start: tuple) -> set:
 
 
 def detach_component(cursor, space_id: UUID, nodes: set) -> None:
-    detach_catalog_component(
-        cursor, space_id,
-        [id for kind, id in nodes if kind == "list"],
-        [id for kind, id in nodes if kind == "inventory"],
-    )
+    detach_catalog_component(cursor, space_id, [id for kind, id in nodes if kind == "list"], [id for kind, id in nodes if kind == "inventory"])
 
 
 def set_resource_link(list_id: UUID, inventory_id: UUID, user_id: UUID, *, linked: bool) -> None:
@@ -135,10 +130,7 @@ def set_resource_link(list_id: UUID, inventory_id: UUID, user_id: UUID, *, linke
                 )
                 return
 
-            cursor.execute(
-                "DELETE FROM public.resource_links WHERE list_id = %s AND inventory_id = %s",
-                (list_id, inventory_id),
-            )
+            cursor.execute("DELETE FROM public.resource_links WHERE list_id = %s AND inventory_id = %s", (list_id, inventory_id))
             if cursor.rowcount:
                 nodes = component(resource_graph(cursor, space_id), ("inventory", inventory_id))
                 if ("list", list_id) not in nodes:

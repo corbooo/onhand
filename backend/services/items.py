@@ -1,12 +1,36 @@
+from collections.abc import Callable, Iterable
 from decimal import Decimal
+from typing import TypeVar
 from uuid import UUID
 
 from fastapi import HTTPException
 from psycopg import Cursor
 from psycopg.rows import DictRow
 
-from schemas import InventoryItemCreateRequest, ListItemCreateRequest
+from schemas import InventoryItemCreateRequest, InventoryItemUpdate, ListItemCreateRequest, ListItemUpdate
 from services.catalog import resolve_item_for_creation
+
+Entry = TypeVar("Entry")
+
+
+def item_changes(data: ListItemUpdate | InventoryItemUpdate) -> dict:
+    changes = data.model_dump(exclude_unset=True)
+    if not changes:
+        raise HTTPException(422, "No fields to update")
+    if "name" in changes and changes["name"] is None:
+        raise HTTPException(422, "Name cannot be blank")
+    return changes
+
+
+def import_entries(items: Iterable[Entry], create_entry: Callable[[Entry], DictRow]) -> list[DictRow]:
+    # Propagate errors so the caller's transaction rolls back the entire batch.
+    entries = []
+    for index, item in enumerate(items, start=1):
+        try:
+            entries.append(create_entry(item))
+        except HTTPException as exc:
+            raise HTTPException(exc.status_code, f"Item {index}: {exc.detail}", headers=exc.headers) from exc
+    return entries
 
 
 def insert_list_entry(
@@ -107,15 +131,7 @@ def create_list_entry(
 ) -> DictRow:
     item_id = resolve_item_for_creation(cursor, "list", list_id, space_id=space_id, name=data.name, catalog_id=data.catalog_id)
     entry = insert_list_entry(
-        cursor,
-        list_id,
-        space_id,
-        item_id,
-        quantity=data.quantity,
-        unit=(data.unit or "").strip() or None,
-        notes=(data.notes or "").strip() or None,
-        checked=checked,
-        saved_for_later=saved_for_later,
+        cursor, list_id, space_id, item_id, quantity=data.quantity, unit=data.unit, notes=data.notes, checked=checked, saved_for_later=saved_for_later
     )
 
     return {**entry, "name": data.name}
@@ -130,8 +146,8 @@ def create_inventory_entry(cursor: Cursor[DictRow], inventory_id: UUID, space_id
         space_id,
         item_id,
         quantity=data.quantity,
-        unit=(data.unit or "").strip() or None,
-        notes=(data.notes or "").strip() or None,
+        unit=data.unit,
+        notes=data.notes,
         low_stock_threshold=data.low_stock_threshold,
         folder_id=data.folder_id,
     )

@@ -2,19 +2,26 @@ import subprocess
 from io import BytesIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from time import monotonic
 
 from PIL import Image, ImageOps, ImageStat
 
+MAX_IMAGE_PIXELS = 20_000_000
+OCR_TIMEOUT = 15
+
 
 def recognize_text(image_path: str | Path) -> str:
-    result = subprocess.run(
-        ["tesseract", str(image_path), "stdout", "--psm", "6"], capture_output=True, text=True, encoding="utf-8", check=True, timeout=15
-    )
-
-    return result.stdout.strip()
-
-
-MAX_IMAGE_PIXELS = 20_000_000
+    deadline = monotonic() + OCR_TIMEOUT
+    command = ["tesseract", str(image_path), "stdout", "--psm", "6"]
+    # Keep clean scans fast. Local thresholding can recover text in a shadow.
+    for options in ([], ["-c", "thresholding_method=2"]):
+        remaining = deadline - monotonic()
+        if remaining <= 0:
+            raise subprocess.TimeoutExpired(command, OCR_TIMEOUT)
+        result = subprocess.run(command + options, capture_output=True, text=True, encoding="utf-8", check=True, timeout=remaining)
+        if text := result.stdout.strip():
+            return text
+    return ""
 
 
 def prepare_image(image: Image.Image) -> Image.Image:
@@ -50,6 +57,6 @@ def recognize_photo(data: bytes) -> str:
     with clean, TemporaryDirectory() as directory:
         path = Path(directory) / "photo.png"
 
-        clean.save(path)
+        ImageOps.expand(clean, border=12, fill=255).save(path)
 
         return recognize_text(path)

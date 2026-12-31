@@ -1,8 +1,7 @@
-import { usePreferences } from "@/context/PreferencesContext";
 import { Text } from "react-native";
 
+import { usePreferences } from "@/context/PreferencesContext";
 import { formatQuantity } from "@/features/items/utils";
-
 import { useTheme } from "@/theme/styles";
 
 type ItemQuantityProps = { quantity: number | null; unit: string | null };

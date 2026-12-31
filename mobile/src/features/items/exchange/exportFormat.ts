@@ -10,7 +10,7 @@ export type ExportFormat = "text" | "csv";
 export type TextExportOrder = "quantity-first" | "name-first" | "quantity-name";
 export type TextExportOptions = { order: TextExportOrder; separator: ItemSeparator; includeQuantity: boolean; includeUnit: boolean };
 export type TableExportOptions = { delimiter: Delimiter; fields: Field[] };
-export type ExportOptions = { text?: TextExportOptions; table?: TableExportOptions };
+type ExportOptions = { text?: TextExportOptions; table?: TableExportOptions };
 
 export const defaultTextExport: TextExportOptions = { order: "quantity-first", separator: "lines", includeQuantity: true, includeUnit: true };
 export function defaultTableExport(type: ResourceType): TableExportOptions {
@@ -19,7 +19,7 @@ export function defaultTableExport(type: ResourceType): TableExportOptions {
 
 type ExportItem = ListItem | InventoryItem;
 
-function fieldValues(item: ExportItem, folders: InventoryFolder[]): Record<Field, string | number | null> {
+function fieldValues(item: ExportItem, folderNames: Map<string, string>): Record<Field, string | number | null> {
   return {
     name: item.name,
     quantity: item.quantity,
@@ -27,7 +27,7 @@ function fieldValues(item: ExportItem, folders: InventoryFolder[]): Record<Field
     notes: item.notes,
     status: "checked" in item ? (item.saved_for_later ? "saved_for_later" : item.checked ? "checked" : "remaining") : null,
     threshold: "low_stock_threshold" in item ? item.low_stock_threshold : null,
-    folder: "folder_id" in item ? (folders.find((folder) => folder.id === item.folder_id)?.name ?? null) : null,
+    folder: "folder_id" in item ? (item.folder_id ? (folderNames.get(item.folder_id) ?? null) : null) : null,
   };
 }
 
@@ -60,13 +60,14 @@ export function exportItems(
 ): string {
   if (format === "text") return exportText(items, options.text ?? defaultTextExport);
   const { delimiter, fields } = options.table ?? defaultTableExport(type);
+  const folderNames = new Map(folders.map(({ id, name }) => [id, name]));
   const validFields = new Set(importFields(type));
   const selected = [...new Set(fields)].filter((field) => validFields.has(field));
   if (!selected.includes("name")) selected.unshift("name");
   return [
     selected.map((field) => fieldHeaders[field]).join(delimiter),
     ...items.map((item) => {
-      const values = fieldValues(item, folders);
+      const values = fieldValues(item, folderNames);
       return selected.map((field) => csvCell(values[field])).join(delimiter);
     }),
   ].join("\r\n");

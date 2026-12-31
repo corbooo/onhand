@@ -2,7 +2,6 @@ import { Pressable, Text } from "react-native";
 import { useRouter } from "expo-router";
 
 import { BackIcon } from "@/icons";
-
 import { useTheme } from "@/theme/styles";
 
 type SpaceBackButtonProps = { spaceId?: string; onBack?: () => void };

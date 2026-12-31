@@ -1,5 +1,6 @@
 import { Pressable, Text, View } from "react-native";
 import Animated, { FadeIn } from "react-native-reanimated";
+
 import { SyncErrorIcon, SyncIcon } from "@/icons";
 import { useTheme } from "@/theme/styles";
 import { spacing } from "@/theme/tokens";

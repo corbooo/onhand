@@ -1,19 +1,17 @@
 import type { ReactNode } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
-import type { LayoutChangeEvent } from "react-native";
-
-import { SearchIcon } from "@/icons";
+import { Pressable, StyleSheet, Text, View, type LayoutChangeEvent } from "react-native";
 
 import ResourceHelp from "@/components/ui/ResourceHelp";
-
+import { SearchIcon } from "@/icons";
 import { createThemedStyles, useTheme } from "@/theme/styles";
 import { spacing } from "@/theme/tokens";
+import type { ResourceType } from "@/types/resources";
 
 type ResourceHeaderProps = {
   icon: ReactNode;
   spaceName: string;
   title: string;
-  resourceType?: "list" | "inventory";
+  resourceType?: ResourceType;
   dimmed?: boolean;
   onSearch?: () => void;
   onLayout?: (event: LayoutChangeEvent) => void;

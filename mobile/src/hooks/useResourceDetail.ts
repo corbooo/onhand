@@ -1,22 +1,21 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { useAuth } from "@/context/AuthContext";
-
 import { useCacheRevision } from "@/hooks/useCacheRevision";
 import { useRealtimeRead } from "@/hooks/useRealtimeRead";
-
 import { shouldReconcileMutation } from "@/lib/api";
-import { cacheKeys, writeCache, getCacheRevision } from "@/lib/cache";
+import { cacheKeys, getCacheRevision, writeCache } from "@/lib/cache";
 import { startCachedRead, type CachedReadState } from "@/lib/cachedRead";
 import { reorderSubset } from "@/lib/reorder";
 import { supabase } from "@/lib/supabase";
+import type { ResourceType } from "@/types/resources";
 
 type ResourceResult<T> = CachedReadState<T> & { scope: string };
 
 export function useResourceDetail<Item extends { id: string }, T extends { id: string; items: Item[] }>(
   resourceId: string | undefined,
   loadResource: (id: string) => Promise<T>,
-  resourceType: "list" | "inventory",
+  resourceType: ResourceType,
 ) {
   const { session, loading: authLoading } = useAuth();
   const userId = session?.user.id;
@@ -176,6 +175,13 @@ export function useResourceDetail<Item extends { id: string }, T extends { id: s
     );
   }
 
+  function appendImportedItems(loadItems: (id: string) => Promise<Item[]>) {
+    return mutate(async (current) => {
+      const imported = await loadItems(current.id);
+      return { ...current, items: [...current.items, ...imported] };
+    });
+  }
+
   function removeResourceItem(itemId: string, remove: (current: T) => Promise<void>) {
     function withoutItem(current: T): T {
       return { ...current, items: current.items.filter((item) => item.id !== itemId) };
@@ -270,6 +276,7 @@ export function useResourceDetail<Item extends { id: string }, T extends { id: s
     pendingItemIds,
     mutate,
     insertItem,
+    appendImportedItems,
     removeResourceItem,
     reorderResourceItems,
     mutateItem,

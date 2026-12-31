@@ -1,18 +1,15 @@
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
-import { DialogFrame, DialogCancel } from "@/components/dialogs/Dialog";
+import { DialogCancel, DialogFrame } from "@/components/dialogs/Dialog";
 import MessageDialog from "@/components/dialogs/MessageDialog";
 import SelectionDialog from "@/components/dialogs/SelectionDialog";
 import InventoryMatchDialog from "@/features/inventories/components/InventoryMatchDialog";
-
-import { AddIcon, InventoryIcon, LinkIcon, ListIcon, UnlinkIcon } from "@/icons";
-
 import type { ItemMatch } from "@/features/items/types";
 import type { useResourceConnections } from "@/features/spaces/hooks/useResourceConnections";
-import type { ResourceType } from "@/types/resources";
-
+import { AddIcon, InventoryIcon, LinkIcon, ListIcon, UnlinkIcon } from "@/icons";
 import { createThemedStyles, useTheme } from "@/theme/styles";
 import { layout, radius, spacing } from "@/theme/tokens";
+import type { ResourceType } from "@/types/resources";
 
 type Props = {
   resourceId: string;

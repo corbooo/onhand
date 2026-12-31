@@ -64,6 +64,7 @@ Use a separate local database and test accounts, not production credentials.
 
 - Node.js and npm compatible with the committed Expo dependencies.
 - Python 3.13 (development target).
+- For photo import, install Tesseract 5 and English language data on the machine running FastAPI. Check `tesseract --version` and `tesseract --list-langs` in that environment. Phones need no OCR software.
 - Docker Desktop or another compatible Docker environment.
 - VS Code, a browser, and optionally a physical device or emulator.
 
@@ -184,7 +185,8 @@ onhand/
     services/          Reusable database operations and application logic
       resources.py     Resource creation, rename and deletion
       catalog.py       Shared item names, matching and suggestions
-      items.py         List and inventory entry creation
+      items.py         Item changes, batch imports and entry creation
+      ocr.py           Image preparation and text recognition
       transfers.py     Linked-resource item transfers
       reorder.py       Shared ordering operations
       invitations.py   Invitation code generation and hashing
@@ -198,7 +200,8 @@ onhand/
       app/             Expo Router screens and layouts
       components/      Shared UI, navigation and dialogs
       context/         Authentication, Realtime and screen actions
-      features/        Lists, inventories and spaces
+      features/        Lists, inventories, shared items and spaces
+        items/exchange/  File I/O, text and table formats, import review and export dialogs
       hooks/           Shared read, mutation and lifecycle logic
       lib/             API, storage, cache, retry and utilities
       theme/           Colors, tokens and shared styles
@@ -211,6 +214,12 @@ onhand/
     migrations/        Forward-only database changes
 ```
 
+### Organizing changes
+
+Keep navigation and screen composition in routes. Put behavior used by both lists and inventories in the shared item feature or the resource hook that owns that behavior. Keep feature-specific API calls and validation with their feature. Reuse the resource type in `mobile/src/types/resources.ts` and `backend/schemas.py`.
+
+In TypeScript, group external imports, project aliases and relative imports separately. Keep side-effect imports in initialization order. Group state and refs by workflow, derive display values from them and keep handlers near the workflow they serve. Run Prettier and Ruff before committing.
+
 ### Example: updating an inventory item
 
 The inventory screen collects input. Inventory utilities validate the draft, `useInventory` and `useResourceDetail` manage the optimistic mutation, and the feature API sends an HTTP request. FastAPI verifies access and updates PostgreSQL. A successful response updates the UI and cache. Database triggers send change notifications to connected authorized clients, which refresh their data.
@@ -222,6 +231,7 @@ From `mobile/`:
 ```sh
 npm run format
 npm run check
+npm run test:exchange
 npx expo-doctor
 npx knip
 npm audit
@@ -290,7 +300,14 @@ Each request may contain 1–200 items, subject to the existing 128 KiB request 
 
 List rows may specify `checked` or `saved_for_later` (both default to false, and they cannot both be true). Inventory rows may specify `low_stock_threshold` with a quantity, and `folder_id` for an existing folder in the target inventory. Optional catalog IDs follow the ordinary creation rules. Same-name items are added separately; no quantity merging, matching or replacement is performed automatically. As with ordinary creation, refresh after uncertain writes before retrying an import.
 
-The API accepts structured JSON only. File parsing, column mapping, duplicate review and the import/export interface will be handled by the client in a later step. No database migration is required.
+### Moving items between OnHand and files
+
+Open a list or inventory and use its top menu.
+
+- **Import items** accepts pasted text, a UTF-8 TXT, CSV or TSV file up to 256 KiB, a photo or a camera capture. Save Excel workbooks as CSV first. Check the first row and column assignments, then edit the preview before confirming. Possible duplicates are skipped initially. Match inventory folders to existing folders in the destination.
+- **Export items** saves to a chosen folder on mobile or downloads through the browser. Copy text and file sharing are also available where supported. Use CSV or TSV for a round trip with all columns. Plain text prioritizes readability and omits notes, sections, folders and thresholds. An item export does not back up account data or links.
+
+The client parses files locally. Photos go to the authenticated `POST /imports/photo` endpoint, which accepts JPEG, PNG and WebP up to 8 MiB and 20 megapixels. The server uses a temporary image and retries blank scans with adaptive thresholding within the same 15-second OCR budget. Only the confirmed item batch is written to the database. Check quantities and units carefully, especially for handwriting and uneven lighting.
 
 ## Database migrations
 
@@ -330,6 +347,7 @@ Never run `db reset` on production. Git merges do not apply database migrations 
 3. Verify production database backup, pending migrations, role permissions, TLS settings, and the EAS/Render environment configuration. Arrange a maintenance window. The connected-resource release changes list quantities from text to numbers and preserves the old text as notes. Older APKs are not compatible; users should stop editing before migration and upgrade before resuming. Apply reviewed migrations and deploy the matching backend promptly.
 4. Verify production `/health`, `/ready`, existing account access, and the expected migrated data. Test new features using disposable resources and accounts.
 5. Install over the existing app on a test phone without uninstalling it. Verify version, account/session continuity, all main workflows, restart behavior, cached data and collaboration before distributing the APK.
+6. Scan a printed sample with the hosted API. The readiness check alone does not exercise Tesseract. Save a CSV twice in a writable folder and cancel once. Check both files, then import one into a disposable resource. Verify the first and last rows, quantities, notes, sections and folder assignments.
 
 The user-facing version is `expo.version` in `mobile/app.json`; keep the npm package version aligned. EAS manages the remote build number and auto-increments preview and production builds. Preserve the Android package name and signing key for in-place updates. Internal preview APKs do not require a running Expo development server.
 

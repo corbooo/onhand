@@ -1,16 +1,14 @@
 import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from "react";
 import { BackHandler, Pressable, StyleSheet, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { usePathname } from "expo-router";
 import { BlurTargetView, BlurView } from "expo-blur";
+import { usePathname } from "expo-router";
 import Animated, { FadeIn } from "react-native-reanimated";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import AddMenu from "@/components/navigation/AddMenu";
 import ExpandableMenu from "@/components/navigation/ExpandableMenu";
-
-import { usePreferences } from "@/context/PreferencesContext";
 import { useMenu, type MenuAction } from "@/context/MenuContext";
-
+import { usePreferences } from "@/context/PreferencesContext";
 import { createThemedStyles, useTheme } from "@/theme/styles";
 import { navigation, spacing } from "@/theme/tokens";
 

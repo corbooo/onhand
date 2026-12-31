@@ -1,8 +1,8 @@
 import { useEffect } from "react";
-import Animated, { useSharedValue, useAnimatedStyle, withDelay, withTiming, cancelAnimation } from "react-native-reanimated";
 import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
+import Animated, { cancelAnimation, useAnimatedStyle, useSharedValue, withDelay, withTiming } from "react-native-reanimated";
 
-import { SyncIcon, SyncErrorIcon } from "@/icons";
+import { SyncErrorIcon, SyncIcon } from "@/icons";
 import { createThemedStyles, useTheme } from "@/theme/styles";
 import { spacing } from "@/theme/tokens";
 

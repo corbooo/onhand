@@ -1,21 +1,19 @@
 import { confirmInventoryItemMatch, setResourceLink } from "@/features/inventories/api";
-import { useResourceDetail } from "@/hooks/useResourceDetail";
-
-import {
-  createListItem,
-  importListItems,
-  deleteListItem,
-  getListDetail,
-  updateListItem,
-  restoreListSection,
-  deleteListSection,
-  reorderListItems,
-  transferListItems,
-} from "@/features/lists/api";
-
 import type { ListImportItem } from "@/features/items/exchange/format";
 import type { ItemMatch } from "@/features/items/types";
-import type { ListItem, ListDetail, ListItemChanges, ListItemInput, ListItemSection } from "@/features/lists/types";
+import {
+  createListItem,
+  deleteListItem,
+  deleteListSection,
+  getListDetail,
+  importListItems,
+  reorderListItems,
+  restoreListSection,
+  transferListItems,
+  updateListItem,
+} from "@/features/lists/api";
+import type { ListDetail, ListItem, ListItemChanges, ListItemInput, ListItemSection } from "@/features/lists/types";
+import { useResourceDetail } from "@/hooks/useResourceDetail";
 
 export function useList(listId: string | undefined) {
   const {
@@ -25,6 +23,7 @@ export function useList(listId: string | undefined) {
     pendingItemIds,
     mutate,
     insertItem,
+    appendImportedItems,
     removeResourceItem,
     reorderResourceItems,
     mutateItem,
@@ -35,10 +34,7 @@ export function useList(listId: string | undefined) {
   }
 
   function importItems(items: ListImportItem[]) {
-    return mutate(async (current) => {
-      const imported = await importListItems(current.id, items);
-      return { ...current, items: [...current.items, ...imported] };
-    });
+    return appendImportedItems((id) => importListItems(id, items));
   }
 
   function updateItem(itemId: string, changes: ListItemChanges) {

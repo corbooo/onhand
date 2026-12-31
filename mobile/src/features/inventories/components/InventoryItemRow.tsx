@@ -1,12 +1,9 @@
 import { StyleSheet, Text, View } from "react-native";
 
-import { CheckmarkIcon } from "@/icons";
-
-import ItemRowBody from "@/features/items/components/ItemRowBody";
-import ItemQuantity from "@/features/items/components/ItemQuantity";
-
 import { usePreferences } from "@/context/PreferencesContext";
-
+import ItemQuantity from "@/features/items/components/ItemQuantity";
+import ItemRowBody from "@/features/items/components/ItemRowBody";
+import { CheckmarkIcon } from "@/icons";
 import { createThemedStyles, useTheme } from "@/theme/styles";
 import { itemRowDensity, radius, spacing } from "@/theme/tokens";
 

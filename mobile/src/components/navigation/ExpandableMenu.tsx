@@ -1,15 +1,13 @@
 import { useEffect, useRef, useState, type ComponentRef, type RefObject } from "react";
 import { Animated, BackHandler, Easing, Platform, Pressable, StyleSheet, Text, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { usePathname, useRouter } from "expo-router";
 import { BlurView } from "expo-blur";
+import { usePathname, useRouter } from "expo-router";
 import Reanimated, { FadeIn, FadeOut } from "react-native-reanimated";
-
-import { AddIcon, CloseIcon, HomeIcon, LinkIcon, MenuIcon, SettingsIcon, SpacesIcon } from "@/icons";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { MenuAction } from "@/context/MenuContext";
 import { usePreferences } from "@/context/PreferencesContext";
-
+import { AddIcon, CloseIcon, HomeIcon, LinkIcon, MenuIcon, SettingsIcon, SpacesIcon } from "@/icons";
 import { createThemedStyles, useTheme } from "@/theme/styles";
 import { navigation, radius, spacing } from "@/theme/tokens";
 

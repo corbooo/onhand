@@ -1,27 +1,24 @@
-import { useResourceDetail } from "@/hooks/useResourceDetail";
-import { reorderSubset } from "@/lib/reorder";
-
 import {
+  confirmInventoryItemMatch,
+  createInventoryFolder,
   createInventoryItem,
-  importInventoryItems,
+  deleteInventoryFolder,
   deleteInventoryItem,
+  deleteInventoryItems,
   getInventoryDetail,
+  importInventoryItems,
+  moveInventoryItems,
+  renameInventoryFolder,
+  reorderInventoryFolders,
   reorderInventoryItems,
+  restockInventoryItem,
   setResourceLink,
   updateInventoryItem,
-  createInventoryFolder,
-  renameInventoryFolder,
-  deleteInventoryFolder,
-  reorderInventoryFolders,
-  confirmInventoryItemMatch,
-  restockInventoryItem,
-  moveInventoryItems,
-  deleteInventoryItems,
 } from "@/features/inventories/api";
-
-import type { InventoryDetail, InventoryItem, InventoryItemInput, InventoryItemChanges } from "@/features/inventories/types";
-
+import type { InventoryDetail, InventoryItem, InventoryItemChanges, InventoryItemInput } from "@/features/inventories/types";
 import type { ItemMatch } from "@/features/items/types";
+import { useResourceDetail } from "@/hooks/useResourceDetail";
+import { reorderSubset } from "@/lib/reorder";
 
 export function useInventory(inventoryId: string | undefined) {
   const {
@@ -30,15 +27,19 @@ export function useInventory(inventoryId: string | undefined) {
     mutate,
     mutateItem,
     insertItem,
+    appendImportedItems,
     removeResourceItem,
     reorderResourceItems,
   } = useResourceDetail<InventoryItem, InventoryDetail>(inventoryId, getInventoryDetail, "inventory");
 
+  function createItem(input: InventoryItemInput, catalogId?: string) {
+    return insertItem({ id: "pending", ...input, folder_id: input.folder_id ?? null }, (current) =>
+      createInventoryItem(current.id, input, catalogId),
+    );
+  }
+
   function importItems(items: InventoryItemInput[]) {
-    return mutate(async (current) => {
-      const imported = await importInventoryItems(current.id, items);
-      return { ...current, items: [...current.items, ...imported] };
-    });
+    return appendImportedItems((id) => importInventoryItems(id, items));
   }
 
   function updateItem(itemId: string, changes: InventoryItemChanges) {
@@ -49,13 +50,7 @@ export function useInventory(inventoryId: string | undefined) {
     );
   }
 
-  function createItem(input: InventoryItemInput, catalogId?: string) {
-    return insertItem({ id: "pending", ...input, folder_id: input.folder_id ?? null }, (current) =>
-      createInventoryItem(current.id, input, catalogId),
-    );
-  }
-
-  function removeItem(itemId: string) {
+  function deleteItem(itemId: string) {
     return removeResourceItem(itemId, (current) => deleteInventoryItem(current.id, itemId));
   }
 
@@ -155,7 +150,7 @@ export function useInventory(inventoryId: string | undefined) {
     updateItem,
     createItem,
     importItems,
-    removeItem,
+    deleteItem,
     moveItems,
     removeItems,
     reorderItems,

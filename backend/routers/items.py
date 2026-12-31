@@ -4,8 +4,8 @@ from fastapi import APIRouter, Depends, Query
 
 from core.auth import get_current_user_id
 from core.database import get_connection
-from core.permissions import ResourceType, get_accessible_resource_space_id
-from schemas import ItemSuggestion
+from core.permissions import get_accessible_resource_space_id
+from schemas import ItemSuggestion, ResourceType
 from services.catalog import find_item_suggestions
 
 router = APIRouter(tags=["Items"])

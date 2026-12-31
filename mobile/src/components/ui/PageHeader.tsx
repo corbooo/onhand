@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
-import { Text, View } from "react-native";
-import type { LayoutChangeEvent } from "react-native";
+import { Text, View, type LayoutChangeEvent } from "react-native";
 
 import { useTheme } from "@/theme/styles";
 

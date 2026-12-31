@@ -2,13 +2,10 @@ import { useState } from "react";
 import { Platform, Pressable, Share, StyleSheet, Text, View } from "react-native";
 import * as Clipboard from "expo-clipboard";
 
-import { ClockIcon, CopyIcon, ShareIcon } from "@/icons";
-
 import Dialog from "@/components/dialogs/Dialog";
-
 import type { SpaceInvitation } from "@/features/spaces/api";
+import { ClockIcon, CopyIcon, ShareIcon } from "@/icons";
 import { getErrorMessage } from "@/lib/errors";
-
 import { createThemedStyles, useTheme } from "@/theme/styles";
 import { fontSize, radius, spacing } from "@/theme/tokens";
 

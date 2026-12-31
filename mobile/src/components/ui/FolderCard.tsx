@@ -1,9 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
-import { FolderIcon } from "@/icons";
-
 import DragHandle from "@/components/ui/DragHandle";
-
+import { FolderIcon } from "@/icons";
 import { createThemedStyles, useTheme } from "@/theme/styles";
 import { spacing } from "@/theme/tokens";
 

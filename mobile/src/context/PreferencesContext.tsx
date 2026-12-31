@@ -1,5 +1,4 @@
-import { createContext, useContext, useState } from "react";
-import type { ReactNode } from "react";
+import { createContext, useContext, useState, type ReactNode } from "react";
 
 import "expo-sqlite/localStorage/install";
 
@@ -14,10 +13,6 @@ export const ITEM_DENSITIES = [
   { value: "standard", label: "Standard" },
   { value: "spaced", label: "Spaced" },
 ] as const;
-
-export type ResourceLayout = (typeof RESOURCE_LAYOUTS)[number]["value"];
-
-export type ItemDensity = (typeof ITEM_DENSITIES)[number]["value"];
 
 export const MODES = [
   { value: "dark", label: "Dark" },

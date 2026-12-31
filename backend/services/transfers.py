@@ -5,8 +5,8 @@ from fastapi import HTTPException
 from psycopg import Cursor
 from psycopg.rows import DictRow
 
-from services.resources import lock_resource_pair
 from services.items import insert_inventory_entry, insert_list_entry
+from services.resources import lock_resource_pair
 
 
 def lock_linked_resources(cursor: Cursor[DictRow], list_id: UUID, inventory_id: UUID, user_id: UUID, *, whole_space: bool = False) -> UUID:
@@ -154,4 +154,3 @@ def restock_inventory_item(
     entry = insert_list_entry(cursor, list_id, space_id, source["catalog_id"], quantity=quantity, unit=source["unit"])
 
     return {**entry, "name": source["name"]}
-

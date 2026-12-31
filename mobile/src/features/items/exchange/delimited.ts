@@ -1,8 +1,8 @@
 import type { ResourceType } from "@/types/resources";
 
 import {
-  checkSource,
   checkCount,
+  checkSource,
   emptyDraft,
   fieldHeaders,
   importFields,
@@ -22,7 +22,7 @@ export const delimiters = [
 ] as const;
 export type Delimiter = (typeof delimiters)[number]["value"];
 export type DelimiterChoice = Delimiter | "auto";
-export type TableOptions = { delimiter?: DelimiterChoice; hasHeader?: boolean };
+type TableOptions = { delimiter?: DelimiterChoice; hasHeader?: boolean };
 export type ImportTable = { headers: string[]; rows: string[][]; hasHeader: boolean; delimiter: Delimiter };
 
 const aliases: Record<Field, string[]> = {
@@ -192,13 +192,17 @@ export function quoteCell(value: string): string {
   return '"' + value.replace(/"/g, '""') + '"';
 }
 
-export function detectTableInput(source: string, type: ResourceType): { hasHeader: boolean } | null {
+export function detectTableInput(source: string, type: ResourceType, filename = ""): { hasHeader: boolean } | null {
   try {
-    const delimiter = detectDelimiter(source);
+    const spreadsheet = /\.(csv|tsv)$/i.test(filename);
+    const delimiter = detectDelimiter(source) ?? (spreadsheet ? "," : null);
     if (!delimiter) return null;
     const rows = readDelimited(source, delimiter);
     const first = rows[0];
-    if (!first || first.length < 2) return null;
+    if (!first) return null;
+    // A filename indicates a table, but it doesn't guarantee a header.
+    if (spreadsheet) return { hasHeader: rows.length > 1 && suggestMapping(first, type).name !== undefined };
+    if (first.length < 2) return null;
     if (rows.length > 1 && suggestMapping(first, type).name !== undefined) return { hasHeader: true };
     // Tabs and pipes usually represent explicit field boundaries; comma or
     // semicolon rows need more evidence to avoid treating ordinary lists as tables.

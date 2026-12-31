@@ -1,10 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
 
 import SelectionDialog from "@/components/dialogs/SelectionDialog";
-
 import { getInventoryItemMatches } from "@/features/inventories/api";
 import type { ItemMatch } from "@/features/items/types";
-
 import { useLiveCollection } from "@/hooks/useLiveCollection";
 import { cacheKeys } from "@/lib/cache";
 import { getErrorMessage } from "@/lib/errors";

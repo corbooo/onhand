@@ -1,7 +1,7 @@
 import { Text, View } from "react-native";
 
-import type { ResourceType } from "@/types/resources";
 import { useTheme } from "@/theme/styles";
+import type { ResourceType } from "@/types/resources";
 
 import ExchangeChoices from "./ExchangeChoices";
 import { fieldLabels, importFields, type ColumnMapping, type Field, type ImportTable } from "./format";

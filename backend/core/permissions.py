@@ -1,11 +1,10 @@
-from typing import Literal
 from uuid import UUID
 
 from fastapi import HTTPException
 from psycopg import Cursor, sql
 from psycopg.rows import DictRow
 
-ResourceType = Literal["list", "inventory"]
+from schemas import ResourceType
 
 RESOURCE_TABLES = {"list": "lists", "inventory": "inventories"}
 

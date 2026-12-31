@@ -1,13 +1,8 @@
 import { useCallback, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
-import { ClockIcon, InviteIcon, JoinIcon, RefreshIcon, RevokeIcon } from "@/icons";
-
-import InvitationDialog from "@/features/spaces/components/InvitationDialog";
-import LoadingIndicator from "@/components/ui/LoadingIndicator";
 import MessageDialog from "@/components/dialogs/MessageDialog";
-import SpaceMembers from "@/features/spaces/components/SpaceMembers";
-
+import LoadingIndicator from "@/components/ui/LoadingIndicator";
 import {
   createSpaceInvitation,
   getSpaceInvitations,
@@ -15,13 +10,13 @@ import {
   type SpaceInvitation,
   type SpaceInvitationSummary,
 } from "@/features/spaces/api";
-
+import InvitationDialog from "@/features/spaces/components/InvitationDialog";
+import SpaceMembers from "@/features/spaces/components/SpaceMembers";
 import { useConfirmation } from "@/hooks/useConfirmation";
 import { useLiveCollection } from "@/hooks/useLiveCollection";
 import { liveReadKeys } from "@/hooks/useRealtimeRead";
-
+import { ClockIcon, InviteIcon, JoinIcon, RefreshIcon, RevokeIcon } from "@/icons";
 import { getErrorMessage } from "@/lib/errors";
-
 import { createThemedStyles, useTheme } from "@/theme/styles";
 import { spacing } from "@/theme/tokens";
 
