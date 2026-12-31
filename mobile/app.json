@@ -20,6 +20,14 @@
       "expo-status-bar",
       "expo-web-browser",
       "expo-image",
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "Take a photo of a list to import its items into OnHand.",
+          "photosPermission": "Choose a list photo to import its items into OnHand.",
+          "microphonePermission": false
+        }
+      ],
       "expo-secure-store",
       "expo-build-properties"
     ],

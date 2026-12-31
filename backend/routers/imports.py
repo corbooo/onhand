@@ -15,17 +15,17 @@ ocr_slot = BoundedSemaphore(1)
 
 async def photo_bytes(request: Request) -> bytes:
     media_type = request.headers.get("content-type", "").split(";", 1)[0].strip().lower()
-    if media_type in {"application/octet-stream", "image/jpeg", "image/png"}:
+    if media_type in {"application/octet-stream", "image/jpeg", "image/png", "image/webp"}:
         return await request.body()
 
-    # Earlier app builds send a multipart field named "photo".
+    # Some app builds send a multipart field named "photo".
     if media_type == "multipart/form-data":
         async with request.form(max_files=1, max_fields=0) as form:
             photo = form.get("photo")
             if isinstance(photo, UploadFile):
                 return await photo.read(MAX_PHOTO_BYTES + 1)
         raise HTTPException(422, "Choose a photo to upload.")
-    raise HTTPException(415, "Choose a JPEG or PNG photo.")
+    raise HTTPException(415, "Choose a JPEG, PNG or WebP photo.")
 
 
 @router.post("/imports/photo")

@@ -5,6 +5,7 @@ import FormInput from "@/components/ui/FormInput";
 import { useTheme } from "@/theme/styles";
 import { spacing } from "@/theme/tokens";
 
+import type { PhotoSource } from "./photoImport";
 import ExchangeChoices from "./ExchangeChoices";
 import { delimiters, itemSeparators, MAX_SOURCE_BYTES, textOrders, type DelimiterChoice, type TextOrder, type TextSeparator } from "./format";
 
@@ -22,7 +23,7 @@ type Props = {
   onPaste: () => void;
   onPick: () => void;
   readingPhoto: boolean;
-  onPickPhoto: () => void;
+  onPickPhoto: (kind: PhotoSource) => void;
   recognitionDisabled: boolean;
 };
 
@@ -65,8 +66,19 @@ export default function ImportSourceForm({
         <Pressable disabled={pending} onPress={onPick}>
           <Text style={sharedStyles.actionText}>Choose file</Text>
         </Pressable>
-        <Pressable disabled={pending || recognitionDisabled} onPress={onPickPhoto} style={recognitionDisabled && sharedStyles.disabled}>
-          <Text style={sharedStyles.actionText}>Import photo</Text>
+        <Pressable
+          disabled={pending || recognitionDisabled}
+          onPress={() => onPickPhoto("photo")}
+          style={recognitionDisabled && sharedStyles.disabled}
+        >
+          <Text style={sharedStyles.actionText}>Choose photo</Text>
+        </Pressable>
+        <Pressable
+          disabled={pending || recognitionDisabled}
+          onPress={() => onPickPhoto("camera")}
+          style={recognitionDisabled && sharedStyles.disabled}
+        >
+          <Text style={sharedStyles.actionText}>Take photo</Text>
         </Pressable>
       </View>
       <Text style={sharedStyles.caption}>
@@ -74,7 +86,7 @@ export default function ImportSourceForm({
           ? "Reading photo…"
           : recognitionDisabled
             ? "Connect to OnHand to import a photo."
-            : "Selecting a photo sends it to OnHand for text recognition. Use a clear JPEG or PNG up to 8 MiB and 20 MP."}
+            : "Photos are sent to OnHand for text recognition. Use a clear photo with one item per line."}
       </Text>
       {!!sourceName && <Text style={sharedStyles.caption}>{sourceName}</Text>}
       <FormInput

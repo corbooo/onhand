@@ -1,3 +1,5 @@
+import type { File as ExpoFile } from "expo-file-system";
+
 import { supabase } from "@/lib/supabase";
 
 const API_URL = process.env.EXPO_PUBLIC_API_URL;
@@ -24,29 +26,41 @@ export function shouldReconcileMutation(error: unknown): boolean {
 
 const WRITE_FAILURE_MESSAGE = "The change could not be confirmed. Check the latest data before retrying.";
 
-async function apiRequest<T>(path: string, method: "GET" | "POST" | "PATCH" | "DELETE", body?: object, readOnly = false): Promise<T> {
+// Native uploads stream directly from disk without reading the image into JavaScript.
+async function uploadFile(url: string, file: ExpoFile | Blob, authorization: string, signal: AbortSignal) {
+  const headers = { Authorization: authorization, "Content-Type": "application/octet-stream" };
+  if ("upload" in file) {
+    const result = await file.upload(url, { headers, signal });
+    return new Response(result.body, { status: result.status });
+  }
+  return fetch(url, { method: "POST", headers, body: file, signal });
+}
+
+async function apiRequest<T>(path: string, method: "GET" | "POST" | "PATCH" | "DELETE", body?: object, upload?: ExpoFile | Blob): Promise<T> {
   const { data, error } = await supabase.auth.getSession();
 
   if (error) throw error;
   if (!data.session) throw new Error("Not signed in");
   if (!API_URL) throw new Error("API URL not configured");
 
-  const isUpload = body instanceof ArrayBuffer;
-  const isRead = method === "GET" || readOnly;
+  const isUpload = !!upload;
+  const isRead = method === "GET" || isUpload;
   const controller = new AbortController();
 
   const timeout = setTimeout(() => controller.abort(), isRead && !isUpload ? READ_TIMEOUT_MS : WRITE_TIMEOUT_MS);
 
   try {
-    const response = await fetch(`${API_URL}${path}`, {
-      method,
-      signal: controller.signal,
-      headers: {
-        Authorization: `Bearer ${data.session.access_token}`,
-        ...(body ? { "Content-Type": isUpload ? "application/octet-stream" : "application/json" } : {}),
-      },
-      ...(body ? { body: isUpload ? body : JSON.stringify(body) } : {}),
-    }).catch(() => {
+    const url = `${API_URL}${path}`;
+    const authorization = `Bearer ${data.session.access_token}`;
+    const request = upload
+      ? uploadFile(url, upload, authorization, controller.signal)
+      : fetch(url, {
+          method,
+          signal: controller.signal,
+          headers: { Authorization: authorization, ...(body ? { "Content-Type": "application/json" } : {}) },
+          ...(body ? { body: JSON.stringify(body) } : {}),
+        });
+    const response = await request.catch(() => {
       if (isUpload) throw new ApiError("Photo upload failed. Check your connection and choose the photo again.", null);
       throw new ApiError(isRead ? "Could not connect to the server." : WRITE_FAILURE_MESSAGE, null);
     });
@@ -109,6 +123,6 @@ export function apiDelete<T>(path: string): Promise<T> {
   return apiRequest<T>(path, "DELETE");
 }
 
-export function apiPostBytes<T>(path: string, body: ArrayBuffer): Promise<T> {
-  return apiRequest<T>(path, "POST", body, true);
+export function apiPostFile<T>(path: string, file: ExpoFile | Blob): Promise<T> {
+  return apiRequest<T>(path, "POST", undefined, file);
 }

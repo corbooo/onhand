@@ -13,7 +13,7 @@ import type { InventoryFolder, InventoryItemInput } from "@/features/inventories
 import { useTheme } from "@/theme/styles";
 import { spacing } from "@/theme/tokens";
 
-import { importPhoto } from "./photoImport";
+import { importPhoto, type PhotoSource } from "./photoImport";
 
 import {
   buildImport,
@@ -83,16 +83,17 @@ export default function ImportDialog(props: Props) {
     }
   }
 
-  async function loadSource(kind: "file" | "clipboard" | "photo") {
-    if (running.current || (kind === "photo" && disabled)) return;
+  async function loadSource(kind: "file" | "clipboard" | PhotoSource) {
+    const isPhoto = kind === "photo" || kind === "camera";
+    if (running.current || (isPhoto && disabled)) return;
     running.current = true;
     setPending(true);
     setError(null);
 
     try {
-      if (kind === "photo") {
+      if (isPhoto) {
         setReadingPhoto(true);
-        const photo = await importPhoto();
+        const photo = await importPhoto(kind);
         if (photo) {
           setSettings(defaultImportSettings);
           replaceSource(photo.text, photo.name, true);
@@ -244,7 +245,7 @@ export default function ImportDialog(props: Props) {
           readingPhoto={readingPhoto}
           onPaste={() => void loadSource("clipboard")}
           onPick={() => void loadSource("file")}
-          onPickPhoto={() => void loadSource("photo")}
+          onPickPhoto={(kind) => void loadSource(kind)}
           recognitionDisabled={disabled}
         />
       )}

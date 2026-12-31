@@ -1,14 +1,17 @@
 import unittest
+from io import BytesIO
 from subprocess import TimeoutExpired
 from unittest.mock import patch
 from uuid import uuid4
 
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
+from PIL import Image
 
 from core.auth import get_current_user_id
 from core.limits import MAX_BODY_BYTES, MAX_PHOTO_BYTES, RequestSizeLimit
 from routers import imports
+from services.ocr import prepare_image, recognize_photo
 
 
 class PhotoImportTests(unittest.TestCase):
@@ -34,6 +37,30 @@ class PhotoImportTests(unittest.TestCase):
     def test_rejects_invalid_or_oversized_photo(self):
         self.assertEqual(self.upload(b"invalid").status_code, 422)
         self.assertEqual(self.upload(b"x" * (MAX_PHOTO_BYTES + 1)).status_code, 413)
+
+    def test_transparent_text_keeps_contrast(self):
+        for ink in (0, 255):
+            image = Image.new("RGBA", (100, 40))
+            image.paste((ink, ink, ink, 255), (20, 10, 80, 20))
+            clean = prepare_image(image)
+            self.assertEqual(clean.size, (200, 80))
+            self.assertEqual(clean.getpixel((0, 0)), 255)
+            self.assertEqual(clean.getpixel((100, 30)), 0)
+
+    def test_dark_webp_is_normalized_before_ocr(self):
+        image = Image.new("RGB", (200, 80), "#202020")
+        image.paste("white", (50, 20, 150, 60))
+        data = BytesIO()
+        image.save(data, "WEBP", lossless=True)
+
+        def check_image(path):
+            with Image.open(path) as clean:
+                self.assertEqual(clean.mode, "L")
+                self.assertGreater(clean.getpixel((0, 0)), clean.getpixel((200, 80)))
+            return "Milk"
+
+        with patch("services.ocr.recognize_text", side_effect=check_image):
+            self.assertEqual(recognize_photo(data.getvalue()), "Milk")
 
     def test_recognition_recovers_after_failure(self):
         with patch.object(imports, "recognize_photo", side_effect=[FileNotFoundError(), TimeoutExpired("tesseract", 15), "", "Milk"]):
