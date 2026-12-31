@@ -71,7 +71,6 @@ def reorder_resources(space_id: UUID, user_id: UUID, resources: list[tuple[Resou
     with get_connection() as conn, conn.cursor() as cursor:
         require_space_access(cursor, space_id, user_id)
 
-        # Serialize saves for this space before checking the full resource set.
         cursor.execute("SELECT id FROM public.spaces WHERE id = %s FOR UPDATE", (space_id,))
         if cursor.fetchone() is None:
             raise HTTPException(404, "Space not found")
