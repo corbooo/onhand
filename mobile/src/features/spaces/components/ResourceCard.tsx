@@ -3,7 +3,8 @@ import { Link } from "expo-router";
 
 import { InventoryIcon, ListIcon, PinIcon } from "@/icons";
 
-import ResourceMenu, { useResourceAccent } from "./ResourceMenu";
+import ResourceMenu, { useResourceAccent } from "@/features/spaces/components/ResourceMenu";
+import DragHandle from "@/components/ui/DragHandle";
 import { deleteAction, editAction } from "@/components/ui/menuActions";
 
 import { usePinnedResources } from "@/context/PinnedResourcesContext";
@@ -17,11 +18,22 @@ type ResourceCardProps = {
   spaceName?: string;
   disabled?: boolean;
   compact?: boolean;
+  reorderable?: boolean;
+  showIcon?: boolean;
   onRename?: () => void;
   onDelete?: () => void;
 };
 
-export default function ResourceCard({ resource, spaceName, disabled = false, compact = false, onRename, onDelete }: ResourceCardProps) {
+export default function ResourceCard({
+  resource,
+  spaceName,
+  disabled = false,
+  compact = false,
+  reorderable = false,
+  showIcon = true,
+  onRename,
+  onDelete,
+}: ResourceCardProps) {
   const { colors, sharedStyles } = useTheme();
   const styles = useStyles();
 
@@ -36,7 +48,13 @@ export default function ResourceCard({ resource, spaceName, disabled = false, co
   ];
 
   return (
-    <View style={[sharedStyles.outlinedCard, styles.card, { backgroundColor, borderColor }]}>
+    <View
+      style={[
+        sharedStyles.outlinedCard,
+        styles.card,
+        { backgroundColor, borderColor, paddingLeft: showIcon ? spacing.sm : compact ? spacing.sm + spacing.xs : spacing.md },
+      ]}
+    >
       <Link
         href={
           isList
@@ -46,28 +64,36 @@ export default function ResourceCard({ resource, spaceName, disabled = false, co
         asChild
       >
         <Pressable style={StyleSheet.flatten([styles.link, compact && styles.compact])}>
-          <Icon width={compact ? 26 : 30} height={compact ? 26 : 30} color={color} />
+          {showIcon && <Icon width={compact ? 26 : 30} height={compact ? 26 : 30} color={color} />}
+
           <View style={sharedStyles.itemDetails}>
             <Text style={[styles.name, compact && styles.compactName]} numberOfLines={compact ? 3 : 2}>
               {resource.name}
             </Text>
+
             {spaceName && <Text style={[sharedStyles.caption, { color: colors.secondary }]}>{spaceName}</Text>}
           </View>
           {pinned && <PinIcon width={compact ? 15 : 18} height={compact ? 15 : 18} color={colors.secondary} />}
         </Pressable>
       </Link>
 
-      <ResourceMenu compact={compact} resource={resource} actions={actions} />
+      <View style={sharedStyles.row}>
+        <ResourceMenu compact={compact} resource={resource} actions={actions} />
+
+        {reorderable && <DragHandle targetStyle={[styles.dragTarget, compact && styles.compactDragTarget]} />}
+      </View>
     </View>
   );
 }
 
 const useStyles = createThemedStyles(({ sharedStyles }) =>
   StyleSheet.create({
-    card: { ...sharedStyles.row, padding: 0, paddingLeft: spacing.sm },
+    card: { ...sharedStyles.row, padding: 0 },
     link: { ...sharedStyles.row, flex: 1, minWidth: 0, gap: spacing.sm, minHeight: 60, paddingVertical: spacing.sm },
     compact: { gap: spacing.xs, minHeight: 64 },
     compactName: { fontSize: 17 },
     name: { ...sharedStyles.itemTitle, fontSize: 18 },
+    dragTarget: { alignItems: "center", paddingRight: 0 },
+    compactDragTarget: { width: 36, height: 40 },
   }),
 );

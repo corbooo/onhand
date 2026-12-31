@@ -7,6 +7,7 @@ import {
   createSpaceResource,
   deleteSpaceResource,
   getSpaceResources,
+  reorderSpaceResources,
   renameSpaceResource,
   type ResourceType,
   type SpaceResource,
@@ -173,6 +174,16 @@ export function useSpaceResources(spaceId: string | undefined) {
     );
   }
 
+  function reorderResources(resources: SpaceResource[]) {
+    if (!spaceId) throw new Error("Space is not ready");
+
+    return mutateResources(async () => {
+      await reorderSpaceResources(spaceId, resources);
+
+      return resources;
+    });
+  }
+
   function removeResource(resource: SpaceResource) {
     if (resource.space_id !== spaceId) throw new Error("Resource belongs to another space");
 
@@ -189,5 +200,17 @@ export function useSpaceResources(spaceId: string | undefined) {
     );
   }
 
-  return { refresh: requestRefresh, resources: data ?? [], loading, refreshing, error, refreshError, busy, mutating, saveResource, removeResource };
+  return {
+    refresh: requestRefresh,
+    resources: data ?? [],
+    loading,
+    refreshing,
+    error,
+    refreshError,
+    busy,
+    mutating,
+    saveResource,
+    reorderResources,
+    removeResource,
+  };
 }

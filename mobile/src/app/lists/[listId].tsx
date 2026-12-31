@@ -387,10 +387,7 @@ export default function ListScreen() {
         ) : searchOpen ? (
           <ResourceSearch
             header={resourceHeader}
-            entries={list.items.map((item) => ({
-              item,
-              context: item.saved_for_later ? "Saved for later" : item.checked ? "Checked" : "Remaining",
-            }))}
+            entries={list.items.map((item) => ({ item, context: item.saved_for_later ? "Saved for later" : item.checked ? "Checked" : "Remaining" }))}
             onSelect={setFocusedItemId}
           />
         ) : (

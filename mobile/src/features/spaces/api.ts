@@ -60,6 +60,10 @@ export function getSpaceResources(spaceId: string): Promise<SpaceResource[]> {
   return apiGet<SpaceResource[]>(`/spaces/${spaceId}/resources`);
 }
 
+export function reorderSpaceResources(spaceId: string, resources: SpaceResource[]): Promise<void> {
+  return apiPatch<void>(`/spaces/${spaceId}/resources/reorder`, { resources: resources.map(({ id, type }) => ({ id, type })) });
+}
+
 const resourcePaths = { list: "lists", inventory: "inventories" } as const;
 
 export async function createSpaceResource(spaceId: string, type: ResourceType, name: string): Promise<SpaceResource> {
