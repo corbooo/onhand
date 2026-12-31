@@ -1,6 +1,8 @@
 import type { ReactNode } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import type { LayoutChangeEvent } from "react-native";
+
+import { CloseIcon, SearchIcon } from "@/icons";
 
 import ResourceHelp from "@/components/ui/ResourceHelp";
 
@@ -13,11 +15,22 @@ type ResourceHeaderProps = {
   title: string;
   resourceType?: "list" | "inventory";
   dimmed?: boolean;
+  searchOpen?: boolean;
+  onSearch?: () => void;
   onLayout?: (event: LayoutChangeEvent) => void;
 };
 
-export default function ResourceHeader({ icon, spaceName, title, resourceType, dimmed = false, onLayout }: ResourceHeaderProps) {
-  const { sharedStyles } = useTheme();
+export default function ResourceHeader({
+  icon,
+  spaceName,
+  title,
+  resourceType,
+  dimmed = false,
+  searchOpen,
+  onSearch,
+  onLayout,
+}: ResourceHeaderProps) {
+  const { colors, sharedStyles } = useTheme();
   const styles = useStyles();
 
   return (
@@ -29,6 +42,12 @@ export default function ResourceHeader({ icon, spaceName, title, resourceType, d
 
         <Text style={styles.title}>{title}</Text>
       </View>
+
+      {onSearch && (
+        <Pressable style={sharedStyles.iconTarget} onPress={onSearch}>
+          {searchOpen ? <CloseIcon width={30} height={30} color={colors.secondary} /> : <SearchIcon width={24} height={24} color={colors.muted} />}
+        </Pressable>
+      )}
 
       {resourceType && <ResourceHelp resourceType={resourceType} />}
     </View>

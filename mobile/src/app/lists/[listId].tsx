@@ -22,7 +22,9 @@ import { ReorderProvider } from "@/context/ReorderContext";
 import SortableGroup from "@/components/ui/SortableGroup";
 
 import ItemDetailsSheet from "@/features/items/components/ItemDetailsSheet";
+import ResourceSearch from "@/features/items/components/ResourceSearching";
 import { useItemEditor } from "@/features/items/hooks/useItemEditor";
+import { useResourceSearch } from "@/features/items/hooks/useResourceSearch";
 import { EMPTY_ITEM_DRAFT, parseItemDraft, toItemDraft } from "@/features/items/utils";
 import ItemDialog from "@/features/lists/components/ItemDialog";
 import ListItemRow from "@/features/lists/components/ListItemRow";
@@ -95,6 +97,8 @@ export default function ListScreen() {
     ({ section, action }) => (action === "restore" ? restoreSection(section) : deleteSection(section)),
     "Could not update items",
   );
+
+  const { searchOpen, toggleSearch, closeSearch } = useResourceSearch(scrollRef);
 
   const sectionAction = sectionConfirmation.target;
 
@@ -251,8 +255,14 @@ export default function ListScreen() {
     <ReorderProvider>
       <SafeAreaView style={sharedStyles.screen}>
         <CollapsibleTopBar
-          leading={<SpaceBackButton spaceId={list?.space_id} />}
-          trailing={list && <ResourceMenu resource={{ id: list.id, name: list.name, space_id: list.space_id, type: "list" }} />}
+          leading={<SpaceBackButton spaceId={list?.space_id} onBack={searchOpen ? closeSearch : undefined} />}
+          trailing={
+            searchOpen ? (
+              <View style={sharedStyles.iconTarget} />
+            ) : (
+              list && <ResourceMenu resource={{ id: list.id, name: list.name, space_id: list.space_id, type: "list" }} />
+            )
+          }
           icon={<ListIcon width={26} height={26} color={accent.color} />}
           label={list?.space_name}
           title={list?.name}
@@ -369,6 +379,7 @@ export default function ListScreen() {
             contentContainerStyle={sharedStyles.scrollContent}
             onScroll={handleScroll}
             scrollEventThrottle={16}
+            keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}
           >
             {pins.message && <Text style={sharedStyles.errorText}>{pins.message}</Text>}
@@ -379,46 +390,60 @@ export default function ListScreen() {
               title={list.name}
               resourceType="list"
               onLayout={handleHeaderLayout}
+              searchOpen={searchOpen}
+              onSearch={toggleSearch}
             />
 
-            <View style={sharedStyles.resourceSection}>
-              <ListProgress accent={accent} remaining={activeItems.length} checked={checkedItems.length} />
-
-              <LinkedResourceCards
-                resources={linkedInventories}
-                onPress={(id) => router.replace({ pathname: "/inventories/[inventoryId]", params: { inventoryId: id } })}
+            {searchOpen ? (
+              <ResourceSearch
+                entries={list.items.map((item) => ({
+                  item,
+                  context: item.saved_for_later ? "Saved for later" : item.checked ? "Checked" : "Remaining",
+                }))}
+                onSelect={setFocusedItemId}
               />
-            </View>
-
-            {list.items.length === 0 ? (
-              <EmptyState title="Nothing here yet" hint="Add your first item" onPress={() => editor.open()} />
             ) : (
-              <View style={styles.itemSections}>
-                {activeItems.length > 0 && <SectionHeading title="Remaining" count={activeItems.length} />}
+              <>
+                <View style={sharedStyles.resourceSection}>
+                  <ListProgress accent={accent} remaining={activeItems.length} checked={checkedItems.length} />
 
-                {activeItems.length > 0 ? (
-                  <View style={[sharedStyles.itemGroup, styles.activeGroup]}>
-                    <SortableGroup
-                      data={activeItems}
-                      scrollRef={scrollRef}
-                      disabled={busy}
-                      holdToReorder
-                      onReorder={handleReorder}
-                      renderItem={renderItem}
-                    />
-                  </View>
+                  <LinkedResourceCards
+                    resources={linkedInventories}
+                    onPress={(id) => router.replace({ pathname: "/inventories/[inventoryId]", params: { inventoryId: id } })}
+                  />
+                </View>
+
+                {list.items.length === 0 ? (
+                  <EmptyState title="Nothing here yet" hint="Add your first item" onPress={() => editor.open()} />
                 ) : (
-                  <View style={styles.allChecked}>
-                    {checkedItems.length > 0 && <CheckmarkIcon width={24} height={24} color={colors.secondary} />}
+                  <View style={styles.itemSections}>
+                    {activeItems.length > 0 && <SectionHeading title="Remaining" count={activeItems.length} />}
 
-                    <Text style={sharedStyles.subtitle}>{totalItems === 0 ? "No active items." : "No remaining items."}</Text>
+                    {activeItems.length > 0 ? (
+                      <View style={[sharedStyles.itemGroup, styles.activeGroup]}>
+                        <SortableGroup
+                          data={activeItems}
+                          scrollRef={scrollRef}
+                          disabled={busy}
+                          holdToReorder
+                          onReorder={handleReorder}
+                          renderItem={renderItem}
+                        />
+                      </View>
+                    ) : (
+                      <View style={styles.allChecked}>
+                        {checkedItems.length > 0 && <CheckmarkIcon width={24} height={24} color={colors.secondary} />}
+
+                        <Text style={sharedStyles.subtitle}>{totalItems === 0 ? "No active items." : "No remaining items."}</Text>
+                      </View>
+                    )}
+
+                    {renderSection("checked", checkedItems)}
+
+                    {renderSection("saved_for_later", savedItems)}
                   </View>
                 )}
-
-                {renderSection("checked", checkedItems)}
-
-                {renderSection("saved_for_later", savedItems)}
-              </View>
+              </>
             )}
           </Animated.ScrollView>
         )}

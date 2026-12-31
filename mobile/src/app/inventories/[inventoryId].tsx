@@ -21,6 +21,11 @@ import SectionHeading from "@/components/ui/SectionHeading";
 import { ReorderProvider } from "@/context/ReorderContext";
 import SortableGroup from "@/components/ui/SortableGroup";
 
+import ItemDetailsSheet from "@/features/items/components/ItemDetailsSheet";
+import ResourceSearch from "@/features/items/components/ResourceSearching";
+import { useItemEditor } from "@/features/items/hooks/useItemEditor";
+import { useResourceSearch } from "@/features/items/hooks/useResourceSearch";
+import { formatQuantity } from "@/features/items/utils";
 import InventoryFolderDialogs from "@/features/inventories/components/InventoryFolderDialogs";
 import InventoryFolderPanel from "@/features/inventories/components/InventoryFolderPanel";
 import InventoryItemDialog from "@/features/inventories/components/InventoryItemDialog";
@@ -32,10 +37,7 @@ import { useInventoryFolders } from "@/features/inventories/hooks/useInventoryFo
 import { useInventoryRestock } from "@/features/inventories/hooks/useInventoryRestock";
 import type { InventoryItem } from "@/features/inventories/types";
 import { EMPTY_DRAFT, isLowStock, parseInventoryDraft, toInventoryDraft } from "@/features/inventories/utils";
-import ItemDetailsSheet from "@/features/items/components/ItemDetailsSheet";
 import LowStockDialog from "@/features/inventories/components/LowStockDialog";
-import { useItemEditor } from "@/features/items/hooks/useItemEditor";
-import { formatQuantity } from "@/features/items/utils";
 import ResourceConnectionDialogs from "@/features/spaces/components/ResourceConnectionDialogs";
 import { useResourceConnections } from "@/features/spaces/hooks/useResourceConnections";
 import ResourceMenu, { useResourceAccent } from "@/features/spaces/components/ResourceMenu";
@@ -94,6 +96,8 @@ export default function InventoryScreen() {
       setBulkMoveError(null);
     }, [inventoryId, folders.currentFolderId]),
   );
+
+  const { searchOpen, toggleSearch, closeSearch } = useResourceSearch(scrollRef);
 
   const [bulkMoveOpen, setBulkMoveOpen] = useState(false);
   const [bulkMoveError, setBulkMoveError] = useState<string | null>(null);
@@ -356,22 +360,27 @@ export default function InventoryScreen() {
     <ReorderProvider>
       <SafeAreaView style={sharedStyles.screen}>
         <CollapsibleTopBar
-          leading={<SpaceBackButton spaceId={inventory?.space_id} />}
+          leading={<SpaceBackButton spaceId={inventory?.space_id} onBack={searchOpen ? closeSearch : undefined} />}
           trailing={
-            inventory && (
-              <ResourceMenu
-                resource={{ id: inventory.id, name: inventory.name, space_id: inventory.space_id, type: "inventory" }}
-                actions={[
-                  {
-                    label: "Select items",
-                    icon: <SelectAllIcon width={20} height={20} color={colors.secondary} />,
-                    disabled: busy || selecting || rootItems.length === 0,
-                    onPress: () => startSelection(),
-                  },
-                ]}
-              />
+            searchOpen ? (
+              <View style={sharedStyles.iconTarget} />
+            ) : (
+              inventory && (
+                <ResourceMenu
+                  resource={{ id: inventory.id, name: inventory.name, space_id: inventory.space_id, type: "inventory" }}
+                  actions={[
+                    {
+                      label: "Select items",
+                      icon: <SelectAllIcon width={20} height={20} color={colors.secondary} />,
+                      disabled: busy || selecting || searchOpen || rootItems.length === 0,
+                      onPress: () => startSelection(),
+                    },
+                  ]}
+                />
+              )
             )
           }
+
           icon={<InventoryIcon width={26} height={26} color={accent.color} />}
           label={inventory?.space_name}
           title={inventory?.name}
@@ -519,6 +528,7 @@ export default function InventoryScreen() {
             contentContainerStyle={sharedStyles.scrollContent}
             onScroll={handleScroll}
             scrollEventThrottle={16}
+            keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}
           >
             {pins.message && <Text style={sharedStyles.errorText}>{pins.message}</Text>}
@@ -530,61 +540,71 @@ export default function InventoryScreen() {
               resourceType="inventory"
               dimmed={selecting}
               onLayout={handleHeaderLayout}
+              searchOpen={searchOpen}
+              onSearch={toggleSearch}
             />
 
-            <View style={[sharedStyles.resourceSection, selecting && { opacity: 0.45 }]} pointerEvents={selecting ? "none" : "auto"}>
-              <InventorySummary
-                accent={accent}
-                totalItems={totalItems}
-                folderCount={inventory.folders.length}
-                lowStockCount={lowStockCount}
-                onLowStockPress={() => setLowStockOpen(true)}
+            {searchOpen ? (
+              <ResourceSearch
+                entries={inventory.items.map((item) => ({
+                  item,
+                  context: inventory.folders.find((folder) => folder.id === item.folder_id)?.name ?? "Inventory root",
+                }))}
+                onSelect={setFocusedItemId}
               />
+            ) : (
+              <>
+                <View style={[sharedStyles.resourceSection, selecting && { opacity: 0.45 }]} pointerEvents={selecting ? "none" : "auto"}>
+                  <InventorySummary
+                    accent={accent}
+                    totalItems={totalItems}
+                    folderCount={inventory.folders.length}
+                    lowStockCount={lowStockCount}
+                    onLowStockPress={() => setLowStockOpen(true)}
+                  />
 
-              <LinkedResourceCards
-                resources={linkedLists}
-                onPress={(id) => router.replace({ pathname: "/lists/[listId]", params: { listId: id } })}
-              />
-            </View>
+                  <LinkedResourceCards
+                    resources={linkedLists}
+                    onPress={(id) => router.replace({ pathname: "/lists/[listId]", params: { listId: id } })}
+                  />
+                </View>
+                {!activeFolder && folders.reorderError && (
+                  <Text style={[sharedStyles.errorText, { marginBottom: spacing.md }]}>{folders.reorderError}</Text>
+                )}
+                {inventory.folders.length > 0 && (
+                  <View style={sharedStyles.resourceSection}>
+                    <SectionHeading title="Folders" count={inventory.folders.length} />
 
-            {!activeFolder && folders.reorderError && (
-              <Text style={[sharedStyles.errorText, { marginBottom: spacing.md }]}>{folders.reorderError}</Text>
-            )}
-
-            {inventory.folders.length > 0 && (
-              <View style={sharedStyles.resourceSection}>
-                <SectionHeading title="Folders" count={inventory.folders.length} />
-
-                <SortableGroup
-                  data={inventory.folders}
-                  columns={2}
-                  gap={spacing.sm}
-                  scrollRef={scrollRef}
-                  disabled={busy || !!activeFolder}
-                  holdToReorder
-                  onReorder={folders.reorderFolderCards}
-                  renderItem={(folder) => (
-                    <FolderCard
-                      name={folder.name}
-                      itemCount={inventory.items.filter((item) => item.folder_id === folder.id).length}
-                      reorderable={inventory.folders.length > 1 && !busy && !selecting && !activeFolder}
-                      navigationDisabled={navigationBusy || !!activeFolder}
-                      onOpen={() => folders.openFolder(folder.id)}
+                    <SortableGroup
+                      data={inventory.folders}
+                      columns={2}
+                      gap={spacing.sm}
+                      scrollRef={scrollRef}
+                      disabled={busy || !!activeFolder}
+                      holdToReorder
+                      onReorder={folders.reorderFolderCards}
+                      renderItem={(folder) => (
+                        <FolderCard
+                          name={folder.name}
+                          itemCount={inventory.items.filter((item) => item.folder_id === folder.id).length}
+                          reorderable={inventory.folders.length > 1 && !busy && !selecting && !activeFolder}
+                          navigationDisabled={navigationBusy || !!activeFolder}
+                          onOpen={() => folders.openFolder(folder.id)}
+                        />
+                      )}
                     />
-                  )}
-                />
-              </View>
-            )}
-
-            {inventory.items.length === 0 && inventory.folders.length === 0 && (
-              <EmptyState title="Nothing here yet" hint="Add your first item" onPress={() => editor.open()} />
-            )}
-
-            {rootItems.length > 0 && (
-              <View style={sharedStyles.resourceSection}>
-                {renderItemsHeading(rootItems, null)}
-                {renderItems(rootItems, scrollRef, null)}
-              </View>
+                  </View>
+                )}
+                {inventory.items.length === 0 && inventory.folders.length === 0 && (
+                  <EmptyState title="Nothing here yet" hint="Add your first item" onPress={() => editor.open()} />
+                )}
+                {rootItems.length > 0 && (
+                  <View style={sharedStyles.resourceSection}>
+                    {renderItemsHeading(rootItems, null)}
+                    {renderItems(rootItems, scrollRef, null)}
+                  </View>
+                )}
+              </>
             )}
           </Animated.ScrollView>
         )}

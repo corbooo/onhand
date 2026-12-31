@@ -5,7 +5,9 @@ import { BackIcon } from "@/icons";
 
 import { useTheme } from "@/theme/styles";
 
-export default function SpaceBackButton({ spaceId }: { spaceId?: string }) {
+type SpaceBackButtonProps = { spaceId?: string; onBack?: () => void };
+
+export default function SpaceBackButton({ spaceId, onBack }: SpaceBackButtonProps) {
   const { colors, sharedStyles } = useTheme();
 
   const router = useRouter();
@@ -21,7 +23,7 @@ export default function SpaceBackButton({ spaceId }: { spaceId?: string }) {
   }
 
   return (
-    <Pressable style={[sharedStyles.row, { height: 48, gap: 2 }]} onPress={goBack}>
+    <Pressable style={[sharedStyles.row, { height: 48, gap: 2 }]} onPress={goBack ?? onBack}>
       <BackIcon width={20} height={20} color={colors.secondary} />
       <Text style={sharedStyles.actionText}>Back</Text>
     </Pressable>
