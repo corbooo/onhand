@@ -1,12 +1,12 @@
 import { useState } from "react";
 import { View } from "react-native";
 import DropdownMenu, { type DropdownAction } from "@/components/ui/DropdownMenu";
-import SelectionDialog from "@/components/dialogs/SelectionDialog";
 import { pinAction } from "@/components/ui/menuActions";
 import { usePinnedResources } from "@/context/PinnedResourcesContext";
 import { ACCENTS, usePreferences } from "@/context/PreferencesContext";
 import type { ResourceType, SpaceResource } from "@/types/resources";
 import { useTheme } from "@/theme/styles";
+import ResourceColorDialog from "./ResourceColorDialog";
 
 export function useResourceAccent(type: ResourceType, id: string) {
   const { colors } = useTheme();
@@ -32,7 +32,7 @@ export default function ResourceMenu({
 }) {
   const [open, setOpen] = useState(false);
   const pins = usePinnedResources();
-  const { mode, accents, setAccent } = usePreferences();
+  const { accents, setAccent } = usePreferences();
   const { colors } = useTheme();
   const key = resource.type + ":" + resource.id;
   const { color } = useResourceAccent(resource.type, resource.id);
@@ -51,21 +51,14 @@ export default function ResourceMenu({
         ]}
       />
       {open && (
-        <SelectionDialog
-          visible
-          title="Resource color"
-          description="Only on this device"
-          selectedId={accents[key] ?? "default"}
-          options={[
-            { id: "default", label: "Default", swatch: resource.type === "list" ? colors.primary : colors.inventory },
-            ...ACCENTS.map((option) => ({ id: option.value, label: option.label, swatch: option[mode] })),
-          ]}
-          onSelect={(id) => {
-            setAccent(key, ACCENTS.find((option) => option.value === id)?.value);
+        <ResourceColorDialog
+          defaultColor={resource.type === "list" ? colors.primary : colors.inventory}
+          selectedAccent={accents[key]}
+          onSelect={(accent) => {
+            setAccent(key, accent);
             setOpen(false);
           }}
           onClose={() => setOpen(false)}
-          closeLabel="Cancel"
         />
       )}
     </>

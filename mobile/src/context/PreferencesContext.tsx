@@ -37,12 +37,26 @@ export const HOLD_TIMES = [
 ] as const;
 
 export const ACCENTS = [
+  { value: "red", label: "Red", dark: "#ff9b9b", light: "#7f2020", lightSurface: "#f4b9b9" },
+  { value: "coral", label: "Coral", dark: "#ffac96", light: "#803626", lightSurface: "#f6c0b1" },
   { value: "orange", label: "Orange", dark: "#ff9e57", light: "#7d3100", lightSurface: "#f6bb87" },
-  { value: "teal", label: "Teal", dark: "#62e5d5", light: "#004e48", lightSurface: "#99dccf" },
-  { value: "blue", label: "Blue", dark: "#95c7ff", light: "#194679", lightSurface: "#a9cff9" },
-  { value: "violet", label: "Violet", dark: "#d2b2ff", light: "#54308c", lightSurface: "#cdbcf6" },
-  { value: "rose", label: "Rose", dark: "#ffa6c3", light: "#842044", lightSurface: "#f4b5cb" },
+  { value: "amber", label: "Amber", dark: "#ffc46b", light: "#704200", lightSurface: "#f1d096" },
+  { value: "yellow", label: "Yellow", dark: "#f5e183", light: "#5b4c00", lightSurface: "#f2e49e" },
+  { value: "olive", label: "Olive", dark: "#d3dd8a", light: "#495400", lightSurface: "#d7dfaa" },
+  { value: "lime", label: "Lime", dark: "#c1ee7e", light: "#365700", lightSurface: "#ceeba5" },
   { value: "green", label: "Green", dark: "#a0eaa8", light: "#1c552f", lightSurface: "#a8dfa9" },
+  { value: "emerald", label: "Emerald", dark: "#79e4ad", light: "#005738", lightSurface: "#a1dfba" },
+  { value: "teal", label: "Teal", dark: "#62e5d5", light: "#004e48", lightSurface: "#99dccf" },
+  { value: "cyan", label: "Cyan", dark: "#7ee9f6", light: "#005660", lightSurface: "#a6e4ea" },
+  { value: "sky", label: "Sky", dark: "#8ddaff", light: "#005379", lightSurface: "#adddf4" },
+  { value: "blue", label: "Blue", dark: "#95c7ff", light: "#194679", lightSurface: "#a9cff9" },
+  { value: "indigo", label: "Indigo", dark: "#aab5ff", light: "#343f8c", lightSurface: "#bfc6f5" },
+  { value: "violet", label: "Violet", dark: "#d2b2ff", light: "#54308c", lightSurface: "#cdbcf6" },
+  { value: "lavender", label: "Lavender", dark: "#e2c4ff", light: "#603b86", lightSurface: "#e0cbf5" },
+  { value: "plum", label: "Plum", dark: "#e7a8e9", light: "#70266e", lightSurface: "#e9bfea" },
+  { value: "pink", label: "Pink", dark: "#ffa5e2", light: "#84265e", lightSurface: "#f4bde0" },
+  { value: "rose", label: "Rose", dark: "#ffa6c3", light: "#842044", lightSurface: "#f4b5cb" },
+  { value: "slate", label: "Slate", dark: "#b9c8d8", light: "#374b60", lightSurface: "#c2d0df" },
 ] as const;
 
 export type Accent = (typeof ACCENTS)[number]["value"];
