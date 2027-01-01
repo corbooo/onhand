@@ -1,0 +1,166 @@
+import { useState } from "react";
+import { Pressable, Text, View } from "react-native";
+
+import Dialog from "@/components/dialogs/Dialog";
+import { formatQuantity } from "@/features/items/utils";
+import type { useListTransfer } from "@/features/lists/hooks/useListTransfer";
+import { useTheme } from "@/theme/styles";
+import { radius, spacing } from "@/theme/tokens";
+import type { ResourceSummary } from "@/types/resources";
+
+type InventoryTransferDialogProps = { transfer: ReturnType<typeof useListTransfer>; inventories: ResourceSummary[]; disabled: boolean };
+
+export default function InventoryTransferDialog({ transfer, inventories, disabled }: InventoryTransferDialogProps) {
+  const { colors, sharedStyles } = useTheme();
+
+  const [destinationId, setDestinationId] = useState<string | null>(null);
+
+  const { items, selectedIds, pending, error, toggleItem, toggleAll, confirm, close } = transfer;
+
+  if (!items) return;
+
+  const inventoryId = inventories.length === 1 ? inventories[0].id : inventories.find((inventory) => inventory.id === destinationId)?.id;
+
+  const selectedCount = selectedIds.length;
+  const allSelected = selectedCount === items.length;
+  const blocked = disabled || pending;
+
+  const plan = transfer.plan;
+
+  if (plan) {
+    const destination = inventories.find((inventory) => inventory.id === plan.inventoryId);
+
+    return (
+      <Dialog
+        visible
+        form
+        title="Match existing items?"
+        busy={pending}
+        disabled={disabled || !destination}
+        error={error}
+        confirmLabel="Match & add"
+        onConfirm={() => void confirm(plan.inventoryId)}
+        onClose={transfer.backToSelection}
+      >
+        <Text style={sharedStyles.subtitle}>These items may already exist in {destination?.name ?? "your inventory"}.</Text>
+
+        <View style={sharedStyles.outlinedCard}>
+          {plan.matches.map((match) => (
+            <View key={match.list_item_id} style={{ paddingVertical: spacing.sm }}>
+              <Text style={sharedStyles.itemTitle}>{match.list_name}</Text>
+
+              {match.list_name !== match.inventory_name && <Text style={sharedStyles.caption}>Match with {match.inventory_name}</Text>}
+            </View>
+          ))}
+        </View>
+
+        <Text style={sharedStyles.caption}>
+          Matching connects these items to their existing inventory entries instead of creating duplicates. All {selectedCount} selected items will be
+          transferred.
+        </Text>
+      </Dialog>
+    );
+  }
+
+  return (
+    <Dialog
+      visible
+      title="Add to inventory"
+      form
+      busy={pending}
+      disabled={disabled}
+      error={error}
+      confirmLabel={`Add ${selectedCount} ${selectedCount === 1 ? "item" : "items"}`}
+      confirmDisabled={!inventoryId || selectedCount === 0}
+      onConfirm={() => {
+        if (inventoryId) void confirm(inventoryId);
+      }}
+      onClose={close}
+    >
+      <View style={sharedStyles.section}>
+        <Text style={sharedStyles.subtitle}>{inventories.length > 1 ? "Choose an inventory" : "Destination"}</Text>
+
+        {inventories.map((inventory) => {
+          const selected = inventory.id === inventoryId;
+
+          return (
+            <Pressable
+              key={inventory.id}
+              disabled={blocked || inventories.length === 1}
+              onPress={() => setDestinationId(inventory.id)}
+              style={[
+                sharedStyles.outlinedCard,
+                sharedStyles.rowBetween,
+                selected && { borderColor: colors.inventory, backgroundColor: colors.inventorySurface },
+              ]}
+            >
+              <Text style={[sharedStyles.itemTitle, { flex: 1 }]}>{inventory.name}</Text>
+
+              {selected && <Text style={{ color: colors.inventory }}>✓</Text>}
+            </Pressable>
+          );
+        })}
+      </View>
+
+      {items.length > 1 && (
+        <View style={sharedStyles.rowBetween}>
+          <Text style={sharedStyles.subtitle}>
+            {selectedCount} of {items.length} selected
+          </Text>
+
+          <Pressable onPress={toggleAll} disabled={blocked} hitSlop={8}>
+            <Text style={sharedStyles.actionText}>{allSelected ? "Deselect all" : "Select all"}</Text>
+          </Pressable>
+        </View>
+      )}
+
+      <View style={{ gap: spacing.xs }}>
+        {items.map((item) => {
+          const selected = selectedIds.includes(item.id);
+          const quantity = formatQuantity(item.quantity, item.unit);
+
+          return (
+            <Pressable
+              key={item.id}
+              disabled={blocked || items.length === 1}
+              onPress={() => toggleItem(item.id)}
+              style={[sharedStyles.rowMedium, { minHeight: 48, paddingVertical: spacing.sm }]}
+            >
+              {items.length > 1 && (
+                <View
+                  style={[
+                    sharedStyles.center,
+                    {
+                      width: 24,
+                      height: 24,
+                      borderRadius: radius.sm,
+                      borderWidth: 2,
+                      borderColor: selected ? colors.inventory : colors.muted,
+                      backgroundColor: selected ? colors.inventory : "transparent",
+                    },
+                  ]}
+                >
+                  {selected && <Text style={{ color: colors.background, fontWeight: "bold" }}>✓</Text>}
+                </View>
+              )}
+
+              <View style={{ flex: 1 }}>
+                <Text style={sharedStyles.itemTitle}>{item.name}</Text>
+
+                {!!quantity && <Text style={sharedStyles.caption}>{quantity}</Text>}
+              </View>
+            </Pressable>
+          );
+        })}
+      </View>
+
+      <Text style={sharedStyles.caption}>
+        {items.length === 1 ? "This item will move from your list to inventory." : "Selected items move to inventory. Others stay in Checked."}
+      </Text>
+
+      {items.some((item) => selectedIds.includes(item.id) && item.notes) && (
+        <Text style={sharedStyles.caption}>Existing inventory items will keep their current notes.</Text>
+      )}
+    </Dialog>
+  );
+}

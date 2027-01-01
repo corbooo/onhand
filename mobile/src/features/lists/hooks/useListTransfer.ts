@@ -13,6 +13,7 @@ export function useListTransfer(
   transferItems: (itemIds: string[], inventoryId: string, matches?: ItemMatch[]) => Promise<void>,
 ) {
   const [items, setItems] = useState<ListItem[] | null>(null);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [plan, setPlan] = useState<TransferPlan | null>(null);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -25,18 +26,43 @@ export function useListTransfer(
     setError(null);
     setPlan(null);
     setItems(items);
+    setSelectedIds(items.map((item) => item.id));
+  }
+
+  function backToSelection() {
+    if (inFlight.current) return;
+
+    setPlan(null);
+    setError(null);
   }
 
   function close() {
     if (inFlight.current) return;
 
     setItems(null);
+    setSelectedIds([]);
     setPlan(null);
     setError(null);
   }
 
+  function toggleItem(itemId: string) {
+    if (busy || inFlight.current || plan) return;
+
+    setError(null);
+
+    setSelectedIds((current) => (current.includes(itemId) ? current.filter((id) => id !== itemId) : [...current, itemId]));
+  }
+
+  function toggleAll() {
+    if (!items || busy || inFlight.current || plan) return;
+
+    setError(null);
+
+    setSelectedIds((current) => (current.length === items.length ? [] : items.map((item) => item.id)));
+  }
+
   async function confirm(inventoryId: string) {
-    if (!listId || !items || busy || inFlight.current) return;
+    if (!listId || !items || !selectedIds.length || busy || inFlight.current) return;
     if (plan && plan.inventoryId !== inventoryId) return;
 
     inFlight.current = true;
@@ -44,7 +70,7 @@ export function useListTransfer(
     setError(null);
 
     try {
-      const itemIds = items.map((item) => item.id);
+      const itemIds = items.filter((item) => selectedIds.includes(item.id)).map((item) => item.id);
 
       if (!plan) {
         const matches = (await getInventoryItemMatches(inventoryId, listId)).filter((match) => itemIds.includes(match.list_item_id));
@@ -58,6 +84,7 @@ export function useListTransfer(
       await transferItems(itemIds, inventoryId, plan?.matches ?? []);
 
       setItems(null);
+      setSelectedIds([]);
       setPlan(null);
     } catch (error) {
       setPlan(null);
@@ -68,5 +95,5 @@ export function useListTransfer(
     }
   }
 
-  return { items, plan, pending, error, open, close, confirm };
+  return { items, selectedIds, plan, pending, error, open, close, backToSelection, toggleItem, toggleAll, confirm };
 }

@@ -1,11 +1,10 @@
 import { useState } from "react";
-import { StyleSheet, Text, View, type ScrollView } from "react-native";
+import { Pressable, StyleSheet, Text, View, type ScrollView } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import Animated, { useAnimatedRef } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import MessageDialog from "@/components/dialogs/MessageDialog";
-import SelectionDialog from "@/components/dialogs/SelectionDialog";
 import SpaceBackButton from "@/components/navigation/SpaceBackButton";
 import CollapsibleSection from "@/components/ui/CollapsibleSection";
 import CollapsibleTopBar, { useCollapsibleTopBar } from "@/components/ui/CollapsibleTopBar";
@@ -26,6 +25,7 @@ import ResourceExchangeMenu from "@/features/items/exchange/ResourceExchangeMenu
 import { useItemEditor } from "@/features/items/hooks/useItemEditor";
 import { useResourceSearch } from "@/features/items/hooks/useResourceSearch";
 import { EMPTY_ITEM_DRAFT, parseItemDraft, toItemDraft } from "@/features/items/utils";
+import InventoryTransferDialog from "@/features/lists/components/InventoryTransferDialog";
 import ItemDialog from "@/features/lists/components/ItemDialog";
 import ListItemRow from "@/features/lists/components/ListItemRow";
 import ListProgress from "@/features/lists/components/ListProgress";
@@ -212,22 +212,27 @@ export default function ListScreen() {
         accentColor={colors.muted}
         icon={saved ? <SavedIcon width={20} height={20} color={colors.folder} /> : <CheckmarkIcon width={20} height={20} color={colors.secondary} />}
         action={
-          <DropdownMenu
-            disabled={busy}
-            actions={[
-              ...(!saved && linkedInventories.length > 0
-                ? [
-                    {
-                      label: "Add all to inventory",
-                      icon: <AddToInventoryIcon width={20} height={20} color={colors.inventory} />,
-                      onPress: () => transfer.open(items),
-                    },
-                  ]
-                : []),
-              { label: "Restore all", onPress: () => sectionConfirmation.open({ section, action: "restore" }) },
-              { label: "Remove all", destructive: true, onPress: () => sectionConfirmation.open({ section, action: "remove" }) },
-            ]}
-          />
+          <View style={sharedStyles.rowSmall}>
+            {!saved && linkedInventories.length > 0 && (
+              <Pressable
+                disabled={busy}
+                onPress={() => transfer.open(items)}
+                style={({ pressed }) => [sharedStyles.rowSmall, { minHeight: 48, opacity: pressed ? 0.6 : 1 }, busy && sharedStyles.disabled]}
+              >
+                <AddToInventoryIcon width={18} height={18} color={colors.inventory} />
+
+                <Text style={[sharedStyles.caption, { color: colors.inventory, fontWeight: "600" }]}>Add to inventory</Text>
+              </Pressable>
+            )}
+
+            <DropdownMenu
+              disabled={busy}
+              actions={[
+                { label: "Restore all", onPress: () => sectionConfirmation.open({ section, action: "restore" }) },
+                { label: "Remove all", destructive: true, onPress: () => sectionConfirmation.open({ section, action: "remove" }) },
+              ]}
+            />
+          </View>
         }
       >
         <View style={sharedStyles.itemGroup}>{items.map(renderItem)}</View>
@@ -248,8 +253,6 @@ export default function ListScreen() {
   const restoreLabel = savedSection ? "Restore all" : "Restore Checked Items";
 
   const dialogState = { busy: mutating, disabled: busy || !list };
-
-  const transferSubject = transfer.items?.length === 1 ? `"${transfer.items[0].name}"` : `${transfer.items?.length ?? 0} checked items`;
 
   const resourceHeader = list && (
     <ResourceHeader
@@ -336,29 +339,7 @@ export default function ListScreen() {
           <ResourceConnectionDialogs resourceId={list.id} resourceType="list" connections={connections} {...dialogState} onMatch={confirmMatch} />
         )}
 
-        <SelectionDialog
-          visible={transfer.items !== null}
-          title={transfer.plan ? "Match items?" : "Add to inventory"}
-          description={
-            transfer.plan
-              ? `These items already exist in the inventory:\n\n${transfer.plan.matches
-                  .map((match) => (match.list_name === match.inventory_name ? match.list_name : `${match.inventory_name} → ${match.list_name}`))
-                  .join("\n")}\n\nConnect these items and complete the transfer?`
-              : `Transfer ${transferSubject} to an inventory and remove the transferred items from this list.${
-                  transfer.items?.some((item) => item.notes) ? " When restocking existing items, their current notes are kept instead." : ""
-                }`
-          }
-          options={
-            transfer.plan
-              ? [{ id: transfer.plan.inventoryId, label: "Match & Transfer" }]
-              : linkedInventories.map((inventory) => ({ id: inventory.id, label: inventory.name }))
-          }
-          {...dialogState}
-          busy={mutating || transfer.pending}
-          error={transfer.error}
-          onSelect={(id) => void transfer.confirm(id)}
-          onClose={transfer.close}
-        />
+        {transfer.items && <InventoryTransferDialog transfer={transfer} inventories={linkedInventories} disabled={busy || !list} />}
 
         {editor.draft && (
           <ItemDialog
