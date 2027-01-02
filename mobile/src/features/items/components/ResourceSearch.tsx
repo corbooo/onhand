@@ -8,7 +8,7 @@ import { CloseIcon, ForwardIcon, SearchIcon } from "@/icons";
 import { createThemedStyles, useTheme } from "@/theme/styles";
 import { radius, spacing } from "@/theme/tokens";
 
-type SearchEntry = { item: Item; context?: string };
+type SearchEntry = { item: Item; context?: string; action?: { label: string; disabled: boolean; onPress: () => void } };
 type ResourceSearchProps = { header: ReactNode; entries: SearchEntry[]; onSelect: (id: string) => void; onAdd?: (name: string) => void };
 
 export default function ResourceSearch({ header, entries, onSelect, onAdd }: ResourceSearchProps) {
@@ -92,30 +92,51 @@ export default function ResourceSearch({ header, entries, onSelect, onAdd }: Res
           </View>
         ) : (
           <View style={[sharedStyles.itemGroup, sharedStyles.outline]}>
-            {results.map(({ item, context }, index) => {
+            {results.map(({ item, context, action }, index) => {
               const quantity = formatQuantity(item.quantity, item.unit);
+              const shortcut = name ? action : undefined;
+
+              const caption = [context, shortcut && quantity].filter(Boolean).join(" · ");
 
               return (
-                <Pressable
-                  key={item.id}
-                  onPress={() => {
-                    Keyboard.dismiss();
-                    onSelect(item.id);
-                  }}
-                  style={({ pressed }) => [styles.result, index > 0 && sharedStyles.itemDivider, pressed && styles.pressed]}
-                >
-                  <View style={sharedStyles.itemDetails}>
-                    <Text style={sharedStyles.itemTitle}>{item.name}</Text>
-                    {!!context && <Text style={sharedStyles.caption}>{context}</Text>}
-                    {!!item.notes && (
-                      <Text style={sharedStyles.caption} numberOfLines={2}>
-                        {item.notes}
-                      </Text>
-                    )}
-                  </View>
-                  {!!quantity && <Text style={styles.quantity}>{quantity}</Text>}
-                  <ForwardIcon width={16} height={16} color={colors.muted} />
-                </Pressable>
+                <View key={item.id} style={[sharedStyles.rowSmall, index > 0 && sharedStyles.itemDivider]}>
+                  <Pressable
+                    onPress={() => {
+                      Keyboard.dismiss();
+                      onSelect(item.id);
+                    }}
+                    style={({ pressed }) => [styles.result, sharedStyles.flexOne, pressed && styles.pressed]}
+                  >
+                    <View style={sharedStyles.itemDetails}>
+                      <Text style={sharedStyles.itemTitle}>{item.name}</Text>
+
+                      {!!caption && <Text style={sharedStyles.caption}>{caption}</Text>}
+
+                      {!!item.notes && (
+                        <Text style={sharedStyles.caption} numberOfLines={2}>
+                          {item.notes}
+                        </Text>
+                      )}
+                    </View>
+
+                    {!shortcut && !!quantity && <Text style={styles.quantity}>{quantity}</Text>}
+
+                    <ForwardIcon width={16} height={16} color={colors.muted} />
+                  </Pressable>
+
+                  {shortcut && (
+                    <Pressable
+                      disabled={shortcut.disabled}
+                      onPress={() => {
+                        Keyboard.dismiss();
+                        shortcut.onPress();
+                      }}
+                      style={({ pressed }) => [styles.shortcut, pressed && styles.pressed, shortcut.disabled && sharedStyles.disabled]}
+                    >
+                      <Text style={sharedStyles.actionText}>{shortcut.label}</Text>
+                    </Pressable>
+                  )}
+                </View>
               );
             })}
           </View>
@@ -139,6 +160,7 @@ const useStyles = createThemedStyles(({ colors, sharedStyles }) =>
     resultsHeading: { marginVertical: spacing.md },
     results: { paddingBottom: spacing.md },
     result: { ...sharedStyles.rowSmall, paddingVertical: spacing.md, minHeight: 60 },
+    shortcut: { minHeight: 48, maxWidth: "38%", justifyContent: "center", paddingHorizontal: spacing.sm },
     quantity: { ...sharedStyles.subtitle, maxWidth: "35%", textAlign: "right" },
     pressed: { opacity: 0.65 },
     empty: { ...sharedStyles.center, gap: spacing.sm, paddingVertical: spacing.lg },

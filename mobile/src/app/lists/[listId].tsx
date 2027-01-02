@@ -380,7 +380,15 @@ export default function ListScreen() {
         ) : searchOpen ? (
           <ResourceSearch
             header={resourceHeader}
-            entries={list.items.map((item) => ({ item, context: item.saved_for_later ? "Saved for later" : item.checked ? "Checked" : "Remaining" }))}
+            entries={list.items.map((item) => ({
+              item,
+              context: item.saved_for_later ? "Saved for later" : item.checked ? "Checked" : "Remaining",
+              action: {
+                label: item.saved_for_later ? "Restore" : item.checked ? "Uncheck" : "Check off",
+                disabled: blocking || pendingItemIds.has(item.id),
+                onPress: () => void toggleItem(item),
+              },
+            }))}
             onSelect={setFocusedItemId}
             onAdd={busy ? undefined : (name) => editor.open(name)}
           />

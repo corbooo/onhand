@@ -507,7 +507,12 @@ export default function InventoryScreen() {
         ) : searchOpen ? (
           <ResourceSearch
             header={resourceHeader}
-            entries={inventory.items.map((item) => ({ item, context: inventory.folders.find((folder) => folder.id === item.folder_id)?.name }))}
+            entries={inventory.items.map((item) => ({
+              item,
+              context: inventory.folders.find((folder) => folder.id === item.folder_id)?.name,
+              action:
+                isLowStock(item) && linkedLists.length > 0 ? { label: "Add to list", disabled: busy, onPress: () => restock.open(item) } : undefined,
+            }))}
             onSelect={setFocusedItemId}
             onAdd={busy ? undefined : (name) => editor.open(name)}
           />
