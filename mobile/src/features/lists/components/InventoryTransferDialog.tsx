@@ -39,7 +39,8 @@ export default function InventoryTransferDialog({ transfer, inventories, disable
         busy={pending}
         disabled={disabled || !destination}
         error={error}
-        confirmLabel="Match & add"
+        confirmLabel="Match & move"
+        cancelLabel="Back"
         onConfirm={() => void confirm(plan.inventoryId)}
         onClose={transfer.backToSelection}
       >
@@ -56,8 +57,9 @@ export default function InventoryTransferDialog({ transfer, inventories, disable
         </View>
 
         <Text style={sharedStyles.caption}>
-          Matching connects these items to their existing inventory entries instead of creating duplicates. All {selectedCount} selected items will be
-          transferred.
+          {selectedCount === 1
+            ? "This item will update the existing entry."
+            : `All ${selectedCount} items will move. Matches will update existing entries.`}
         </Text>
       </Dialog>
     );
@@ -106,8 +108,6 @@ export default function InventoryTransferDialog({ transfer, inventories, disable
                 key={inventory.id}
                 disabled={blocked}
                 onPress={() => setDestinationId(inventory.id)}
-                accessibilityRole="radio"
-                accessibilityState={{ checked: selected }}
                 style={[
                   sharedStyles.outlinedCard,
                   sharedStyles.rowBetween,
@@ -132,7 +132,7 @@ export default function InventoryTransferDialog({ transfer, inventories, disable
               {selectedCount} of {items.length} selected
             </Text>
 
-            <Pressable onPress={toggleAll} disabled={blocked} accessibilityRole="button" hitSlop={8}>
+            <Pressable onPress={toggleAll} disabled={blocked} hitSlop={8}>
               <Text style={sharedStyles.actionText}>{allSelected ? "Deselect all" : "Select all"}</Text>
             </Pressable>
           </View>

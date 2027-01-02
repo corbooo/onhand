@@ -36,7 +36,7 @@ import ResourceConnectionDialogs from "@/features/spaces/components/ResourceConn
 import { useResourceAccent } from "@/features/spaces/hooks/useResourceAccent";
 import { useResourceConnections } from "@/features/spaces/hooks/useResourceConnections";
 import { useConfirmation } from "@/hooks/useConfirmation";
-import { AddToInventoryIcon, CheckmarkIcon, ListIcon, RestoreIcon, SavedIcon } from "@/icons";
+import { AddToInventoryIcon, CheckmarkIcon, LinkIcon, ListIcon, RestoreIcon, SavedIcon } from "@/icons";
 import { getErrorMessage } from "@/lib/errors";
 import { createThemedStyles, useTheme } from "@/theme/styles";
 import { spacing } from "@/theme/tokens";
@@ -201,6 +201,7 @@ export default function ListScreen() {
     if (items.length === 0) return null;
 
     const saved = section === "saved_for_later";
+    const hasInventory = linkedInventories.length > 0;
 
     return (
       <CollapsibleSection
@@ -213,15 +214,27 @@ export default function ListScreen() {
         icon={saved ? <SavedIcon width={20} height={20} color={colors.folder} /> : <CheckmarkIcon width={20} height={20} color={colors.secondary} />}
         action={
           <View style={sharedStyles.rowSmall}>
-            {!saved && linkedInventories.length > 0 && (
+            {!saved && (
               <Pressable
                 disabled={busy}
-                onPress={() => transfer.open(items)}
+                onPress={() => {
+                  if (hasInventory) {
+                    transfer.open(items);
+                  } else {
+                    connections.showManager();
+                  }
+                }}
                 style={({ pressed }) => [sharedStyles.rowSmall, { minHeight: 48, opacity: pressed ? 0.6 : 1 }, busy && sharedStyles.disabled]}
               >
-                <AddToInventoryIcon width={18} height={18} color={colors.inventory} />
+                {hasInventory ? (
+                  <AddToInventoryIcon width={18} height={18} color={colors.inventory} />
+                ) : (
+                  <LinkIcon width={18} height={18} color={colors.inventory} />
+                )}
 
-                <Text style={[sharedStyles.caption, { color: colors.inventory, fontWeight: "600" }]}>Add to inventory</Text>
+                <Text style={[sharedStyles.caption, { color: colors.inventory, fontWeight: "600" }]}>
+                  {hasInventory ? "Add to inventory" : "Link inventory"}
+                </Text>
               </Pressable>
             )}
 
@@ -394,7 +407,7 @@ export default function ListScreen() {
             </View>
 
             {list.items.length === 0 ? (
-              <EmptyState title="Nothing here yet" hint="Add your first item" onPress={() => editor.open()} />
+              <EmptyState title="Nothing here yet" hint="Add your first item" onPress={!busy ? () => editor.open() : undefined} />
             ) : (
               <View style={styles.itemSections}>
                 {activeItems.length > 0 && <SectionHeading title="Remaining" count={activeItems.length} />}

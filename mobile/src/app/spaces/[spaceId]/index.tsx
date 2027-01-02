@@ -177,7 +177,6 @@ export default function SpaceDetailScreen() {
   useScreenActions([
     { id: "create-list", label: "New List", enabled: canCreate, onPress: () => openResourceEditor("list") },
     { id: "create-inventory", label: "New Inventory", enabled: canCreate, onPress: () => openResourceEditor("inventory") },
-    { id: "create-folder", label: "New Folder", enabled: false },
   ]);
 
   return (

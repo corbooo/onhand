@@ -13,6 +13,7 @@ export type DialogProps = DialogBaseProps & {
   titleAction?: ReactNode;
   form?: boolean | "list";
   confirmLabel?: string;
+  cancelLabel?: string;
   destructive?: boolean;
   confirmDisabled?: boolean;
   onConfirm?: () => void;
@@ -76,6 +77,7 @@ export default function Dialog({
   children,
   form = false,
   confirmLabel = "OK",
+  cancelLabel = "Cancel",
   destructive = false,
   busy = false,
   disabled = false,
@@ -108,7 +110,7 @@ export default function Dialog({
         fields
       )}
       <View style={styles.actions}>
-        {onConfirm && <DialogCancel busy={busy} onClose={onClose} />}
+        {onConfirm && <DialogCancel busy={busy} onClose={onClose} label={cancelLabel} />}
 
         <Pressable
           style={[sharedStyles.primaryButton, styles.button, destructive && styles.destructive, blocked && sharedStyles.disabled]}

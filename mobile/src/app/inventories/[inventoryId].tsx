@@ -562,7 +562,7 @@ export default function InventoryScreen() {
               </View>
             )}
             {inventory.items.length === 0 && inventory.folders.length === 0 && (
-              <EmptyState title="Nothing here yet" hint="Add your first item" onPress={() => editor.open()} />
+              <EmptyState title="Nothing here yet" hint="Add your first item" onPress={!busy ? () => editor.open() : undefined} />
             )}
             {rootItems.length > 0 && (
               <View style={sharedStyles.resourceSection}>
@@ -596,7 +596,7 @@ export default function InventoryScreen() {
             {visibleItems.length > 0 ? (
               renderItems(visibleItems, folderScrollRef, activeFolder.id)
             ) : (
-              <EmptyState title="Empty folder" hint="Add items to this folder" />
+              <EmptyState title="Empty folder" hint="Add your first item" onPress={!busy && !selecting ? () => editor.open() : undefined} />
             )}
           </InventoryFolderPanel>
         )}

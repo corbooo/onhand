@@ -109,14 +109,15 @@ export default function ResourceHelp({ resourceType }: ResourceHelpProps) {
 
   return (
     <>
-      <Text style={sharedStyles.caption}>Info</Text>
-      <Pressable onPress={() => setOpen(true)}>
+      <Pressable onPress={() => setOpen(true)} style={({ pressed }) => [sharedStyles.rowSmall, { minHeight: 48, opacity: pressed ? 0.6 : 1 }]}>
+        <Text style={sharedStyles.caption}>Info</Text>
         <InfoIcon width={30} height={30} color={colors.muted} />
       </Pressable>
 
       {open && (
         <Dialog
           visible
+          form
           title={isSpace ? "Resource actions" : isInventory ? "Inventory actions" : "List actions"}
           confirmLabel="Got it"
           onClose={() => setOpen(false)}
