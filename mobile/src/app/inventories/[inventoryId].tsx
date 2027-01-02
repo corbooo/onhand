@@ -382,6 +382,10 @@ export default function InventoryScreen() {
           visible={lowStockOpen}
           items={lowStockItems}
           folders={inventory?.folders ?? []}
+          disabled={busy || !inventory}
+          hasLinkedList={linkedLists.length > 0}
+          onLinkList={connections.showManager}
+          onRestock={restock.open}
           onSelect={setFocusedItemId}
           onClose={() => setLowStockOpen(false)}
         />
@@ -505,6 +509,7 @@ export default function InventoryScreen() {
             header={resourceHeader}
             entries={inventory.items.map((item) => ({ item, context: inventory.folders.find((folder) => folder.id === item.folder_id)?.name }))}
             onSelect={setFocusedItemId}
+            onAdd={busy ? undefined : (name) => editor.open(name)}
           />
         ) : (
           <Animated.ScrollView

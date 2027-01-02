@@ -26,10 +26,13 @@ export function useItemEditor<TItem extends Item, Draft extends ItemDraft, Input
   const [editor, setEditor] = useState<EditorState<Draft> | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  function open(item?: TItem) {
+  function open(source?: TItem | string) {
     if (disabled) return;
 
-    const draft = item ? toDraft(item) : emptyDraft;
+    const item = typeof source === "string" ? undefined : source;
+    const name = typeof source === "string" ? source : emptyDraft.name;
+
+    const draft = item ? toDraft(item) : { ...emptyDraft, name };
 
     setError(null);
     setEditor({ itemId: item?.id, draft, initialDraft: draft });

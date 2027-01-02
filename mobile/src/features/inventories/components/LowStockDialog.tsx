@@ -12,29 +12,45 @@ type LowStockDialogProps = {
   visible: boolean;
   items: InventoryItem[];
   folders: InventoryFolder[];
+  disabled: boolean;
+  hasLinkedList: boolean;
+  onLinkList: () => void;
+  onRestock: (item: InventoryItem) => void;
   onSelect: (id: string) => void;
   onClose: () => void;
 };
 
-export default function LowStockDialog({ visible, items, folders, onSelect, onClose }: LowStockDialogProps) {
+export default function LowStockDialog({
+  visible,
+  items,
+  folders,
+  disabled,
+  hasLinkedList,
+  onLinkList,
+  onRestock,
+  onSelect,
+  onClose,
+}: LowStockDialogProps) {
   const { colors, sharedStyles } = useTheme();
-  const pendingItemId = useRef<string | null>(null);
 
-  function selectItem(id: string) {
+  const pendingAction = useRef<(() => void) | null>(null);
+
+  function closeThen(action: () => void) {
     if (Platform.OS === "ios") {
-      pendingItemId.current = id;
+      pendingAction.current = action;
       onClose();
     } else {
       onClose();
-      onSelect(id);
+      action();
     }
   }
 
   function handleDismiss() {
-    const id = pendingItemId.current;
-    pendingItemId.current = null;
+    const action = pendingAction.current;
 
-    if (id) onSelect(id);
+    pendingAction.current = null;
+
+    action?.();
   }
 
   return (
@@ -47,31 +63,55 @@ export default function LowStockDialog({ visible, items, folders, onSelect, onCl
             const folder = folders.find((folder) => folder.id === item.folder_id);
 
             return (
-              <Pressable
-                key={item.id}
-                onPress={() => selectItem(item.id)}
-                style={[sharedStyles.rowSmall, { paddingVertical: spacing.md }, index > 0 && sharedStyles.itemDivider]}
-              >
-                <View style={sharedStyles.itemDetails}>
-                  <Text style={sharedStyles.itemTitle}>{item.name}</Text>
+              <View key={item.id} style={index > 0 && sharedStyles.itemDivider}>
+                <Pressable
+                  onPress={() => closeThen(() => onSelect(item.id))}
+                  style={[sharedStyles.rowSmall, { minHeight: 48, paddingVertical: spacing.sm }]}
+                >
+                  <View style={sharedStyles.itemDetails}>
+                    <Text style={sharedStyles.itemTitle}>{item.name}</Text>
 
-                  <Text style={sharedStyles.caption}>{folder?.name ?? "Inventory root"}</Text>
-                </View>
+                    {!!folder && <Text style={sharedStyles.caption}>{folder.name}</Text>}
+                  </View>
 
-                <View style={{ alignItems: "flex-end", maxWidth: "45%" }}>
-                  <Text style={sharedStyles.dangerText}>{formatQuantity(item.quantity, item.unit)}</Text>
+                  <View style={{ alignItems: "flex-end", maxWidth: "45%" }}>
+                    <Text style={sharedStyles.dangerText}>{formatQuantity(item.quantity, item.unit)} left</Text>
 
-                  <Text style={sharedStyles.caption}>Threshold {formatQuantity(item.low_stock_threshold, item.unit)}</Text>
-                </View>
+                    <Text style={sharedStyles.caption}>Threshold {formatQuantity(item.low_stock_threshold, item.unit)}</Text>
+                  </View>
 
-                <ForwardIcon width={16} height={16} color={colors.muted} />
-              </Pressable>
+                  <ForwardIcon width={16} height={16} color={colors.muted} />
+                </Pressable>
+
+                {hasLinkedList && (
+                  <Pressable
+                    disabled={disabled}
+                    onPress={() => closeThen(() => onRestock(item))}
+                    style={({ pressed }) => [
+                      { minHeight: 48, alignSelf: "flex-start", justifyContent: "center", opacity: pressed ? 0.6 : 1 },
+                      disabled && sharedStyles.disabled,
+                    ]}
+                  >
+                    <Text style={sharedStyles.actionText}>+ Add to list</Text>
+                  </Pressable>
+                )}
+              </View>
             );
           })}
         </ScrollView>
       )}
 
-      <View style={{ alignItems: "flex-end" }}>
+      <View style={[sharedStyles.rowBetween, hasLinkedList && { justifyContent: "flex-end" }]}>
+        {!hasLinkedList && (
+          <Pressable
+            disabled={disabled}
+            onPress={() => closeThen(onLinkList)}
+            style={[{ minHeight: 48, justifyContent: "center" }, disabled && sharedStyles.disabled]}
+          >
+            <Text style={sharedStyles.actionText}>Link a list</Text>
+          </Pressable>
+        )}
+
         <DialogCancel label="Done" onClose={onClose} />
       </View>
     </DialogFrame>

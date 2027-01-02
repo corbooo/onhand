@@ -9,15 +9,16 @@ import { createThemedStyles, useTheme } from "@/theme/styles";
 import { radius, spacing } from "@/theme/tokens";
 
 type SearchEntry = { item: Item; context?: string };
-type ResourceSearchProps = { header: ReactNode; entries: SearchEntry[]; onSelect: (id: string) => void };
+type ResourceSearchProps = { header: ReactNode; entries: SearchEntry[]; onSelect: (id: string) => void; onAdd?: (name: string) => void };
 
-export default function ResourceSearch({ header, entries, onSelect }: ResourceSearchProps) {
+export default function ResourceSearch({ header, entries, onSelect, onAdd }: ResourceSearchProps) {
   const { colors, sharedStyles } = useTheme();
   const styles = useStyles();
   const inputRef = useRef<ComponentRef<typeof TextInput>>(null);
   const [query, setQuery] = useState("");
 
-  const terms = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const name = query.trim();
+  const terms = name.toLowerCase().split(/\s+/).filter(Boolean);
   const results = entries.filter(({ item, context }) => {
     const searchable = [item.name, item.notes, item.unit, context].filter(Boolean).join(" ").toLowerCase();
     return terms.every((term) => searchable.includes(term));
@@ -70,8 +71,24 @@ export default function ResourceSearch({ header, entries, onSelect }: ResourceSe
         {results.length === 0 ? (
           <View style={styles.empty}>
             <SearchIcon width={36} height={36} color={colors.muted} />
-            <Text style={sharedStyles.itemTitle}>{terms.length ? "No matching items" : "No items yet"}</Text>
-            {terms.length > 0 && <Text style={styles.emptyHint}>Try a different name or search term.</Text>}
+
+            <Text style={sharedStyles.itemTitle}>{name ? "No matching items" : "No items yet"}</Text>
+
+            {name && onAdd ? (
+              <Pressable
+                onPress={() => {
+                  Keyboard.dismiss();
+                  onAdd(name);
+                }}
+                style={({ pressed }) => [sharedStyles.center, { minHeight: 48, opacity: pressed ? 0.6 : 1 }]}
+              >
+                <Text style={[sharedStyles.actionText, sharedStyles.centeredText]} numberOfLines={2}>
+                  Add “{name}”
+                </Text>
+              </Pressable>
+            ) : name ? (
+              <Text style={styles.emptyHint}>Try a different name or search term.</Text>
+            ) : null}
           </View>
         ) : (
           <View style={[sharedStyles.itemGroup, sharedStyles.outline]}>
