@@ -11,6 +11,7 @@ export function useInventoryRestock(
   busy: boolean,
   linkedLists: ResourceSummary[],
   restockItem: (itemId: string, listId: string, quantity: number | null) => Promise<void>,
+  notify: (message: string) => void,
 ) {
   const [selectingItem, setSelectingItem] = useState<InventoryItem | null>(null);
   const [draft, setDraft] = useState<RestockDraft | null>(null);
@@ -55,6 +56,8 @@ export function useInventoryRestock(
       await restockItem(draft.item.id, draft.listId, parseQuantity(draft.quantity));
 
       close();
+
+      notify(`${draft.item.name} added to ${draft.listName}`);
     } catch (error) {
       setError(getErrorMessage(error, "Could not add item to list"));
     }

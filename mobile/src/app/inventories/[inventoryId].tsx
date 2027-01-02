@@ -28,6 +28,7 @@ import InventoryRestockDialog from "@/features/inventories/components/InventoryR
 import InventorySelectionBar from "@/features/inventories/components/InventorySelectionBar";
 import InventorySummary from "@/features/inventories/components/InventorySummary";
 import LowStockDialog from "@/features/inventories/components/LowStockDialog";
+import { useFeedback } from "@/components/ui/useFeedback";
 import { useInventory } from "@/features/inventories/hooks/useInventory";
 import { useInventoryFolders } from "@/features/inventories/hooks/useInventoryFolders";
 import { useInventoryRestock } from "@/features/inventories/hooks/useInventoryRestock";
@@ -126,7 +127,8 @@ export default function InventoryScreen() {
 
   const linkedLists = inventory?.linked_lists ?? [];
   const connections = useResourceConnections(inventory, "list", linkedLists, busy, persistLink);
-  const restock = useInventoryRestock(busy, linkedLists, restockItem);
+  const { notify, feedback } = useFeedback();
+  const restock = useInventoryRestock(busy, linkedLists, restockItem, notify);
 
   const totalItems = inventory?.items.length ?? 0;
 
@@ -610,6 +612,8 @@ export default function InventoryScreen() {
             )}
           </InventoryFolderPanel>
         )}
+
+        {feedback}
       </SafeAreaView>
     </ReorderProvider>
   );

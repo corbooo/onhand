@@ -29,6 +29,7 @@ import InventoryTransferDialog from "@/features/lists/components/InventoryTransf
 import ItemDialog from "@/features/lists/components/ItemDialog";
 import ListItemRow from "@/features/lists/components/ListItemRow";
 import ListProgress from "@/features/lists/components/ListProgress";
+import { useFeedback } from "@/components/ui/useFeedback";
 import { useList } from "@/features/lists/hooks/useList";
 import { useListTransfer } from "@/features/lists/hooks/useListTransfer";
 import type { ListItem, ListItemChanges, ListItemSection } from "@/features/lists/types";
@@ -88,7 +89,7 @@ export default function ListScreen() {
     update: updateItem,
   });
 
-  const transfer = useListTransfer(listId, busy, transferItems);
+  const { notify, feedback } = useFeedback();
   const pins = usePinnedResources();
 
   const removal = useConfirmation<ListItem>(busy || !list, (item) => deleteItem(item.id), "Could not remove item");
@@ -110,6 +111,14 @@ export default function ListScreen() {
   const savedItems = list?.items.filter((item) => item.saved_for_later) ?? [];
   const totalItems = activeItems.length + checkedItems.length;
   const linkedInventories = list?.linked_inventories ?? [];
+  const transfer = useListTransfer(listId, busy, async (ids, inventoryId, matches) => {
+    await transferItems(ids, inventoryId, matches);
+
+    const destination = linkedInventories.find((entry) => entry.id === inventoryId);
+    const count = ids.length === 1 ? "1 item" : `${ids.length} items`;
+
+    notify(`${count} moved to ${destination?.name ?? "inventory"}`);
+  });
   const connections = useResourceConnections(list, "inventory", linkedInventories, busy, updateLink);
 
   async function handleItemChange(itemId: string, changes: ListItemChanges) {
@@ -117,6 +126,10 @@ export default function ListScreen() {
 
     try {
       await updateItem(itemId, changes);
+
+      if (changes.saved_for_later === true) {
+        notify("Saved for later");
+      }
     } catch (error) {
       showMessage("Could not update item", getErrorMessage(error, "Unknown error"));
     }
@@ -447,6 +460,8 @@ export default function ListScreen() {
             )}
           </Animated.ScrollView>
         )}
+
+        {feedback}
       </SafeAreaView>
     </ReorderProvider>
   );
