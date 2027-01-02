@@ -48,7 +48,14 @@ export default function AddMenuHost({ children }: { children: ReactNode }) {
   }, [open]);
 
   function openMenu() {
-    if (addEnabled) setMenuPath(pathname);
+    if (!addEnabled) return;
+
+    if (addActions.length == 1) {
+      addActions[0].onPress?.();
+      return;
+    }
+
+    setMenuPath(pathname);
   }
 
   function closeMenu() {

@@ -41,7 +41,7 @@ export default function ItemFields<T extends ItemDraft>({
       />
 
       <CollapsibleSection
-        title="Additional details"
+        title={children ? "Quantity, notes & low stock" : "Quantity, unit & notes"}
         defaultExpanded={defaultExpanded || !!(draft.quantity || draft.unit || draft.notes)}
         accentColor={colors.secondary}
       >
@@ -50,6 +50,7 @@ export default function ItemFields<T extends ItemDraft>({
             <FormInput
               label="Quantity"
               value={draft.quantity}
+              placeholder="e.g. 2"
               onChangeText={(value) => updateField("quantity", value)}
               keyboardType="decimal-pad"
               maxLength={50}
@@ -58,13 +59,20 @@ export default function ItemFields<T extends ItemDraft>({
           </View>
 
           <View style={sharedStyles.itemDetails}>
-            <FormInput label="Unit" value={draft.unit} onChangeText={(value) => updateField("unit", value)} maxLength={50} editable={editable} />
+            <FormInput
+              label="Unit"
+              value={draft.unit}
+              placeholder="e.g. lb, bags"
+              onChangeText={(value) => updateField("unit", value)}
+              maxLength={50}
+              editable={editable}
+            />
           </View>
         </View>
 
         <FormInput
           label="Notes"
-          placeholder="Additional details"
+          placeholder="Brand, size or other preferences"
           value={draft.notes}
           onChangeText={(value) => updateField("notes", value)}
           maxLength={500}

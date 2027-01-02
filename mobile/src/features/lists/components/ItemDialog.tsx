@@ -50,7 +50,7 @@ export default function ItemDialog({ draft, suggestionScope, onChange, ...dialog
             onPress={() => setPicker(true)}
           >
             <InventoryIcon width={21} height={21} color={colors.secondary} />
-            <Text style={sharedStyles.actionText}>Browse</Text>
+            <Text style={sharedStyles.actionText}>From inventory</Text>
           </Pressable>
         )
       }

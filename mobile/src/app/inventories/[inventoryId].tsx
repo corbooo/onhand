@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState } from "react";
-import { Text, View, type ScrollView } from "react-native";
+import { Pressable, Text, View, type ScrollView } from "react-native";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import Animated, { useAnimatedRef } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -236,7 +236,27 @@ export default function InventoryScreen() {
   }
 
   function renderItemsHeading(items: InventoryItem[], folderId: string | null) {
-    if (!selecting || folderId !== folders.currentFolderId) return <SectionHeading title="Items" count={items.length} />;
+    if (!selecting || folderId !== folders.currentFolderId) {
+      return (
+        <SectionHeading
+          title="Items"
+          count={items.length}
+          action={
+            items.length > 0 && folderId === folders.currentFolderId ? (
+              <Pressable
+                onPress={() => startSelection()}
+                disabled={busy}
+                style={({ pressed }) => [sharedStyles.rowSmall, { minHeight: 48, opacity: pressed ? 0.6 : 1 }, busy && sharedStyles.disabled]}
+              >
+                <SelectAllIcon width={18} height={18} color={colors.secondary} />
+
+                <Text style={[sharedStyles.caption, { color: colors.secondary, fontWeight: "600" }]}>Select</Text>
+              </Pressable>
+            ) : undefined
+          }
+        />
+      );
+    }
     return (
       <InventorySelectionBar
         busy={busy}
